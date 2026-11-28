@@ -82,3 +82,15 @@
 	border-radius: 4px;
 	white-space: pre-wrap;
 }
+
+.qp-legend-swatch {
+	display: inline-block;
+	width: 14px;
+	height: 3px;
+	opacity: 1;
+}
+
+.qp-legend-swatch.is-area {
+	height: 10px;
+	opacity: 0.45;
+}

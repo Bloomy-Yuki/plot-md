@@ -45378,7 +45378,7 @@ Chain.createProxy(math);
 
 // src/main.ts
 var DEFAULT_SETTINGS = {
-  codeBlockLanguage: "graph",
+  codeBlockLanguage: "plot",
   themeMode: "auto",
   defaultLineStyle: "solid",
   strokeWidth: 2.6,
@@ -45459,7 +45459,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
   async onload() {
     await this.loadSettings();
     this.registerMarkdownCodeBlockProcessor(
-      this.settings.codeBlockLanguage.trim() || "graph",
+      this.settings.codeBlockLanguage.trim() || "plot",
       (source, el, _ctx) => {
         this.renderGraphBlock(source, el);
         const render = () => {
@@ -45512,7 +45512,9 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       const isDark = this.isDarkTheme();
       const wrapper = container.createDiv({ cls: "qp-wrapper" });
       if (this.settings.maxWidthPx > 0) {
-        wrapper.style.maxWidth = `${this.settings.maxWidthPx}px`;
+        wrapper.setCssProps({
+          "max-width": `${this.settings.maxWidthPx}px`
+        });
       }
       const lines = source.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("//") && !l.startsWith("#"));
       const items = [];
@@ -45559,12 +45561,12 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
         const legend = wrapper.createDiv({ cls: "qp-legend" });
         for (const item of items) {
           const entry = legend.createSpan({ cls: "qp-legend-item" });
-          const swatch = entry.createSpan();
-          swatch.style.display = "inline-block";
-          swatch.style.width = "14px";
-          swatch.style.height = item.kind === "area" ? "10px" : "3px";
-          swatch.style.opacity = item.kind === "area" ? "0.45" : "1";
-          swatch.style.backgroundColor = item.color;
+          const swatch = entry.createSpan({
+            cls: item.kind === "area" ? "qp-legend-swatch is-area" : "qp-legend-swatch"
+          });
+          swatch.setCssProps({
+            "background-color": item.color
+          });
           entry.createSpan({ text: item.label || item.rawLabel });
         }
       }
@@ -45910,9 +45912,6 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     svg.setAttribute("width", String(SVG_WIDTH));
     svg.setAttribute("height", String(SVG_HEIGHT));
     svg.setAttribute("xmlns", ns);
-    svg.style.width = "100%";
-    svg.style.height = "auto";
-    svg.style.display = "block";
     svg.classList.add("qp-svg");
     const axisColor = isDark ? "#d4d4d8" : "#333333";
     const gridColor = isDark ? "#333842" : "#d4d4d4";
@@ -46463,14 +46462,14 @@ var QuickPlotSettingTab = class extends import_obsidian.PluginSettingTab {
       })
     );
     new import_obsidian.Setting(containerEl).setName("Curve thickness (px)").setDesc("Stroke width of plotted curves (default: 2.6).").addSlider(
-      (slider) => slider.setLimits(1, 5, 0.2).setValue(this.plugin.settings.strokeWidth).setDynamicTooltip().onChange(async (value) => {
+      (slider) => slider.setLimits(1, 5, 0.2).setValue(this.plugin.settings.strokeWidth).onChange(async (value) => {
         this.plugin.settings.strokeWidth = value;
         await this.plugin.saveSettings();
       })
     );
     new import_obsidian.Setting(containerEl).setName("Code block keyword").setDesc("Fenced code block identifier (reload Obsidian after changing).").addText(
-      (text) => text.setPlaceholder("graph").setValue(this.plugin.settings.codeBlockLanguage).onChange(async (value) => {
-        this.plugin.settings.codeBlockLanguage = value.trim() || "graph";
+      (text) => text.setPlaceholder("plot").setValue(this.plugin.settings.codeBlockLanguage).onChange(async (value) => {
+        this.plugin.settings.codeBlockLanguage = value.trim() || "plot";
         await this.plugin.saveSettings();
       })
     );

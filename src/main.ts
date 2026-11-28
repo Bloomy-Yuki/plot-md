@@ -1,7 +1,6 @@
 import {
 	App,
 	MarkdownPostProcessorContext,
-	Notice,
 	Plugin,
 	PluginSettingTab,
 	Setting,
@@ -30,7 +29,7 @@ interface QuickPlotSettings {
 }
 
 const DEFAULT_SETTINGS: QuickPlotSettings = {
-	codeBlockLanguage: "graph",
+	codeBlockLanguage: "plot",
 	themeMode: "auto",
 	defaultLineStyle: "solid",
 	strokeWidth: 2.6,
@@ -156,7 +155,7 @@ export default class QuickPlotPlugin extends Plugin {
 		await this.loadSettings();
 
 		this.registerMarkdownCodeBlockProcessor(
-			this.settings.codeBlockLanguage.trim() || "graph",
+			this.settings.codeBlockLanguage.trim() || "plot",
 			(source: string, el: HTMLElement, _ctx: MarkdownPostProcessorContext) => {
 				this.renderGraphBlock(source, el);
 				const render = () => {
@@ -219,7 +218,9 @@ export default class QuickPlotPlugin extends Plugin {
 
 			const wrapper = container.createDiv({ cls: "qp-wrapper" });
 			if (this.settings.maxWidthPx > 0) {
-				wrapper.style.maxWidth = `${this.settings.maxWidthPx}px`;
+				wrapper.setCssProps({
+					"max-width": `${this.settings.maxWidthPx}px`,
+				});
 			}
 
 			const lines = source
@@ -290,12 +291,12 @@ export default class QuickPlotPlugin extends Plugin {
 				const legend = wrapper.createDiv({ cls: "qp-legend" });
 				for (const item of items) {
 					const entry = legend.createSpan({ cls: "qp-legend-item" });
-					const swatch = entry.createSpan();
-					swatch.style.display = "inline-block";
-					swatch.style.width = "14px";
-					swatch.style.height = item.kind === "area" ? "10px" : "3px";
-					swatch.style.opacity = item.kind === "area" ? "0.45" : "1";
-					swatch.style.backgroundColor = item.color;
+					const swatch = entry.createSpan({
+						cls: item.kind === "area" ? "qp-legend-swatch is-area" : "qp-legend-swatch",
+					});
+					swatch.setCssProps({
+						"background-color": item.color,
+					});
 					entry.createSpan({ text: item.label || item.rawLabel });
 				}
 			}
@@ -690,9 +691,6 @@ export default class QuickPlotPlugin extends Plugin {
 		svg.setAttribute("width", String(SVG_WIDTH));
 		svg.setAttribute("height", String(SVG_HEIGHT));
 		svg.setAttribute("xmlns", ns);
-		svg.style.width = "100%";
-		svg.style.height = "auto";
-		svg.style.display = "block";
 		svg.classList.add("qp-svg");
 
 		const axisColor = isDark ? "#d4d4d8" : "#333333";
@@ -1405,7 +1403,6 @@ class QuickPlotSettingTab extends PluginSettingTab {
 				slider
 					.setLimits(1, 5, 0.2)
 					.setValue(this.plugin.settings.strokeWidth)
-					.setDynamicTooltip()
 					.onChange(async (value) => {
 						this.plugin.settings.strokeWidth = value;
 						await this.plugin.saveSettings();
@@ -1417,10 +1414,10 @@ class QuickPlotSettingTab extends PluginSettingTab {
 			.setDesc("Fenced code block identifier (reload Obsidian after changing).")
 			.addText((text) =>
 				text
-					.setPlaceholder("graph")
+					.setPlaceholder("plot")
 					.setValue(this.plugin.settings.codeBlockLanguage)
 					.onChange(async (value) => {
-						this.plugin.settings.codeBlockLanguage = value.trim() || "graph";
+						this.plugin.settings.codeBlockLanguage = value.trim() || "plot";
 						await this.plugin.saveSettings();
 					})
 			);
