@@ -186,3 +186,7 @@ Add optional modifiers inside square brackets `[...]` at the end of any line, in
 3. Click **Install**, then **Enable**.
 
 *(If installing manually or via BRAT, grab `main.js`, `manifest.json`, and `styles.css` from the latest GitHub release and place them in `<your-vault>/.obsidian/plugins/quickplot/`.)*
+<<<<<<< Updated upstream
+=======
+
+>>>>>>> Stashed changes
