@@ -10,7 +10,7 @@ All you do is open a `plot` code block, type one expression per line, and get a 
 | :-------------------------------------------------: | :--------------------------------------------: |
 |  <img src="imgs/f2.png" width="90%"/>   | <img src="imgs/f3.png" width="90%"/> |
 |               Areas and sets               |                Parametric curves                |
-| <img src="imgs/f4.png" width="90%"/> |  <img src="imgs/f5.png" width="90%"/>  |
+| <img src="imgs/f6.png" width="90%"/> |  <img src="imgs/f5.png" width="90%"/>  |
 
 
 
@@ -98,7 +98,12 @@ x = 4 [gray, dashed, "x = 4"]
 </table>
 
 ### Areas & Sets (`area`)
-Shade the area under a curve from $a$ to $b$, or the region bounded between two functions:
+`area()` draws a shaded region between two $x$-bounds (`a` and `b`, which can also be expressions like `-pi/2` or `sqrt(2)`). It accepts either **3 arguments** (between one curve and the $x$-axis) or **4 arguments** (trapped between two curves, in either order):
+
+- **`area(f, a, b)`** — shades the area between $y = f(x)$ and the $x$-axis from $x = a$ to $x = b$.
+- **`area(f, g, a, b)`** — shades the region bounded between $y = f(x)$ and $y = g(x)$ from $x = a$ to $x = b$.
+
+> **Note:** `area()` only draws the shaded fill—if you also want a crisp outline stroke on the boundary curves, list those functions on their own lines as well.
 
 <table>
   <thead>
@@ -111,15 +116,19 @@ Shade the area under a curve from $a$ to $b$, or the region bounded between two 
     <tr>
       <td align="left">
 <pre><code class="language-plot">&#96;&#96;&#96;plot
+// 1. Area between two curves: area(f, g, a, b)
 x + 1
 0.5x^2 - 1
 area(x + 1, 0.5x^2 - 1, -1.24, 3.24) [purple, "S"]
 (-1.24, -0.24) [red]
 (3.24, 4.24) [red]
+
+// 2. Or under a single curve: area(f, a, b)
+area(sin(x), pi, 4pi) [cyan, "A"]
 &#96;&#96;&#96;</code></pre>
       </td>
       <td align="center">
-        <img src="imgs/f4.png" width="90%"/>
+        <img src="imgs/f6.png" width="90%"/>
       </td>
     </tr>
   </tbody>
@@ -165,10 +174,10 @@ Add optional modifiers inside square brackets `[...]` at the end of any line, in
 
 ## Axes & Extra Features
 
-* **Consistent default window:** Graphs start at `[-15, 15] × [-5, 5]` so plots across your notes keep the same scale and proportions.
-* **Smart auto-expansion:** If a parabola's vertex, a point, or a shaded region falls outside the default window, the axes expand to fit it (while ignoring infinite periodic waves like $\sin(x)$ so they don't stretch the $x$-axis). You can also lock custom bounds manually with `range: [xMin, xMax, yMin, yMax]`.
-* **LaTeX / TikZ styling:** Uses Computer Modern serif typography (`KaTeX_Main` / Latin Modern) so the plots match inline LaTeX math in Obsidian.
-* Hover over any plot to inspect live `(x, y)` coordinates.
+- **Consistent default window:** Graphs start at `[-15, 15] × [-5, 5]` so plots across your notes keep the same scale and proportions.
+- **Smart auto-expansion:** If a parabola's vertex, a point, or a shaded region falls outside the default window, the axes expand to fit it (while ignoring infinite periodic waves like $\sin(x)$ so they don't stretch the $x$-axis). You can also lock custom bounds manually with `range: [xMin, xMax, yMin, yMax]`.
+- **LaTeX / TikZ styling:** Uses Computer Modern serif typography (`KaTeX_Main` / Latin Modern) so the plots match inline LaTeX math in Obsidian.
+- Hover over any plot to inspect live `(x, y)` coordinates.
 
 ## Installation
 
