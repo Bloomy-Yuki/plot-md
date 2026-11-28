@@ -126,7 +126,7 @@ area(x + 1, 0.5x^2 - 1, -1.24, 3.24) [purple, "S"]
 </table>
 
 ### Parametric Curves
-Any `(x(t), y(t))` pair using `t` is treated as a parametric curve. By default $`t \in \[0, 2\pi\]`$, or you can pass a custom interval with `t: a..b`:
+Any `(x(t), y(t))` pair using `t` is treated as a parametric curve. By default $`t \in [0, 2\pi]`$, or you can pass a custom interval with `t: a..b`:
 
 <table>
   <thead>
