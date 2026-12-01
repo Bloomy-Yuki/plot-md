@@ -220,7 +220,7 @@ export default class QuickPlotPlugin extends Plugin {
 			const wrapper = container.createDiv({ cls: "qp-wrapper" });
 			if (this.settings.maxWidthPx > 0) {
 				wrapper.setCssProps({
-					"max-width": `${this.settings.maxWidthPx}px`,
+					"--qp-max-width": `${this.settings.maxWidthPx}px`,
 				});
 			}
 
@@ -296,7 +296,7 @@ export default class QuickPlotPlugin extends Plugin {
 						cls: item.kind === "area" ? "qp-legend-swatch is-area" : "qp-legend-swatch",
 					});
 					swatch.setCssProps({
-						"background-color": item.color,
+						"--qp-swatch-color": item.color,
 					});
 					entry.createSpan({ text: item.label || item.rawLabel });
 				}

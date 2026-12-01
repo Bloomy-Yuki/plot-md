@@ -3,6 +3,7 @@
 	width: 100%;
 	margin: 1rem 0;
 	user-select: none;
+	max-width: var(--qp-max-width, none);
 }
 
 .qp-svg {
@@ -88,6 +89,7 @@
 	width: 14px;
 	height: 3px;
 	opacity: 1;
+	background-color: var(--qp-swatch-color);
 }
 
 .qp-legend-swatch.is-area {
