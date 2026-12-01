@@ -185,7 +185,8 @@ export default class QuickPlotPlugin extends Plugin {
 	}
 
 	async loadSettings() {
-		this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+		const loaded = (await this.loadData()) as Partial<QuickPlotSettings> | null;
+		this.settings = Object.assign({}, DEFAULT_SETTINGS, loaded);
 	}
 
 	async saveSettings() {
@@ -427,7 +428,7 @@ export default class QuickPlotPlugin extends Plugin {
 		if (pairMatch) {
 			const args = this.splitTopLevelArgs(pairMatch[1]);
 			if (args.length === 2) {
-				const hasParamT = /\bt\b/.test(args[0]) || /\bt\b/.test(args[1]);
+				const hasParamT = /(?:^|[^a-zA-Z])t(?![a-zA-Z])/.test(args[0]) || /(?:^|[^a-zA-Z])t(?![a-zA-Z])/.test(args[1]);
 				if (hasParamT) {
 					const paramX = compile(this.normalizeExpression(args[0]));
 					const paramY = compile(this.normalizeExpression(args[1]));
@@ -664,7 +665,7 @@ export default class QuickPlotPlugin extends Plugin {
 
 	private safeEval(fn: EvalFunction, scope: Record<string, number>): number | null {
 		try {
-			const res = fn.evaluate(scope);
+			const res: unknown = fn.evaluate(scope);
 			if (typeof res === "number" && Number.isFinite(res)) {
 				return res;
 			}

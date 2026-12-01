@@ -8,8 +8,8 @@ var __commonJS = (cb, mod3) => function __require() {
   return mod3 || (0, cb[__getOwnPropNames(cb)[0]])((mod3 = { exports: {} }).exports, mod3), mod3.exports;
 };
 var __export = (target, all) => {
-  for (var name315 in all)
-    __defProp(target, name315, { get: all[name315], enumerable: true });
+  for (var name324 in all)
+    __defProp(target, name324, { get: all[name324], enumerable: true });
 };
 var __copyProps = (to2, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
@@ -33,7 +33,7 @@ var __toCommonJS = (mod3) => __copyProps(__defProp({}, "__esModule", { value: tr
 var require_typed_function = __commonJS({
   "node_modules/typed-function/lib/umd/typed-function.js"(exports, module2) {
     (function(global, factory2) {
-      typeof exports === "object" && typeof module2 !== "undefined" ? module2.exports = factory2() : typeof define === "function" && define.amd ? define(factory2) : (global = typeof globalThis !== "undefined" ? globalThis : global || self, global.typed = factory2());
+      typeof exports === "object" && typeof module2 !== "undefined" ? module2.exports = factory2() : typeof define === "function" && define.amd ? define(factory2) : (global = typeof globalThis !== "undefined" ? globalThis : global || self, global["'typed'"] = factory2());
     })(exports, function() {
       "use strict";
       function ok() {
@@ -114,10 +114,10 @@ var require_typed_function = __commonJS({
             return type;
           }
           let message = 'Unknown type "' + typeName + '"';
-          const name315 = typeName.toLowerCase();
+          const name324 = typeName.toLowerCase();
           let otherName;
           for (otherName of typeList) {
-            if (otherName.toLowerCase() === name315) {
+            if (otherName.toLowerCase() === name324) {
               message += '. Did you mean "' + otherName + '" ?';
               break;
             }
@@ -168,8 +168,8 @@ var require_typed_function = __commonJS({
           nConversions = 0;
         }
         function findTypeNames(value) {
-          const matches = typeList.filter((name315) => {
-            const type = typeMap.get(name315);
+          const matches = typeList.filter((name324) => {
+            const type = typeMap.get(name324);
             return !type.isAny && type.test(value);
           });
           if (matches.length) {
@@ -198,9 +198,9 @@ var require_typed_function = __commonJS({
           let remainingSignatures;
           if (exact) {
             remainingSignatures = [];
-            let name315;
-            for (name315 in fn.signatures) {
-              remainingSignatures.push(fn._typedFunctionData.signatureMap.get(name315));
+            let name324;
+            for (name324 in fn.signatures) {
+              remainingSignatures.push(fn._typedFunctionData.signatureMap.get(name324));
             }
           } else {
             remainingSignatures = fn._typedFunctionData.signatures;
@@ -436,16 +436,16 @@ var require_typed_function = __commonJS({
           const typeSet = /* @__PURE__ */ new Set();
           signatures.forEach((signature) => {
             const paramSet = getTypeSetAtIndex(signature.params, index2);
-            let name315;
-            for (name315 of paramSet) {
-              typeSet.add(name315);
+            let name324;
+            for (name324 of paramSet) {
+              typeSet.add(name324);
             }
           });
           return typeSet.has("any") ? ["any"] : Array.from(typeSet);
         }
-        function createError(name315, args, signatures) {
+        function createError(name324, args, signatures) {
           let err, expected;
-          const _name = name315 || "unnamed";
+          const _name = name324 || "unnamed";
           let matchingSignatures = signatures;
           let index2;
           for (index2 = 0; index2 < args.length; index2++) {
@@ -514,7 +514,9 @@ var require_typed_function = __commonJS({
         function getLowestTypeIndex(param) {
           let min3 = typeList.length + 1;
           for (let i2 = 0; i2 < param.types.length; i2++) {
-            min3 = Math.min(min3, param.types[i2].typeIndex);
+            if (isExactType(param.types[i2])) {
+              min3 = Math.min(min3, param.types[i2].typeIndex);
+            }
           }
           return min3;
         }
@@ -530,40 +532,38 @@ var require_typed_function = __commonJS({
         function compareParams(param1, param2) {
           if (param1.hasAny) {
             if (!param2.hasAny) {
-              return 0.1;
+              return 1;
             }
           } else if (param2.hasAny) {
-            return -0.1;
+            return -1;
           }
           if (param1.restParam) {
             if (!param2.restParam) {
-              return 0.01;
+              return 1;
             }
           } else if (param2.restParam) {
-            return -0.01;
+            return -1;
+          }
+          if (param1.hasConversion) {
+            if (!param2.hasConversion) {
+              return 1;
+            }
+          } else if (param2.hasConversion) {
+            return -1;
           }
           const typeDiff = getLowestTypeIndex(param1) - getLowestTypeIndex(param2);
           if (typeDiff < 0) {
-            return -1e-3;
+            return -1;
           }
           if (typeDiff > 0) {
-            return 1e-3;
+            return 1;
           }
-          const conv1 = getLowestConversionIndex(param1);
-          const conv2 = getLowestConversionIndex(param2);
-          if (param1.hasConversion) {
-            if (!param2.hasConversion) {
-              return (1 + conv1) * 1e-6;
-            }
-          } else if (param2.hasConversion) {
-            return -(1 + conv2) * 1e-6;
-          }
-          const convDiff = conv1 - conv2;
+          const convDiff = getLowestConversionIndex(param1) - getLowestConversionIndex(param2);
           if (convDiff < 0) {
-            return -1e-7;
+            return -1;
           }
           if (convDiff > 0) {
-            return 1e-7;
+            return 1;
           }
           return 0;
         }
@@ -576,10 +576,10 @@ var require_typed_function = __commonJS({
           const hasRest2 = hasRestParam(pars2);
           if (hasRest1 && last1.hasAny) {
             if (!hasRest2 || !last2.hasAny) {
-              return 1e7;
+              return 1;
             }
           } else if (hasRest2 && last2.hasAny) {
-            return -1e7;
+            return -1;
           }
           let any1 = 0;
           let conv1 = 0;
@@ -595,26 +595,26 @@ var require_typed_function = __commonJS({
             if (par.hasConversion) ++conv2;
           }
           if (any1 !== any2) {
-            return (any1 - any2) * 1e6;
+            return any1 - any2;
           }
           if (hasRest1 && last1.hasConversion) {
             if (!hasRest2 || !last2.hasConversion) {
-              return 1e5;
+              return 1;
             }
           } else if (hasRest2 && last2.hasConversion) {
-            return -1e5;
+            return -1;
           }
           if (conv1 !== conv2) {
-            return (conv1 - conv2) * 1e4;
+            return conv1 - conv2;
           }
           if (hasRest1) {
             if (!hasRest2) {
-              return 1e3;
+              return 1;
             }
           } else if (hasRest2) {
-            return -1e3;
+            return -1;
           }
-          const lengthCriterion = (pars1.length - pars2.length) * (hasRest1 ? -100 : 100);
+          const lengthCriterion = (pars1.length - pars2.length) * (hasRest1 ? -1 : 1);
           if (lengthCriterion !== 0) {
             return lengthCriterion;
           }
@@ -626,16 +626,13 @@ var require_typed_function = __commonJS({
             tc += thisComparison;
           }
           if (tc !== 0) {
-            return (tc < 0 ? -10 : 10) + tc;
+            return tc;
           }
           let c;
-          let bonus = 9;
-          const decrement = bonus / (comparisons.length + 1);
           for (c of comparisons) {
             if (c !== 0) {
-              return (c < 0 ? -bonus : bonus) + c;
+              return c;
             }
-            bonus -= decrement;
           }
           return 0;
         }
@@ -644,37 +641,31 @@ var require_typed_function = __commonJS({
             return [];
           }
           const types = typeNames.map(findType);
-          if (typeNames.length === 1) return types[0].conversionsTo;
-          const knownTypes = new Set(typeNames);
-          const convertibleTypes = /* @__PURE__ */ new Set();
-          for (let i2 = 0; i2 < types.length; ++i2) {
-            for (const match of types[i2].conversionsTo) {
-              if (!knownTypes.has(match.from)) convertibleTypes.add(match.from);
-            }
+          if (typeNames.length > 1) {
+            types.sort((t1, t2) => t1.index - t2.index);
           }
-          const matches = [];
-          for (const typeName of convertibleTypes) {
-            let bestIndex = nConversions + 1;
-            let bestConversion = null;
-            for (let i2 = 0; i2 < types.length; ++i2) {
-              for (const match of types[i2].conversionsTo) {
-                if (match.from === typeName && match.index < bestIndex) {
-                  bestIndex = match.index;
-                  bestConversion = match;
-                }
+          let matches = types[0].conversionsTo;
+          if (typeNames.length === 1) {
+            return matches;
+          }
+          matches = matches.concat([]);
+          const knownTypes = new Set(typeNames);
+          for (let i2 = 1; i2 < types.length; ++i2) {
+            let newMatch;
+            for (newMatch of types[i2].conversionsTo) {
+              if (!knownTypes.has(newMatch.from)) {
+                matches.push(newMatch);
+                knownTypes.add(newMatch.from);
               }
             }
-            matches.push(bestConversion);
           }
           return matches;
         }
         function compileArgsPreprocessing(params, fn) {
           let fnConvert = fn;
-          let name315 = "";
           if (params.some((p) => p.hasConversion)) {
             const restParam = hasRestParam(params);
             const compiledConversions = params.map(compileArgConversion);
-            name315 = compiledConversions.map((conv) => conv.name).join(";");
             fnConvert = function convertArgs() {
               const args = [];
               const last2 = restParam ? arguments.length - 1 : arguments.length;
@@ -694,45 +685,38 @@ var require_typed_function = __commonJS({
               return fnConvert.apply(this, slice(arguments, 0, offset).concat([slice(arguments, offset)]));
             };
           }
-          if (name315) Object.defineProperty(fnPreprocess, "name", {
-            value: name315
-          });
           return fnPreprocess;
         }
         function compileArgConversion(param) {
           let test0, test1, conversion0, conversion1;
           const tests = [];
           const conversions = [];
-          let name315 = "";
           param.types.forEach(function(type) {
             if (type.conversion) {
-              name315 += type.conversion.from + "~>" + type.conversion.to + ",";
               tests.push(findType(type.conversion.from).test);
               conversions.push(type.conversion.convert);
             }
           });
-          if (name315) name315 = name315.slice(0, -1);
-          else name315 = "pass";
-          let convertor = (arg2) => arg2;
           switch (conversions.length) {
             case 0:
-              break;
+              return function convertArg(arg2) {
+                return arg2;
+              };
             case 1:
               test0 = tests[0];
               conversion0 = conversions[0];
-              convertor = function convertArg(arg2) {
+              return function convertArg(arg2) {
                 if (test0(arg2)) {
                   return conversion0(arg2);
                 }
                 return arg2;
               };
-              break;
             case 2:
               test0 = tests[0];
               test1 = tests[1];
               conversion0 = conversions[0];
               conversion1 = conversions[1];
-              convertor = function convertArg(arg2) {
+              return function convertArg(arg2) {
                 if (test0(arg2)) {
                   return conversion0(arg2);
                 }
@@ -741,9 +725,8 @@ var require_typed_function = __commonJS({
                 }
                 return arg2;
               };
-              break;
             default:
-              convertor = function convertArg(arg2) {
+              return function convertArg(arg2) {
                 for (let i2 = 0; i2 < conversions.length; i2++) {
                   if (tests[i2](arg2)) {
                     return conversions[i2](arg2);
@@ -752,10 +735,6 @@ var require_typed_function = __commonJS({
                 return arg2;
               };
           }
-          Object.defineProperty(convertor, "name", {
-            value: name315
-          });
-          return convertor;
         }
         function splitParams(params) {
           function _splitParams(params2, index2, paramsSoFar) {
@@ -800,9 +779,9 @@ var require_typed_function = __commonJS({
             const typeSet1 = getTypeSetAtIndex(params1, i2);
             const typeSet2 = getTypeSetAtIndex(params2, i2);
             let overlap = false;
-            let name315;
-            for (name315 of typeSet2) {
-              if (typeSet1.has(name315)) {
+            let name324;
+            for (name324 of typeSet2) {
+              if (typeSet1.has(name324)) {
                 overlap = true;
                 break;
               }
@@ -886,7 +865,7 @@ var require_typed_function = __commonJS({
             }
           });
         }
-        function createTypedFunction(name315, rawSignaturesMap) {
+        function createTypedFunction(name324, rawSignaturesMap) {
           typed3.createCount++;
           if (Object.keys(rawSignaturesMap).length === 0) {
             throw new SyntaxError("No signatures provided");
@@ -991,7 +970,7 @@ var require_typed_function = __commonJS({
                 return fns[i2].apply(this, arguments);
               }
             }
-            return typed3.onMismatch(name315, arguments, signatures);
+            return typed3.onMismatch(name324, arguments, signatures);
           };
           function theTypedFn(arg0, arg1) {
             if (arguments.length === len0 && test00(arg0) && test01(arg1)) {
@@ -1016,7 +995,7 @@ var require_typed_function = __commonJS({
           }
           try {
             Object.defineProperty(theTypedFn, "name", {
-              value: name315
+              value: name324
             });
           } catch (err) {
           }
@@ -1027,8 +1006,8 @@ var require_typed_function = __commonJS({
           };
           return theTypedFn;
         }
-        function _onMismatch(name315, args, signatures) {
-          throw createError(name315, args, signatures);
+        function _onMismatch(name324, args, signatures) {
+          throw createError(name324, args, signatures);
         }
         function initial(arr) {
           return slice(arr, 0, arr.length - 1);
@@ -1097,13 +1076,13 @@ var require_typed_function = __commonJS({
           return nameSoFar;
         }
         function getObjectName(obj) {
-          let name315;
+          let name324;
           for (const key in obj) {
             if (Object.prototype.hasOwnProperty.call(obj, key) && (isTypedFunction(obj[key]) || typeof obj[key].signature === "string")) {
-              name315 = checkName(name315, obj[key].name);
+              name324 = checkName(name324, obj[key].name);
             }
           }
-          return name315;
+          return name324;
         }
         function mergeSignatures(dest, source) {
           let key;
@@ -1128,7 +1107,7 @@ var require_typed_function = __commonJS({
         typed3 = function(maybeName) {
           const named = typeof maybeName === "string";
           const start = named ? 1 : 0;
-          let name315 = named ? maybeName : "";
+          let name324 = named ? maybeName : "";
           const allSignatures = {};
           for (let i2 = start; i2 < arguments.length; ++i2) {
             const item = arguments[i2];
@@ -1156,11 +1135,11 @@ var require_typed_function = __commonJS({
               throw err;
             }
             if (!named) {
-              name315 = checkName(name315, thisName);
+              name324 = checkName(name324, thisName);
             }
             mergeSignatures(allSignatures, theseSignatures);
           }
-          return createTypedFunction(name315 || "", allSignatures);
+          return createTypedFunction(name324 || "", allSignatures);
         };
         typed3.create = create;
         typed3.createCount = saveTyped.createCount;
@@ -1213,7 +1192,6 @@ var require_typed_function = __commonJS({
           }
           to2.conversionsTo.push({
             from: conversion.from,
-            to: to2.name,
             convert: conversion.convert,
             index: nConversions++
           });
@@ -2093,40 +2071,47 @@ var DEFAULT_CONFIG = {
   predictable: false,
   // random seed for seeded pseudo random number generation
   // null = randomly seed
-  randomSeed: null
+  randomSeed: null,
+  // legacy behavior for matrix subset. When true, the subset function
+  // returns a matrix or array with the same size as the index (except for scalars).
+  // When false, it returns a matrix or array with a size depending on the type of index.
+  legacySubset: false
 };
 
 // node_modules/mathjs/lib/esm/utils/customs.js
 function getSafeProperty(object, prop) {
-  if (isSafeProperty(object, prop)) {
+  if (isSafeObjectProperty(object, prop) || isSafeArrayProperty(object, prop)) {
     return object[prop];
   }
-  if (typeof object[prop] === "function" && isSafeMethod(object, prop)) {
-    throw new Error('Cannot access method "' + prop + '" as a property');
+  if (isSafeMethod(object, prop)) {
+    throw new Error('Cannot access method "'.concat(prop, '" as a property'));
+  }
+  if (object === null || object === void 0) {
+    throw new TypeError('Cannot access property "'.concat(prop, '": object is ').concat(object));
   }
   throw new Error('No access to property "' + prop + '"');
 }
 function setSafeProperty(object, prop, value) {
-  if (isSafeProperty(object, prop)) {
+  if (isSafeObjectProperty(object, prop) || isSafeArrayProperty(object, prop)) {
     object[prop] = value;
     return value;
   }
-  throw new Error('No access to property "' + prop + '"');
+  throw new Error('No access to property "'.concat(prop, '"'));
 }
-function isSafeProperty(object, prop) {
-  if (!isPlainObject(object) && !Array.isArray(object)) {
+function isSafeObjectProperty(object, prop) {
+  if (!isPlainObject(object)) {
     return false;
   }
-  if (hasOwnProperty(safeNativeProperties, prop)) {
-    return true;
-  }
-  if (prop in Object.prototype) {
+  return !(prop in Object.prototype);
+}
+function isSafeArrayProperty(array, prop) {
+  if (!Array.isArray(array)) {
     return false;
   }
-  if (prop in Function.prototype) {
-    return false;
-  }
-  return true;
+  return typeof prop === "number" || typeof prop === "string" && isInteger(prop) || prop === "length";
+}
+function isInteger(prop) {
+  return /^\d+$/.test(prop);
 }
 function getSafeMethod(object, method) {
   if (!isSafeMethod(object, method)) {
@@ -2141,7 +2126,7 @@ function isSafeMethod(object, method) {
   if (hasOwnProperty(object, method) && Object.getPrototypeOf && method in Object.getPrototypeOf(object)) {
     return false;
   }
-  if (hasOwnProperty(safeNativeMethods, method)) {
+  if (safeNativeMethods.has(method)) {
     return true;
   }
   if (method in Object.prototype) {
@@ -2155,15 +2140,7 @@ function isSafeMethod(object, method) {
 function isPlainObject(object) {
   return typeof object === "object" && object && object.constructor === Object;
 }
-var safeNativeProperties = {
-  length: true,
-  name: true
-};
-var safeNativeMethods = {
-  toString: true,
-  valueOf: true,
-  toLocaleString: true
-};
+var safeNativeMethods = /* @__PURE__ */ new Set(["toString", "valueOf", "toLocaleString"]);
 
 // node_modules/mathjs/lib/esm/utils/map.js
 var ObjectWrappingMap = class {
@@ -2182,7 +2159,7 @@ var ObjectWrappingMap = class {
     return this;
   }
   has(key) {
-    return isSafeProperty(this.wrappedObject, key) && key in this.wrappedObject;
+    return isSafeObjectProperty(this.wrappedObject, key) && key in this.wrappedObject;
   }
   entries() {
     return mapIterator(this.keys(), (key) => [key, this.get(key)]);
@@ -2193,7 +2170,7 @@ var ObjectWrappingMap = class {
     }
   }
   delete(key) {
-    if (isSafeProperty(this.wrappedObject, key)) {
+    if (isSafeObjectProperty(this.wrappedObject, key)) {
       delete this.wrappedObject[key];
     }
   }
@@ -2553,7 +2530,7 @@ function pickShallow(object, properties2) {
 
 // node_modules/mathjs/lib/esm/core/function/config.js
 var MATRIX_OPTIONS = ["Matrix", "Array"];
-var NUMBER_OPTIONS = ["number", "BigNumber", "Fraction"];
+var NUMBER_OPTIONS = ["number", "BigNumber", "bigint", "Fraction"];
 
 // node_modules/mathjs/lib/esm/entry/configReadonly.js
 var config = function config2(options) {
@@ -2571,25 +2548,25 @@ _extends(config, DEFAULT_CONFIG, {
 var import_typed_function = __toESM(require_typed_function(), 1);
 
 // node_modules/mathjs/lib/esm/utils/factory.js
-function factory(name315, dependencies316, create, meta) {
+function factory(name324, dependencies325, create, meta) {
   function assertAndCreate(scope) {
-    var deps = pickShallow(scope, dependencies316.map(stripOptionalNotation));
-    assertDependencies(name315, dependencies316, scope);
+    var deps = pickShallow(scope, dependencies325.map(stripOptionalNotation));
+    assertDependencies(name324, dependencies325, scope);
     return create(deps);
   }
   assertAndCreate.isFactory = true;
-  assertAndCreate.fn = name315;
-  assertAndCreate.dependencies = dependencies316.slice().sort();
+  assertAndCreate.fn = name324;
+  assertAndCreate.dependencies = dependencies325.slice().sort();
   if (meta) {
     assertAndCreate.meta = meta;
   }
   return assertAndCreate;
 }
-function assertDependencies(name315, dependencies316, scope) {
-  var allDefined = dependencies316.filter((dependency) => !isOptionalDependency(dependency)).every((dependency) => scope[dependency] !== void 0);
+function assertDependencies(name324, dependencies325, scope) {
+  var allDefined = dependencies325.filter((dependency) => !isOptionalDependency(dependency)).every((dependency) => scope[dependency] !== void 0);
   if (!allDefined) {
-    var missingDependencies = dependencies316.filter((dependency) => scope[dependency] === void 0);
-    throw new Error('Cannot create function "'.concat(name315, '", ') + "some dependencies are missing: ".concat(missingDependencies.map((d) => '"'.concat(d, '"')).join(", "), "."));
+    var missingDependencies = dependencies325.filter((dependency) => scope[dependency] === void 0);
+    throw new Error('Cannot create function "'.concat(name324, '", ') + "some dependencies are missing: ".concat(missingDependencies.map((d) => '"'.concat(d, '"')).join(", "), "."));
   }
 }
 function isOptionalDependency(dependency) {
@@ -2600,18 +2577,19 @@ function stripOptionalNotation(dependency) {
 }
 
 // node_modules/mathjs/lib/esm/utils/number.js
-function isInteger(value) {
+function isInteger2(value) {
   if (typeof value === "boolean") {
     return true;
   }
-  return isFinite(value) ? value === Math.round(value) : false;
-}
-function isIntegerStr(str) {
-  return /^-?\d+$/.test(str);
+  return Number.isFinite(value) ? value === Math.round(value) : false;
 }
 function safeNumberType(numberStr, config4) {
-  if (config4.number === "bigint" && !isIntegerStr(numberStr)) {
-    return config4.numberFallback;
+  if (config4.number === "bigint") {
+    try {
+      BigInt(numberStr);
+    } catch (_unused) {
+      return config4.numberFallback;
+    }
   }
   return config4.number;
 }
@@ -2642,7 +2620,7 @@ var cbrt = Math.cbrt || function cbrt2(x) {
   if (negate) {
     x = -x;
   }
-  if (isFinite(x)) {
+  if (Number.isFinite(x)) {
     result = Math.exp(Math.log(x) / 3);
     result = (x / (result * result) + 2 * result) / 3;
   } else {
@@ -2665,13 +2643,13 @@ function formatNumberToBase(n, base, size2) {
     if (size2 < 1) {
       throw new Error("size must be in greater than 0");
     }
-    if (!isInteger(size2)) {
+    if (!isInteger2(size2)) {
       throw new Error("size must be an integer");
     }
     if (n > 2 ** (size2 - 1) - 1 || n < -(2 ** (size2 - 1))) {
       throw new Error("Value must be in range [-2^".concat(size2 - 1, ", 2^").concat(size2 - 1, "-1]"));
     }
-    if (!isInteger(n)) {
+    if (!isInteger2(n)) {
       throw new Error("Value must be an integer");
     }
     if (n < 0) {
@@ -2697,11 +2675,7 @@ function format(value, options) {
   } else if (isNaN(value)) {
     return "NaN";
   }
-  var {
-    notation,
-    precision,
-    wordSize
-  } = normalizeFormatOptions(options);
+  var _normalizeFormatOptio = normalizeFormatOptions(options), notation = _normalizeFormatOptio.notation, precision = _normalizeFormatOptio.precision, wordSize = _normalizeFormatOptio.wordSize;
   switch (notation) {
     case "fixed":
       return toFixed(value, precision);
@@ -2785,7 +2759,7 @@ function splitNumber(value) {
   };
 }
 function toEngineering(value, precision) {
-  if (isNaN(value) || !isFinite(value)) {
+  if (isNaN(value) || !Number.isFinite(value)) {
     return String(value);
   }
   var split = splitNumber(value);
@@ -2815,7 +2789,7 @@ function toEngineering(value, precision) {
   return rounded.sign + str;
 }
 function toFixed(value, precision) {
-  if (isNaN(value) || !isFinite(value)) {
+  if (isNaN(value) || !Number.isFinite(value)) {
     return String(value);
   }
   var splitValue = splitNumber(value);
@@ -2836,7 +2810,7 @@ function toFixed(value, precision) {
   return rounded.sign + c.join("");
 }
 function toExponential(value, precision) {
-  if (isNaN(value) || !isFinite(value)) {
+  if (isNaN(value) || !Number.isFinite(Number(value))) {
     return String(value);
   }
   var split = splitNumber(value);
@@ -2850,7 +2824,7 @@ function toExponential(value, precision) {
   return rounded.sign + first + (c.length > 0 ? "." + c.join("") : "") + "e" + (e3 >= 0 ? "+" : "") + e3;
 }
 function toPrecision(value, precision, options) {
-  if (isNaN(value) || !isFinite(value)) {
+  if (isNaN(value) || !Number.isFinite(value)) {
     return String(value);
   }
   var lowerExp = _toNumberOrDefault(options === null || options === void 0 ? void 0 : options.lowerExp, -3);
@@ -2915,7 +2889,6 @@ function zeros(length) {
 function digits(value) {
   return value.toExponential().replace(/e.*$/, "").replace(/^0\.?0*|\./, "").length;
 }
-var DBL_EPSILON = Number.EPSILON || 2220446049250313e-31;
 function nearlyEqual(a, b) {
   var relTol = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : 1e-8;
   var absTol = arguments.length > 3 && arguments[3] !== void 0 ? arguments[3] : 0;
@@ -2928,7 +2901,7 @@ function nearlyEqual(a, b) {
   if (isNaN(a) || isNaN(b)) {
     return false;
   }
-  if (!isFinite(a) || !isFinite(b)) {
+  if (!Number.isFinite(a) || !Number.isFinite(b)) {
     return a === b;
   }
   if (a === b) {
@@ -2986,12 +2959,7 @@ var _createTyped2 = function _createTyped() {
 };
 var dependencies = ["?BigNumber", "?Complex", "?DenseMatrix", "?Fraction"];
 var createTyped = /* @__PURE__ */ factory("typed", dependencies, function createTyped2(_ref) {
-  var {
-    BigNumber: BigNumber2,
-    Complex: Complex3,
-    DenseMatrix: DenseMatrix2,
-    Fraction: Fraction3
-  } = _ref;
+  var BigNumber2 = _ref.BigNumber, Complex3 = _ref.Complex, DenseMatrix2 = _ref.DenseMatrix, Fraction3 = _ref.Fraction;
   var typed3 = _createTyped2();
   typed3.clear();
   typed3.addTypes([
@@ -3026,7 +2994,7 @@ var createTyped = /* @__PURE__ */ factory("typed", dependencies, function create
     // TODO: deprecate the identifier type (it's not used anymore, see https://github.com/josdejong/mathjs/issues/3253)
     {
       name: "identifier",
-      test: (s) => isString && /^(?:[A-Za-z\xAA\xB5\xBA\xC0-\xD6\xD8-\xF6\xF8-\u02C1\u02C6-\u02D1\u02E0-\u02E4\u02EC\u02EE\u0370-\u0374\u0376\u0377\u037A-\u037D\u037F\u0386\u0388-\u038A\u038C\u038E-\u03A1\u03A3-\u03F5\u03F7-\u0481\u048A-\u052F\u0531-\u0556\u0559\u0560-\u0588\u05D0-\u05EA\u05EF-\u05F2\u0620-\u064A\u066E\u066F\u0671-\u06D3\u06D5\u06E5\u06E6\u06EE\u06EF\u06FA-\u06FC\u06FF\u0710\u0712-\u072F\u074D-\u07A5\u07B1\u07CA-\u07EA\u07F4\u07F5\u07FA\u0800-\u0815\u081A\u0824\u0828\u0840-\u0858\u0860-\u086A\u0870-\u0887\u0889-\u088E\u08A0-\u08C9\u0904-\u0939\u093D\u0950\u0958-\u0961\u0971-\u0980\u0985-\u098C\u098F\u0990\u0993-\u09A8\u09AA-\u09B0\u09B2\u09B6-\u09B9\u09BD\u09CE\u09DC\u09DD\u09DF-\u09E1\u09F0\u09F1\u09FC\u0A05-\u0A0A\u0A0F\u0A10\u0A13-\u0A28\u0A2A-\u0A30\u0A32\u0A33\u0A35\u0A36\u0A38\u0A39\u0A59-\u0A5C\u0A5E\u0A72-\u0A74\u0A85-\u0A8D\u0A8F-\u0A91\u0A93-\u0AA8\u0AAA-\u0AB0\u0AB2\u0AB3\u0AB5-\u0AB9\u0ABD\u0AD0\u0AE0\u0AE1\u0AF9\u0B05-\u0B0C\u0B0F\u0B10\u0B13-\u0B28\u0B2A-\u0B30\u0B32\u0B33\u0B35-\u0B39\u0B3D\u0B5C\u0B5D\u0B5F-\u0B61\u0B71\u0B83\u0B85-\u0B8A\u0B8E-\u0B90\u0B92-\u0B95\u0B99\u0B9A\u0B9C\u0B9E\u0B9F\u0BA3\u0BA4\u0BA8-\u0BAA\u0BAE-\u0BB9\u0BD0\u0C05-\u0C0C\u0C0E-\u0C10\u0C12-\u0C28\u0C2A-\u0C39\u0C3D\u0C58-\u0C5A\u0C5D\u0C60\u0C61\u0C80\u0C85-\u0C8C\u0C8E-\u0C90\u0C92-\u0CA8\u0CAA-\u0CB3\u0CB5-\u0CB9\u0CBD\u0CDD\u0CDE\u0CE0\u0CE1\u0CF1\u0CF2\u0D04-\u0D0C\u0D0E-\u0D10\u0D12-\u0D3A\u0D3D\u0D4E\u0D54-\u0D56\u0D5F-\u0D61\u0D7A-\u0D7F\u0D85-\u0D96\u0D9A-\u0DB1\u0DB3-\u0DBB\u0DBD\u0DC0-\u0DC6\u0E01-\u0E30\u0E32\u0E33\u0E40-\u0E46\u0E81\u0E82\u0E84\u0E86-\u0E8A\u0E8C-\u0EA3\u0EA5\u0EA7-\u0EB0\u0EB2\u0EB3\u0EBD\u0EC0-\u0EC4\u0EC6\u0EDC-\u0EDF\u0F00\u0F40-\u0F47\u0F49-\u0F6C\u0F88-\u0F8C\u1000-\u102A\u103F\u1050-\u1055\u105A-\u105D\u1061\u1065\u1066\u106E-\u1070\u1075-\u1081\u108E\u10A0-\u10C5\u10C7\u10CD\u10D0-\u10FA\u10FC-\u1248\u124A-\u124D\u1250-\u1256\u1258\u125A-\u125D\u1260-\u1288\u128A-\u128D\u1290-\u12B0\u12B2-\u12B5\u12B8-\u12BE\u12C0\u12C2-\u12C5\u12C8-\u12D6\u12D8-\u1310\u1312-\u1315\u1318-\u135A\u1380-\u138F\u13A0-\u13F5\u13F8-\u13FD\u1401-\u166C\u166F-\u167F\u1681-\u169A\u16A0-\u16EA\u16F1-\u16F8\u1700-\u1711\u171F-\u1731\u1740-\u1751\u1760-\u176C\u176E-\u1770\u1780-\u17B3\u17D7\u17DC\u1820-\u1878\u1880-\u1884\u1887-\u18A8\u18AA\u18B0-\u18F5\u1900-\u191E\u1950-\u196D\u1970-\u1974\u1980-\u19AB\u19B0-\u19C9\u1A00-\u1A16\u1A20-\u1A54\u1AA7\u1B05-\u1B33\u1B45-\u1B4C\u1B83-\u1BA0\u1BAE\u1BAF\u1BBA-\u1BE5\u1C00-\u1C23\u1C4D-\u1C4F\u1C5A-\u1C7D\u1C80-\u1C8A\u1C90-\u1CBA\u1CBD-\u1CBF\u1CE9-\u1CEC\u1CEE-\u1CF3\u1CF5\u1CF6\u1CFA\u1D00-\u1DBF\u1E00-\u1F15\u1F18-\u1F1D\u1F20-\u1F45\u1F48-\u1F4D\u1F50-\u1F57\u1F59\u1F5B\u1F5D\u1F5F-\u1F7D\u1F80-\u1FB4\u1FB6-\u1FBC\u1FBE\u1FC2-\u1FC4\u1FC6-\u1FCC\u1FD0-\u1FD3\u1FD6-\u1FDB\u1FE0-\u1FEC\u1FF2-\u1FF4\u1FF6-\u1FFC\u2071\u207F\u2090-\u209C\u2102\u2107\u210A-\u2113\u2115\u2119-\u211D\u2124\u2126\u2128\u212A-\u212D\u212F-\u2139\u213C-\u213F\u2145-\u2149\u214E\u2183\u2184\u2C00-\u2CE4\u2CEB-\u2CEE\u2CF2\u2CF3\u2D00-\u2D25\u2D27\u2D2D\u2D30-\u2D67\u2D6F\u2D80-\u2D96\u2DA0-\u2DA6\u2DA8-\u2DAE\u2DB0-\u2DB6\u2DB8-\u2DBE\u2DC0-\u2DC6\u2DC8-\u2DCE\u2DD0-\u2DD6\u2DD8-\u2DDE\u2E2F\u3005\u3006\u3031-\u3035\u303B\u303C\u3041-\u3096\u309D-\u309F\u30A1-\u30FA\u30FC-\u30FF\u3105-\u312F\u3131-\u318E\u31A0-\u31BF\u31F0-\u31FF\u3400-\u4DBF\u4E00-\uA48C\uA4D0-\uA4FD\uA500-\uA60C\uA610-\uA61F\uA62A\uA62B\uA640-\uA66E\uA67F-\uA69D\uA6A0-\uA6E5\uA717-\uA71F\uA722-\uA788\uA78B-\uA7CD\uA7D0\uA7D1\uA7D3\uA7D5-\uA7DC\uA7F2-\uA801\uA803-\uA805\uA807-\uA80A\uA80C-\uA822\uA840-\uA873\uA882-\uA8B3\uA8F2-\uA8F7\uA8FB\uA8FD\uA8FE\uA90A-\uA925\uA930-\uA946\uA960-\uA97C\uA984-\uA9B2\uA9CF\uA9E0-\uA9E4\uA9E6-\uA9EF\uA9FA-\uA9FE\uAA00-\uAA28\uAA40-\uAA42\uAA44-\uAA4B\uAA60-\uAA76\uAA7A\uAA7E-\uAAAF\uAAB1\uAAB5\uAAB6\uAAB9-\uAABD\uAAC0\uAAC2\uAADB-\uAADD\uAAE0-\uAAEA\uAAF2-\uAAF4\uAB01-\uAB06\uAB09-\uAB0E\uAB11-\uAB16\uAB20-\uAB26\uAB28-\uAB2E\uAB30-\uAB5A\uAB5C-\uAB69\uAB70-\uABE2\uAC00-\uD7A3\uD7B0-\uD7C6\uD7CB-\uD7FB\uF900-\uFA6D\uFA70-\uFAD9\uFB00-\uFB06\uFB13-\uFB17\uFB1D\uFB1F-\uFB28\uFB2A-\uFB36\uFB38-\uFB3C\uFB3E\uFB40\uFB41\uFB43\uFB44\uFB46-\uFBB1\uFBD3-\uFD3D\uFD50-\uFD8F\uFD92-\uFDC7\uFDF0-\uFDFB\uFE70-\uFE74\uFE76-\uFEFC\uFF21-\uFF3A\uFF41-\uFF5A\uFF66-\uFFBE\uFFC2-\uFFC7\uFFCA-\uFFCF\uFFD2-\uFFD7\uFFDA-\uFFDC]|\uD800[\uDC00-\uDC0B\uDC0D-\uDC26\uDC28-\uDC3A\uDC3C\uDC3D\uDC3F-\uDC4D\uDC50-\uDC5D\uDC80-\uDCFA\uDE80-\uDE9C\uDEA0-\uDED0\uDF00-\uDF1F\uDF2D-\uDF40\uDF42-\uDF49\uDF50-\uDF75\uDF80-\uDF9D\uDFA0-\uDFC3\uDFC8-\uDFCF]|\uD801[\uDC00-\uDC9D\uDCB0-\uDCD3\uDCD8-\uDCFB\uDD00-\uDD27\uDD30-\uDD63\uDD70-\uDD7A\uDD7C-\uDD8A\uDD8C-\uDD92\uDD94\uDD95\uDD97-\uDDA1\uDDA3-\uDDB1\uDDB3-\uDDB9\uDDBB\uDDBC\uDDC0-\uDDF3\uDE00-\uDF36\uDF40-\uDF55\uDF60-\uDF67\uDF80-\uDF85\uDF87-\uDFB0\uDFB2-\uDFBA]|\uD802[\uDC00-\uDC05\uDC08\uDC0A-\uDC35\uDC37\uDC38\uDC3C\uDC3F-\uDC55\uDC60-\uDC76\uDC80-\uDC9E\uDCE0-\uDCF2\uDCF4\uDCF5\uDD00-\uDD15\uDD20-\uDD39\uDD80-\uDDB7\uDDBE\uDDBF\uDE00\uDE10-\uDE13\uDE15-\uDE17\uDE19-\uDE35\uDE60-\uDE7C\uDE80-\uDE9C\uDEC0-\uDEC7\uDEC9-\uDEE4\uDF00-\uDF35\uDF40-\uDF55\uDF60-\uDF72\uDF80-\uDF91]|\uD803[\uDC00-\uDC48\uDC80-\uDCB2\uDCC0-\uDCF2\uDD00-\uDD23\uDD4A-\uDD65\uDD6F-\uDD85\uDE80-\uDEA9\uDEB0\uDEB1\uDEC2-\uDEC4\uDF00-\uDF1C\uDF27\uDF30-\uDF45\uDF70-\uDF81\uDFB0-\uDFC4\uDFE0-\uDFF6]|\uD804[\uDC03-\uDC37\uDC71\uDC72\uDC75\uDC83-\uDCAF\uDCD0-\uDCE8\uDD03-\uDD26\uDD44\uDD47\uDD50-\uDD72\uDD76\uDD83-\uDDB2\uDDC1-\uDDC4\uDDDA\uDDDC\uDE00-\uDE11\uDE13-\uDE2B\uDE3F\uDE40\uDE80-\uDE86\uDE88\uDE8A-\uDE8D\uDE8F-\uDE9D\uDE9F-\uDEA8\uDEB0-\uDEDE\uDF05-\uDF0C\uDF0F\uDF10\uDF13-\uDF28\uDF2A-\uDF30\uDF32\uDF33\uDF35-\uDF39\uDF3D\uDF50\uDF5D-\uDF61\uDF80-\uDF89\uDF8B\uDF8E\uDF90-\uDFB5\uDFB7\uDFD1\uDFD3]|\uD805[\uDC00-\uDC34\uDC47-\uDC4A\uDC5F-\uDC61\uDC80-\uDCAF\uDCC4\uDCC5\uDCC7\uDD80-\uDDAE\uDDD8-\uDDDB\uDE00-\uDE2F\uDE44\uDE80-\uDEAA\uDEB8\uDF00-\uDF1A\uDF40-\uDF46]|\uD806[\uDC00-\uDC2B\uDCA0-\uDCDF\uDCFF-\uDD06\uDD09\uDD0C-\uDD13\uDD15\uDD16\uDD18-\uDD2F\uDD3F\uDD41\uDDA0-\uDDA7\uDDAA-\uDDD0\uDDE1\uDDE3\uDE00\uDE0B-\uDE32\uDE3A\uDE50\uDE5C-\uDE89\uDE9D\uDEB0-\uDEF8\uDFC0-\uDFE0]|\uD807[\uDC00-\uDC08\uDC0A-\uDC2E\uDC40\uDC72-\uDC8F\uDD00-\uDD06\uDD08\uDD09\uDD0B-\uDD30\uDD46\uDD60-\uDD65\uDD67\uDD68\uDD6A-\uDD89\uDD98\uDEE0-\uDEF2\uDF02\uDF04-\uDF10\uDF12-\uDF33\uDFB0]|\uD808[\uDC00-\uDF99]|\uD809[\uDC80-\uDD43]|\uD80B[\uDF90-\uDFF0]|[\uD80C\uD80E\uD80F\uD81C-\uD820\uD822\uD840-\uD868\uD86A-\uD86C\uD86F-\uD872\uD874-\uD879\uD880-\uD883\uD885-\uD887][\uDC00-\uDFFF]|\uD80D[\uDC00-\uDC2F\uDC41-\uDC46\uDC60-\uDFFF]|\uD810[\uDC00-\uDFFA]|\uD811[\uDC00-\uDE46]|\uD818[\uDD00-\uDD1D]|\uD81A[\uDC00-\uDE38\uDE40-\uDE5E\uDE70-\uDEBE\uDED0-\uDEED\uDF00-\uDF2F\uDF40-\uDF43\uDF63-\uDF77\uDF7D-\uDF8F]|\uD81B[\uDD40-\uDD6C\uDE40-\uDE7F\uDF00-\uDF4A\uDF50\uDF93-\uDF9F\uDFE0\uDFE1\uDFE3]|\uD821[\uDC00-\uDFF7]|\uD823[\uDC00-\uDCD5\uDCFF-\uDD08]|\uD82B[\uDFF0-\uDFF3\uDFF5-\uDFFB\uDFFD\uDFFE]|\uD82C[\uDC00-\uDD22\uDD32\uDD50-\uDD52\uDD55\uDD64-\uDD67\uDD70-\uDEFB]|\uD82F[\uDC00-\uDC6A\uDC70-\uDC7C\uDC80-\uDC88\uDC90-\uDC99]|\uD835[\uDC00-\uDC54\uDC56-\uDC9C\uDC9E\uDC9F\uDCA2\uDCA5\uDCA6\uDCA9-\uDCAC\uDCAE-\uDCB9\uDCBB\uDCBD-\uDCC3\uDCC5-\uDD05\uDD07-\uDD0A\uDD0D-\uDD14\uDD16-\uDD1C\uDD1E-\uDD39\uDD3B-\uDD3E\uDD40-\uDD44\uDD46\uDD4A-\uDD50\uDD52-\uDEA5\uDEA8-\uDEC0\uDEC2-\uDEDA\uDEDC-\uDEFA\uDEFC-\uDF14\uDF16-\uDF34\uDF36-\uDF4E\uDF50-\uDF6E\uDF70-\uDF88\uDF8A-\uDFA8\uDFAA-\uDFC2\uDFC4-\uDFCB]|\uD837[\uDF00-\uDF1E\uDF25-\uDF2A]|\uD838[\uDC30-\uDC6D\uDD00-\uDD2C\uDD37-\uDD3D\uDD4E\uDE90-\uDEAD\uDEC0-\uDEEB]|\uD839[\uDCD0-\uDCEB\uDDD0-\uDDED\uDDF0\uDFE0-\uDFE6\uDFE8-\uDFEB\uDFED\uDFEE\uDFF0-\uDFFE]|\uD83A[\uDC00-\uDCC4\uDD00-\uDD43\uDD4B]|\uD83B[\uDE00-\uDE03\uDE05-\uDE1F\uDE21\uDE22\uDE24\uDE27\uDE29-\uDE32\uDE34-\uDE37\uDE39\uDE3B\uDE42\uDE47\uDE49\uDE4B\uDE4D-\uDE4F\uDE51\uDE52\uDE54\uDE57\uDE59\uDE5B\uDE5D\uDE5F\uDE61\uDE62\uDE64\uDE67-\uDE6A\uDE6C-\uDE72\uDE74-\uDE77\uDE79-\uDE7C\uDE7E\uDE80-\uDE89\uDE8B-\uDE9B\uDEA1-\uDEA3\uDEA5-\uDEA9\uDEAB-\uDEBB]|\uD869[\uDC00-\uDEDF\uDF00-\uDFFF]|\uD86D[\uDC00-\uDF39\uDF40-\uDFFF]|\uD86E[\uDC00-\uDC1D\uDC20-\uDFFF]|\uD873[\uDC00-\uDEA1\uDEB0-\uDFFF]|\uD87A[\uDC00-\uDFE0\uDFF0-\uDFFF]|\uD87B[\uDC00-\uDE5D]|\uD87E[\uDC00-\uDE1D]|\uD884[\uDC00-\uDF4A\uDF50-\uDFFF]|\uD888[\uDC00-\uDFAF])(?:[0-9A-Za-z\xAA\xB5\xBA\xC0-\xD6\xD8-\xF6\xF8-\u02C1\u02C6-\u02D1\u02E0-\u02E4\u02EC\u02EE\u0370-\u0374\u0376\u0377\u037A-\u037D\u037F\u0386\u0388-\u038A\u038C\u038E-\u03A1\u03A3-\u03F5\u03F7-\u0481\u048A-\u052F\u0531-\u0556\u0559\u0560-\u0588\u05D0-\u05EA\u05EF-\u05F2\u0620-\u064A\u066E\u066F\u0671-\u06D3\u06D5\u06E5\u06E6\u06EE\u06EF\u06FA-\u06FC\u06FF\u0710\u0712-\u072F\u074D-\u07A5\u07B1\u07CA-\u07EA\u07F4\u07F5\u07FA\u0800-\u0815\u081A\u0824\u0828\u0840-\u0858\u0860-\u086A\u0870-\u0887\u0889-\u088E\u08A0-\u08C9\u0904-\u0939\u093D\u0950\u0958-\u0961\u0971-\u0980\u0985-\u098C\u098F\u0990\u0993-\u09A8\u09AA-\u09B0\u09B2\u09B6-\u09B9\u09BD\u09CE\u09DC\u09DD\u09DF-\u09E1\u09F0\u09F1\u09FC\u0A05-\u0A0A\u0A0F\u0A10\u0A13-\u0A28\u0A2A-\u0A30\u0A32\u0A33\u0A35\u0A36\u0A38\u0A39\u0A59-\u0A5C\u0A5E\u0A72-\u0A74\u0A85-\u0A8D\u0A8F-\u0A91\u0A93-\u0AA8\u0AAA-\u0AB0\u0AB2\u0AB3\u0AB5-\u0AB9\u0ABD\u0AD0\u0AE0\u0AE1\u0AF9\u0B05-\u0B0C\u0B0F\u0B10\u0B13-\u0B28\u0B2A-\u0B30\u0B32\u0B33\u0B35-\u0B39\u0B3D\u0B5C\u0B5D\u0B5F-\u0B61\u0B71\u0B83\u0B85-\u0B8A\u0B8E-\u0B90\u0B92-\u0B95\u0B99\u0B9A\u0B9C\u0B9E\u0B9F\u0BA3\u0BA4\u0BA8-\u0BAA\u0BAE-\u0BB9\u0BD0\u0C05-\u0C0C\u0C0E-\u0C10\u0C12-\u0C28\u0C2A-\u0C39\u0C3D\u0C58-\u0C5A\u0C5D\u0C60\u0C61\u0C80\u0C85-\u0C8C\u0C8E-\u0C90\u0C92-\u0CA8\u0CAA-\u0CB3\u0CB5-\u0CB9\u0CBD\u0CDD\u0CDE\u0CE0\u0CE1\u0CF1\u0CF2\u0D04-\u0D0C\u0D0E-\u0D10\u0D12-\u0D3A\u0D3D\u0D4E\u0D54-\u0D56\u0D5F-\u0D61\u0D7A-\u0D7F\u0D85-\u0D96\u0D9A-\u0DB1\u0DB3-\u0DBB\u0DBD\u0DC0-\u0DC6\u0E01-\u0E30\u0E32\u0E33\u0E40-\u0E46\u0E81\u0E82\u0E84\u0E86-\u0E8A\u0E8C-\u0EA3\u0EA5\u0EA7-\u0EB0\u0EB2\u0EB3\u0EBD\u0EC0-\u0EC4\u0EC6\u0EDC-\u0EDF\u0F00\u0F40-\u0F47\u0F49-\u0F6C\u0F88-\u0F8C\u1000-\u102A\u103F\u1050-\u1055\u105A-\u105D\u1061\u1065\u1066\u106E-\u1070\u1075-\u1081\u108E\u10A0-\u10C5\u10C7\u10CD\u10D0-\u10FA\u10FC-\u1248\u124A-\u124D\u1250-\u1256\u1258\u125A-\u125D\u1260-\u1288\u128A-\u128D\u1290-\u12B0\u12B2-\u12B5\u12B8-\u12BE\u12C0\u12C2-\u12C5\u12C8-\u12D6\u12D8-\u1310\u1312-\u1315\u1318-\u135A\u1380-\u138F\u13A0-\u13F5\u13F8-\u13FD\u1401-\u166C\u166F-\u167F\u1681-\u169A\u16A0-\u16EA\u16F1-\u16F8\u1700-\u1711\u171F-\u1731\u1740-\u1751\u1760-\u176C\u176E-\u1770\u1780-\u17B3\u17D7\u17DC\u1820-\u1878\u1880-\u1884\u1887-\u18A8\u18AA\u18B0-\u18F5\u1900-\u191E\u1950-\u196D\u1970-\u1974\u1980-\u19AB\u19B0-\u19C9\u1A00-\u1A16\u1A20-\u1A54\u1AA7\u1B05-\u1B33\u1B45-\u1B4C\u1B83-\u1BA0\u1BAE\u1BAF\u1BBA-\u1BE5\u1C00-\u1C23\u1C4D-\u1C4F\u1C5A-\u1C7D\u1C80-\u1C8A\u1C90-\u1CBA\u1CBD-\u1CBF\u1CE9-\u1CEC\u1CEE-\u1CF3\u1CF5\u1CF6\u1CFA\u1D00-\u1DBF\u1E00-\u1F15\u1F18-\u1F1D\u1F20-\u1F45\u1F48-\u1F4D\u1F50-\u1F57\u1F59\u1F5B\u1F5D\u1F5F-\u1F7D\u1F80-\u1FB4\u1FB6-\u1FBC\u1FBE\u1FC2-\u1FC4\u1FC6-\u1FCC\u1FD0-\u1FD3\u1FD6-\u1FDB\u1FE0-\u1FEC\u1FF2-\u1FF4\u1FF6-\u1FFC\u2071\u207F\u2090-\u209C\u2102\u2107\u210A-\u2113\u2115\u2119-\u211D\u2124\u2126\u2128\u212A-\u212D\u212F-\u2139\u213C-\u213F\u2145-\u2149\u214E\u2183\u2184\u2C00-\u2CE4\u2CEB-\u2CEE\u2CF2\u2CF3\u2D00-\u2D25\u2D27\u2D2D\u2D30-\u2D67\u2D6F\u2D80-\u2D96\u2DA0-\u2DA6\u2DA8-\u2DAE\u2DB0-\u2DB6\u2DB8-\u2DBE\u2DC0-\u2DC6\u2DC8-\u2DCE\u2DD0-\u2DD6\u2DD8-\u2DDE\u2E2F\u3005\u3006\u3031-\u3035\u303B\u303C\u3041-\u3096\u309D-\u309F\u30A1-\u30FA\u30FC-\u30FF\u3105-\u312F\u3131-\u318E\u31A0-\u31BF\u31F0-\u31FF\u3400-\u4DBF\u4E00-\uA48C\uA4D0-\uA4FD\uA500-\uA60C\uA610-\uA61F\uA62A\uA62B\uA640-\uA66E\uA67F-\uA69D\uA6A0-\uA6E5\uA717-\uA71F\uA722-\uA788\uA78B-\uA7CD\uA7D0\uA7D1\uA7D3\uA7D5-\uA7DC\uA7F2-\uA801\uA803-\uA805\uA807-\uA80A\uA80C-\uA822\uA840-\uA873\uA882-\uA8B3\uA8F2-\uA8F7\uA8FB\uA8FD\uA8FE\uA90A-\uA925\uA930-\uA946\uA960-\uA97C\uA984-\uA9B2\uA9CF\uA9E0-\uA9E4\uA9E6-\uA9EF\uA9FA-\uA9FE\uAA00-\uAA28\uAA40-\uAA42\uAA44-\uAA4B\uAA60-\uAA76\uAA7A\uAA7E-\uAAAF\uAAB1\uAAB5\uAAB6\uAAB9-\uAABD\uAAC0\uAAC2\uAADB-\uAADD\uAAE0-\uAAEA\uAAF2-\uAAF4\uAB01-\uAB06\uAB09-\uAB0E\uAB11-\uAB16\uAB20-\uAB26\uAB28-\uAB2E\uAB30-\uAB5A\uAB5C-\uAB69\uAB70-\uABE2\uAC00-\uD7A3\uD7B0-\uD7C6\uD7CB-\uD7FB\uF900-\uFA6D\uFA70-\uFAD9\uFB00-\uFB06\uFB13-\uFB17\uFB1D\uFB1F-\uFB28\uFB2A-\uFB36\uFB38-\uFB3C\uFB3E\uFB40\uFB41\uFB43\uFB44\uFB46-\uFBB1\uFBD3-\uFD3D\uFD50-\uFD8F\uFD92-\uFDC7\uFDF0-\uFDFB\uFE70-\uFE74\uFE76-\uFEFC\uFF21-\uFF3A\uFF41-\uFF5A\uFF66-\uFFBE\uFFC2-\uFFC7\uFFCA-\uFFCF\uFFD2-\uFFD7\uFFDA-\uFFDC]|\uD800[\uDC00-\uDC0B\uDC0D-\uDC26\uDC28-\uDC3A\uDC3C\uDC3D\uDC3F-\uDC4D\uDC50-\uDC5D\uDC80-\uDCFA\uDE80-\uDE9C\uDEA0-\uDED0\uDF00-\uDF1F\uDF2D-\uDF40\uDF42-\uDF49\uDF50-\uDF75\uDF80-\uDF9D\uDFA0-\uDFC3\uDFC8-\uDFCF]|\uD801[\uDC00-\uDC9D\uDCB0-\uDCD3\uDCD8-\uDCFB\uDD00-\uDD27\uDD30-\uDD63\uDD70-\uDD7A\uDD7C-\uDD8A\uDD8C-\uDD92\uDD94\uDD95\uDD97-\uDDA1\uDDA3-\uDDB1\uDDB3-\uDDB9\uDDBB\uDDBC\uDDC0-\uDDF3\uDE00-\uDF36\uDF40-\uDF55\uDF60-\uDF67\uDF80-\uDF85\uDF87-\uDFB0\uDFB2-\uDFBA]|\uD802[\uDC00-\uDC05\uDC08\uDC0A-\uDC35\uDC37\uDC38\uDC3C\uDC3F-\uDC55\uDC60-\uDC76\uDC80-\uDC9E\uDCE0-\uDCF2\uDCF4\uDCF5\uDD00-\uDD15\uDD20-\uDD39\uDD80-\uDDB7\uDDBE\uDDBF\uDE00\uDE10-\uDE13\uDE15-\uDE17\uDE19-\uDE35\uDE60-\uDE7C\uDE80-\uDE9C\uDEC0-\uDEC7\uDEC9-\uDEE4\uDF00-\uDF35\uDF40-\uDF55\uDF60-\uDF72\uDF80-\uDF91]|\uD803[\uDC00-\uDC48\uDC80-\uDCB2\uDCC0-\uDCF2\uDD00-\uDD23\uDD4A-\uDD65\uDD6F-\uDD85\uDE80-\uDEA9\uDEB0\uDEB1\uDEC2-\uDEC4\uDF00-\uDF1C\uDF27\uDF30-\uDF45\uDF70-\uDF81\uDFB0-\uDFC4\uDFE0-\uDFF6]|\uD804[\uDC03-\uDC37\uDC71\uDC72\uDC75\uDC83-\uDCAF\uDCD0-\uDCE8\uDD03-\uDD26\uDD44\uDD47\uDD50-\uDD72\uDD76\uDD83-\uDDB2\uDDC1-\uDDC4\uDDDA\uDDDC\uDE00-\uDE11\uDE13-\uDE2B\uDE3F\uDE40\uDE80-\uDE86\uDE88\uDE8A-\uDE8D\uDE8F-\uDE9D\uDE9F-\uDEA8\uDEB0-\uDEDE\uDF05-\uDF0C\uDF0F\uDF10\uDF13-\uDF28\uDF2A-\uDF30\uDF32\uDF33\uDF35-\uDF39\uDF3D\uDF50\uDF5D-\uDF61\uDF80-\uDF89\uDF8B\uDF8E\uDF90-\uDFB5\uDFB7\uDFD1\uDFD3]|\uD805[\uDC00-\uDC34\uDC47-\uDC4A\uDC5F-\uDC61\uDC80-\uDCAF\uDCC4\uDCC5\uDCC7\uDD80-\uDDAE\uDDD8-\uDDDB\uDE00-\uDE2F\uDE44\uDE80-\uDEAA\uDEB8\uDF00-\uDF1A\uDF40-\uDF46]|\uD806[\uDC00-\uDC2B\uDCA0-\uDCDF\uDCFF-\uDD06\uDD09\uDD0C-\uDD13\uDD15\uDD16\uDD18-\uDD2F\uDD3F\uDD41\uDDA0-\uDDA7\uDDAA-\uDDD0\uDDE1\uDDE3\uDE00\uDE0B-\uDE32\uDE3A\uDE50\uDE5C-\uDE89\uDE9D\uDEB0-\uDEF8\uDFC0-\uDFE0]|\uD807[\uDC00-\uDC08\uDC0A-\uDC2E\uDC40\uDC72-\uDC8F\uDD00-\uDD06\uDD08\uDD09\uDD0B-\uDD30\uDD46\uDD60-\uDD65\uDD67\uDD68\uDD6A-\uDD89\uDD98\uDEE0-\uDEF2\uDF02\uDF04-\uDF10\uDF12-\uDF33\uDFB0]|\uD808[\uDC00-\uDF99]|\uD809[\uDC80-\uDD43]|\uD80B[\uDF90-\uDFF0]|[\uD80C\uD80E\uD80F\uD81C-\uD820\uD822\uD840-\uD868\uD86A-\uD86C\uD86F-\uD872\uD874-\uD879\uD880-\uD883\uD885-\uD887][\uDC00-\uDFFF]|\uD80D[\uDC00-\uDC2F\uDC41-\uDC46\uDC60-\uDFFF]|\uD810[\uDC00-\uDFFA]|\uD811[\uDC00-\uDE46]|\uD818[\uDD00-\uDD1D]|\uD81A[\uDC00-\uDE38\uDE40-\uDE5E\uDE70-\uDEBE\uDED0-\uDEED\uDF00-\uDF2F\uDF40-\uDF43\uDF63-\uDF77\uDF7D-\uDF8F]|\uD81B[\uDD40-\uDD6C\uDE40-\uDE7F\uDF00-\uDF4A\uDF50\uDF93-\uDF9F\uDFE0\uDFE1\uDFE3]|\uD821[\uDC00-\uDFF7]|\uD823[\uDC00-\uDCD5\uDCFF-\uDD08]|\uD82B[\uDFF0-\uDFF3\uDFF5-\uDFFB\uDFFD\uDFFE]|\uD82C[\uDC00-\uDD22\uDD32\uDD50-\uDD52\uDD55\uDD64-\uDD67\uDD70-\uDEFB]|\uD82F[\uDC00-\uDC6A\uDC70-\uDC7C\uDC80-\uDC88\uDC90-\uDC99]|\uD835[\uDC00-\uDC54\uDC56-\uDC9C\uDC9E\uDC9F\uDCA2\uDCA5\uDCA6\uDCA9-\uDCAC\uDCAE-\uDCB9\uDCBB\uDCBD-\uDCC3\uDCC5-\uDD05\uDD07-\uDD0A\uDD0D-\uDD14\uDD16-\uDD1C\uDD1E-\uDD39\uDD3B-\uDD3E\uDD40-\uDD44\uDD46\uDD4A-\uDD50\uDD52-\uDEA5\uDEA8-\uDEC0\uDEC2-\uDEDA\uDEDC-\uDEFA\uDEFC-\uDF14\uDF16-\uDF34\uDF36-\uDF4E\uDF50-\uDF6E\uDF70-\uDF88\uDF8A-\uDFA8\uDFAA-\uDFC2\uDFC4-\uDFCB]|\uD837[\uDF00-\uDF1E\uDF25-\uDF2A]|\uD838[\uDC30-\uDC6D\uDD00-\uDD2C\uDD37-\uDD3D\uDD4E\uDE90-\uDEAD\uDEC0-\uDEEB]|\uD839[\uDCD0-\uDCEB\uDDD0-\uDDED\uDDF0\uDFE0-\uDFE6\uDFE8-\uDFEB\uDFED\uDFEE\uDFF0-\uDFFE]|\uD83A[\uDC00-\uDCC4\uDD00-\uDD43\uDD4B]|\uD83B[\uDE00-\uDE03\uDE05-\uDE1F\uDE21\uDE22\uDE24\uDE27\uDE29-\uDE32\uDE34-\uDE37\uDE39\uDE3B\uDE42\uDE47\uDE49\uDE4B\uDE4D-\uDE4F\uDE51\uDE52\uDE54\uDE57\uDE59\uDE5B\uDE5D\uDE5F\uDE61\uDE62\uDE64\uDE67-\uDE6A\uDE6C-\uDE72\uDE74-\uDE77\uDE79-\uDE7C\uDE7E\uDE80-\uDE89\uDE8B-\uDE9B\uDEA1-\uDEA3\uDEA5-\uDEA9\uDEAB-\uDEBB]|\uD869[\uDC00-\uDEDF\uDF00-\uDFFF]|\uD86D[\uDC00-\uDF39\uDF40-\uDFFF]|\uD86E[\uDC00-\uDC1D\uDC20-\uDFFF]|\uD873[\uDC00-\uDEA1\uDEB0-\uDFFF]|\uD87A[\uDC00-\uDFE0\uDFF0-\uDFFF]|\uD87B[\uDC00-\uDE5D]|\uD87E[\uDC00-\uDE1D]|\uD884[\uDC00-\uDF4A\uDF50-\uDFFF]|\uD888[\uDC00-\uDFAF])*$/.test(s)
+      test: (s) => isString && /^(?:[A-Za-z\xAA\xB5\xBA\xC0-\xD6\xD8-\xF6\xF8-\u02C1\u02C6-\u02D1\u02E0-\u02E4\u02EC\u02EE\u0370-\u0374\u0376\u0377\u037A-\u037D\u037F\u0386\u0388-\u038A\u038C\u038E-\u03A1\u03A3-\u03F5\u03F7-\u0481\u048A-\u052F\u0531-\u0556\u0559\u0560-\u0588\u05D0-\u05EA\u05EF-\u05F2\u0620-\u064A\u066E\u066F\u0671-\u06D3\u06D5\u06E5\u06E6\u06EE\u06EF\u06FA-\u06FC\u06FF\u0710\u0712-\u072F\u074D-\u07A5\u07B1\u07CA-\u07EA\u07F4\u07F5\u07FA\u0800-\u0815\u081A\u0824\u0828\u0840-\u0858\u0860-\u086A\u0870-\u0887\u0889-\u088F\u08A0-\u08C9\u0904-\u0939\u093D\u0950\u0958-\u0961\u0971-\u0980\u0985-\u098C\u098F\u0990\u0993-\u09A8\u09AA-\u09B0\u09B2\u09B6-\u09B9\u09BD\u09CE\u09DC\u09DD\u09DF-\u09E1\u09F0\u09F1\u09FC\u0A05-\u0A0A\u0A0F\u0A10\u0A13-\u0A28\u0A2A-\u0A30\u0A32\u0A33\u0A35\u0A36\u0A38\u0A39\u0A59-\u0A5C\u0A5E\u0A72-\u0A74\u0A85-\u0A8D\u0A8F-\u0A91\u0A93-\u0AA8\u0AAA-\u0AB0\u0AB2\u0AB3\u0AB5-\u0AB9\u0ABD\u0AD0\u0AE0\u0AE1\u0AF9\u0B05-\u0B0C\u0B0F\u0B10\u0B13-\u0B28\u0B2A-\u0B30\u0B32\u0B33\u0B35-\u0B39\u0B3D\u0B5C\u0B5D\u0B5F-\u0B61\u0B71\u0B83\u0B85-\u0B8A\u0B8E-\u0B90\u0B92-\u0B95\u0B99\u0B9A\u0B9C\u0B9E\u0B9F\u0BA3\u0BA4\u0BA8-\u0BAA\u0BAE-\u0BB9\u0BD0\u0C05-\u0C0C\u0C0E-\u0C10\u0C12-\u0C28\u0C2A-\u0C39\u0C3D\u0C58-\u0C5A\u0C5C\u0C5D\u0C60\u0C61\u0C80\u0C85-\u0C8C\u0C8E-\u0C90\u0C92-\u0CA8\u0CAA-\u0CB3\u0CB5-\u0CB9\u0CBD\u0CDC-\u0CDE\u0CE0\u0CE1\u0CF1\u0CF2\u0D04-\u0D0C\u0D0E-\u0D10\u0D12-\u0D3A\u0D3D\u0D4E\u0D54-\u0D56\u0D5F-\u0D61\u0D7A-\u0D7F\u0D85-\u0D96\u0D9A-\u0DB1\u0DB3-\u0DBB\u0DBD\u0DC0-\u0DC6\u0E01-\u0E30\u0E32\u0E33\u0E40-\u0E46\u0E81\u0E82\u0E84\u0E86-\u0E8A\u0E8C-\u0EA3\u0EA5\u0EA7-\u0EB0\u0EB2\u0EB3\u0EBD\u0EC0-\u0EC4\u0EC6\u0EDC-\u0EDF\u0F00\u0F40-\u0F47\u0F49-\u0F6C\u0F88-\u0F8C\u1000-\u102A\u103F\u1050-\u1055\u105A-\u105D\u1061\u1065\u1066\u106E-\u1070\u1075-\u1081\u108E\u10A0-\u10C5\u10C7\u10CD\u10D0-\u10FA\u10FC-\u1248\u124A-\u124D\u1250-\u1256\u1258\u125A-\u125D\u1260-\u1288\u128A-\u128D\u1290-\u12B0\u12B2-\u12B5\u12B8-\u12BE\u12C0\u12C2-\u12C5\u12C8-\u12D6\u12D8-\u1310\u1312-\u1315\u1318-\u135A\u1380-\u138F\u13A0-\u13F5\u13F8-\u13FD\u1401-\u166C\u166F-\u167F\u1681-\u169A\u16A0-\u16EA\u16F1-\u16F8\u1700-\u1711\u171F-\u1731\u1740-\u1751\u1760-\u176C\u176E-\u1770\u1780-\u17B3\u17D7\u17DC\u1820-\u1878\u1880-\u1884\u1887-\u18A8\u18AA\u18B0-\u18F5\u1900-\u191E\u1950-\u196D\u1970-\u1974\u1980-\u19AB\u19B0-\u19C9\u1A00-\u1A16\u1A20-\u1A54\u1AA7\u1B05-\u1B33\u1B45-\u1B4C\u1B83-\u1BA0\u1BAE\u1BAF\u1BBA-\u1BE5\u1C00-\u1C23\u1C4D-\u1C4F\u1C5A-\u1C7D\u1C80-\u1C8A\u1C90-\u1CBA\u1CBD-\u1CBF\u1CE9-\u1CEC\u1CEE-\u1CF3\u1CF5\u1CF6\u1CFA\u1D00-\u1DBF\u1E00-\u1F15\u1F18-\u1F1D\u1F20-\u1F45\u1F48-\u1F4D\u1F50-\u1F57\u1F59\u1F5B\u1F5D\u1F5F-\u1F7D\u1F80-\u1FB4\u1FB6-\u1FBC\u1FBE\u1FC2-\u1FC4\u1FC6-\u1FCC\u1FD0-\u1FD3\u1FD6-\u1FDB\u1FE0-\u1FEC\u1FF2-\u1FF4\u1FF6-\u1FFC\u2071\u207F\u2090-\u209C\u2102\u2107\u210A-\u2113\u2115\u2119-\u211D\u2124\u2126\u2128\u212A-\u212D\u212F-\u2139\u213C-\u213F\u2145-\u2149\u214E\u2183\u2184\u2C00-\u2CE4\u2CEB-\u2CEE\u2CF2\u2CF3\u2D00-\u2D25\u2D27\u2D2D\u2D30-\u2D67\u2D6F\u2D80-\u2D96\u2DA0-\u2DA6\u2DA8-\u2DAE\u2DB0-\u2DB6\u2DB8-\u2DBE\u2DC0-\u2DC6\u2DC8-\u2DCE\u2DD0-\u2DD6\u2DD8-\u2DDE\u2E2F\u3005\u3006\u3031-\u3035\u303B\u303C\u3041-\u3096\u309D-\u309F\u30A1-\u30FA\u30FC-\u30FF\u3105-\u312F\u3131-\u318E\u31A0-\u31BF\u31F0-\u31FF\u3400-\u4DBF\u4E00-\uA48C\uA4D0-\uA4FD\uA500-\uA60C\uA610-\uA61F\uA62A\uA62B\uA640-\uA66E\uA67F-\uA69D\uA6A0-\uA6E5\uA717-\uA71F\uA722-\uA788\uA78B-\uA7DC\uA7F1-\uA801\uA803-\uA805\uA807-\uA80A\uA80C-\uA822\uA840-\uA873\uA882-\uA8B3\uA8F2-\uA8F7\uA8FB\uA8FD\uA8FE\uA90A-\uA925\uA930-\uA946\uA960-\uA97C\uA984-\uA9B2\uA9CF\uA9E0-\uA9E4\uA9E6-\uA9EF\uA9FA-\uA9FE\uAA00-\uAA28\uAA40-\uAA42\uAA44-\uAA4B\uAA60-\uAA76\uAA7A\uAA7E-\uAAAF\uAAB1\uAAB5\uAAB6\uAAB9-\uAABD\uAAC0\uAAC2\uAADB-\uAADD\uAAE0-\uAAEA\uAAF2-\uAAF4\uAB01-\uAB06\uAB09-\uAB0E\uAB11-\uAB16\uAB20-\uAB26\uAB28-\uAB2E\uAB30-\uAB5A\uAB5C-\uAB69\uAB70-\uABE2\uAC00-\uD7A3\uD7B0-\uD7C6\uD7CB-\uD7FB\uF900-\uFA6D\uFA70-\uFAD9\uFB00-\uFB06\uFB13-\uFB17\uFB1D\uFB1F-\uFB28\uFB2A-\uFB36\uFB38-\uFB3C\uFB3E\uFB40\uFB41\uFB43\uFB44\uFB46-\uFBB1\uFBD3-\uFD3D\uFD50-\uFD8F\uFD92-\uFDC7\uFDF0-\uFDFB\uFE70-\uFE74\uFE76-\uFEFC\uFF21-\uFF3A\uFF41-\uFF5A\uFF66-\uFFBE\uFFC2-\uFFC7\uFFCA-\uFFCF\uFFD2-\uFFD7\uFFDA-\uFFDC]|\uD800[\uDC00-\uDC0B\uDC0D-\uDC26\uDC28-\uDC3A\uDC3C\uDC3D\uDC3F-\uDC4D\uDC50-\uDC5D\uDC80-\uDCFA\uDE80-\uDE9C\uDEA0-\uDED0\uDF00-\uDF1F\uDF2D-\uDF40\uDF42-\uDF49\uDF50-\uDF75\uDF80-\uDF9D\uDFA0-\uDFC3\uDFC8-\uDFCF]|\uD801[\uDC00-\uDC9D\uDCB0-\uDCD3\uDCD8-\uDCFB\uDD00-\uDD27\uDD30-\uDD63\uDD70-\uDD7A\uDD7C-\uDD8A\uDD8C-\uDD92\uDD94\uDD95\uDD97-\uDDA1\uDDA3-\uDDB1\uDDB3-\uDDB9\uDDBB\uDDBC\uDDC0-\uDDF3\uDE00-\uDF36\uDF40-\uDF55\uDF60-\uDF67\uDF80-\uDF85\uDF87-\uDFB0\uDFB2-\uDFBA]|\uD802[\uDC00-\uDC05\uDC08\uDC0A-\uDC35\uDC37\uDC38\uDC3C\uDC3F-\uDC55\uDC60-\uDC76\uDC80-\uDC9E\uDCE0-\uDCF2\uDCF4\uDCF5\uDD00-\uDD15\uDD20-\uDD39\uDD40-\uDD59\uDD80-\uDDB7\uDDBE\uDDBF\uDE00\uDE10-\uDE13\uDE15-\uDE17\uDE19-\uDE35\uDE60-\uDE7C\uDE80-\uDE9C\uDEC0-\uDEC7\uDEC9-\uDEE4\uDF00-\uDF35\uDF40-\uDF55\uDF60-\uDF72\uDF80-\uDF91]|\uD803[\uDC00-\uDC48\uDC80-\uDCB2\uDCC0-\uDCF2\uDD00-\uDD23\uDD4A-\uDD65\uDD6F-\uDD85\uDE80-\uDEA9\uDEB0\uDEB1\uDEC2-\uDEC7\uDF00-\uDF1C\uDF27\uDF30-\uDF45\uDF70-\uDF81\uDFB0-\uDFC4\uDFE0-\uDFF6]|\uD804[\uDC03-\uDC37\uDC71\uDC72\uDC75\uDC83-\uDCAF\uDCD0-\uDCE8\uDD03-\uDD26\uDD44\uDD47\uDD50-\uDD72\uDD76\uDD83-\uDDB2\uDDC1-\uDDC4\uDDDA\uDDDC\uDE00-\uDE11\uDE13-\uDE2B\uDE3F\uDE40\uDE80-\uDE86\uDE88\uDE8A-\uDE8D\uDE8F-\uDE9D\uDE9F-\uDEA8\uDEB0-\uDEDE\uDF05-\uDF0C\uDF0F\uDF10\uDF13-\uDF28\uDF2A-\uDF30\uDF32\uDF33\uDF35-\uDF39\uDF3D\uDF50\uDF5D-\uDF61\uDF80-\uDF89\uDF8B\uDF8E\uDF90-\uDFB5\uDFB7\uDFD1\uDFD3]|\uD805[\uDC00-\uDC34\uDC47-\uDC4A\uDC5F-\uDC61\uDC80-\uDCAF\uDCC4\uDCC5\uDCC7\uDD80-\uDDAE\uDDD8-\uDDDB\uDE00-\uDE2F\uDE44\uDE80-\uDEAA\uDEB8\uDF00-\uDF1A\uDF40-\uDF46]|\uD806[\uDC00-\uDC2B\uDCA0-\uDCDF\uDCFF-\uDD06\uDD09\uDD0C-\uDD13\uDD15\uDD16\uDD18-\uDD2F\uDD3F\uDD41\uDDA0-\uDDA7\uDDAA-\uDDD0\uDDE1\uDDE3\uDE00\uDE0B-\uDE32\uDE3A\uDE50\uDE5C-\uDE89\uDE9D\uDEB0-\uDEF8\uDFC0-\uDFE0]|\uD807[\uDC00-\uDC08\uDC0A-\uDC2E\uDC40\uDC72-\uDC8F\uDD00-\uDD06\uDD08\uDD09\uDD0B-\uDD30\uDD46\uDD60-\uDD65\uDD67\uDD68\uDD6A-\uDD89\uDD98\uDDB0-\uDDDB\uDEE0-\uDEF2\uDF02\uDF04-\uDF10\uDF12-\uDF33\uDFB0]|\uD808[\uDC00-\uDF99]|\uD809[\uDC80-\uDD43]|\uD80B[\uDF90-\uDFF0]|[\uD80C\uD80E\uD80F\uD81C-\uD822\uD840-\uD868\uD86A-\uD86D\uD86F-\uD872\uD874-\uD879\uD880-\uD883\uD885-\uD88C][\uDC00-\uDFFF]|\uD80D[\uDC00-\uDC2F\uDC41-\uDC46\uDC60-\uDFFF]|\uD810[\uDC00-\uDFFA]|\uD811[\uDC00-\uDE46]|\uD818[\uDD00-\uDD1D]|\uD81A[\uDC00-\uDE38\uDE40-\uDE5E\uDE70-\uDEBE\uDED0-\uDEED\uDF00-\uDF2F\uDF40-\uDF43\uDF63-\uDF77\uDF7D-\uDF8F]|\uD81B[\uDD40-\uDD6C\uDE40-\uDE7F\uDEA0-\uDEB8\uDEBB-\uDED3\uDF00-\uDF4A\uDF50\uDF93-\uDF9F\uDFE0\uDFE1\uDFE3\uDFF2\uDFF3]|\uD823[\uDC00-\uDCD5\uDCFF-\uDD1E\uDD80-\uDDF2]|\uD82B[\uDFF0-\uDFF3\uDFF5-\uDFFB\uDFFD\uDFFE]|\uD82C[\uDC00-\uDD22\uDD32\uDD50-\uDD52\uDD55\uDD64-\uDD67\uDD70-\uDEFB]|\uD82F[\uDC00-\uDC6A\uDC70-\uDC7C\uDC80-\uDC88\uDC90-\uDC99]|\uD835[\uDC00-\uDC54\uDC56-\uDC9C\uDC9E\uDC9F\uDCA2\uDCA5\uDCA6\uDCA9-\uDCAC\uDCAE-\uDCB9\uDCBB\uDCBD-\uDCC3\uDCC5-\uDD05\uDD07-\uDD0A\uDD0D-\uDD14\uDD16-\uDD1C\uDD1E-\uDD39\uDD3B-\uDD3E\uDD40-\uDD44\uDD46\uDD4A-\uDD50\uDD52-\uDEA5\uDEA8-\uDEC0\uDEC2-\uDEDA\uDEDC-\uDEFA\uDEFC-\uDF14\uDF16-\uDF34\uDF36-\uDF4E\uDF50-\uDF6E\uDF70-\uDF88\uDF8A-\uDFA8\uDFAA-\uDFC2\uDFC4-\uDFCB]|\uD837[\uDF00-\uDF1E\uDF25-\uDF2A]|\uD838[\uDC30-\uDC6D\uDD00-\uDD2C\uDD37-\uDD3D\uDD4E\uDE90-\uDEAD\uDEC0-\uDEEB]|\uD839[\uDCD0-\uDCEB\uDDD0-\uDDED\uDDF0\uDEC0-\uDEDE\uDEE0-\uDEE2\uDEE4\uDEE5\uDEE7-\uDEED\uDEF0-\uDEF4\uDEFE\uDEFF\uDFE0-\uDFE6\uDFE8-\uDFEB\uDFED\uDFEE\uDFF0-\uDFFE]|\uD83A[\uDC00-\uDCC4\uDD00-\uDD43\uDD4B]|\uD83B[\uDE00-\uDE03\uDE05-\uDE1F\uDE21\uDE22\uDE24\uDE27\uDE29-\uDE32\uDE34-\uDE37\uDE39\uDE3B\uDE42\uDE47\uDE49\uDE4B\uDE4D-\uDE4F\uDE51\uDE52\uDE54\uDE57\uDE59\uDE5B\uDE5D\uDE5F\uDE61\uDE62\uDE64\uDE67-\uDE6A\uDE6C-\uDE72\uDE74-\uDE77\uDE79-\uDE7C\uDE7E\uDE80-\uDE89\uDE8B-\uDE9B\uDEA1-\uDEA3\uDEA5-\uDEA9\uDEAB-\uDEBB]|\uD869[\uDC00-\uDEDF\uDF00-\uDFFF]|\uD86E[\uDC00-\uDC1D\uDC20-\uDFFF]|\uD873[\uDC00-\uDEAD\uDEB0-\uDFFF]|\uD87A[\uDC00-\uDFE0\uDFF0-\uDFFF]|\uD87B[\uDC00-\uDE5D]|\uD87E[\uDC00-\uDE1D]|\uD884[\uDC00-\uDF4A\uDF50-\uDFFF]|\uD88D[\uDC00-\uDC79])(?:[0-9A-Za-z\xAA\xB5\xBA\xC0-\xD6\xD8-\xF6\xF8-\u02C1\u02C6-\u02D1\u02E0-\u02E4\u02EC\u02EE\u0370-\u0374\u0376\u0377\u037A-\u037D\u037F\u0386\u0388-\u038A\u038C\u038E-\u03A1\u03A3-\u03F5\u03F7-\u0481\u048A-\u052F\u0531-\u0556\u0559\u0560-\u0588\u05D0-\u05EA\u05EF-\u05F2\u0620-\u064A\u066E\u066F\u0671-\u06D3\u06D5\u06E5\u06E6\u06EE\u06EF\u06FA-\u06FC\u06FF\u0710\u0712-\u072F\u074D-\u07A5\u07B1\u07CA-\u07EA\u07F4\u07F5\u07FA\u0800-\u0815\u081A\u0824\u0828\u0840-\u0858\u0860-\u086A\u0870-\u0887\u0889-\u088F\u08A0-\u08C9\u0904-\u0939\u093D\u0950\u0958-\u0961\u0971-\u0980\u0985-\u098C\u098F\u0990\u0993-\u09A8\u09AA-\u09B0\u09B2\u09B6-\u09B9\u09BD\u09CE\u09DC\u09DD\u09DF-\u09E1\u09F0\u09F1\u09FC\u0A05-\u0A0A\u0A0F\u0A10\u0A13-\u0A28\u0A2A-\u0A30\u0A32\u0A33\u0A35\u0A36\u0A38\u0A39\u0A59-\u0A5C\u0A5E\u0A72-\u0A74\u0A85-\u0A8D\u0A8F-\u0A91\u0A93-\u0AA8\u0AAA-\u0AB0\u0AB2\u0AB3\u0AB5-\u0AB9\u0ABD\u0AD0\u0AE0\u0AE1\u0AF9\u0B05-\u0B0C\u0B0F\u0B10\u0B13-\u0B28\u0B2A-\u0B30\u0B32\u0B33\u0B35-\u0B39\u0B3D\u0B5C\u0B5D\u0B5F-\u0B61\u0B71\u0B83\u0B85-\u0B8A\u0B8E-\u0B90\u0B92-\u0B95\u0B99\u0B9A\u0B9C\u0B9E\u0B9F\u0BA3\u0BA4\u0BA8-\u0BAA\u0BAE-\u0BB9\u0BD0\u0C05-\u0C0C\u0C0E-\u0C10\u0C12-\u0C28\u0C2A-\u0C39\u0C3D\u0C58-\u0C5A\u0C5C\u0C5D\u0C60\u0C61\u0C80\u0C85-\u0C8C\u0C8E-\u0C90\u0C92-\u0CA8\u0CAA-\u0CB3\u0CB5-\u0CB9\u0CBD\u0CDC-\u0CDE\u0CE0\u0CE1\u0CF1\u0CF2\u0D04-\u0D0C\u0D0E-\u0D10\u0D12-\u0D3A\u0D3D\u0D4E\u0D54-\u0D56\u0D5F-\u0D61\u0D7A-\u0D7F\u0D85-\u0D96\u0D9A-\u0DB1\u0DB3-\u0DBB\u0DBD\u0DC0-\u0DC6\u0E01-\u0E30\u0E32\u0E33\u0E40-\u0E46\u0E81\u0E82\u0E84\u0E86-\u0E8A\u0E8C-\u0EA3\u0EA5\u0EA7-\u0EB0\u0EB2\u0EB3\u0EBD\u0EC0-\u0EC4\u0EC6\u0EDC-\u0EDF\u0F00\u0F40-\u0F47\u0F49-\u0F6C\u0F88-\u0F8C\u1000-\u102A\u103F\u1050-\u1055\u105A-\u105D\u1061\u1065\u1066\u106E-\u1070\u1075-\u1081\u108E\u10A0-\u10C5\u10C7\u10CD\u10D0-\u10FA\u10FC-\u1248\u124A-\u124D\u1250-\u1256\u1258\u125A-\u125D\u1260-\u1288\u128A-\u128D\u1290-\u12B0\u12B2-\u12B5\u12B8-\u12BE\u12C0\u12C2-\u12C5\u12C8-\u12D6\u12D8-\u1310\u1312-\u1315\u1318-\u135A\u1380-\u138F\u13A0-\u13F5\u13F8-\u13FD\u1401-\u166C\u166F-\u167F\u1681-\u169A\u16A0-\u16EA\u16F1-\u16F8\u1700-\u1711\u171F-\u1731\u1740-\u1751\u1760-\u176C\u176E-\u1770\u1780-\u17B3\u17D7\u17DC\u1820-\u1878\u1880-\u1884\u1887-\u18A8\u18AA\u18B0-\u18F5\u1900-\u191E\u1950-\u196D\u1970-\u1974\u1980-\u19AB\u19B0-\u19C9\u1A00-\u1A16\u1A20-\u1A54\u1AA7\u1B05-\u1B33\u1B45-\u1B4C\u1B83-\u1BA0\u1BAE\u1BAF\u1BBA-\u1BE5\u1C00-\u1C23\u1C4D-\u1C4F\u1C5A-\u1C7D\u1C80-\u1C8A\u1C90-\u1CBA\u1CBD-\u1CBF\u1CE9-\u1CEC\u1CEE-\u1CF3\u1CF5\u1CF6\u1CFA\u1D00-\u1DBF\u1E00-\u1F15\u1F18-\u1F1D\u1F20-\u1F45\u1F48-\u1F4D\u1F50-\u1F57\u1F59\u1F5B\u1F5D\u1F5F-\u1F7D\u1F80-\u1FB4\u1FB6-\u1FBC\u1FBE\u1FC2-\u1FC4\u1FC6-\u1FCC\u1FD0-\u1FD3\u1FD6-\u1FDB\u1FE0-\u1FEC\u1FF2-\u1FF4\u1FF6-\u1FFC\u2071\u207F\u2090-\u209C\u2102\u2107\u210A-\u2113\u2115\u2119-\u211D\u2124\u2126\u2128\u212A-\u212D\u212F-\u2139\u213C-\u213F\u2145-\u2149\u214E\u2183\u2184\u2C00-\u2CE4\u2CEB-\u2CEE\u2CF2\u2CF3\u2D00-\u2D25\u2D27\u2D2D\u2D30-\u2D67\u2D6F\u2D80-\u2D96\u2DA0-\u2DA6\u2DA8-\u2DAE\u2DB0-\u2DB6\u2DB8-\u2DBE\u2DC0-\u2DC6\u2DC8-\u2DCE\u2DD0-\u2DD6\u2DD8-\u2DDE\u2E2F\u3005\u3006\u3031-\u3035\u303B\u303C\u3041-\u3096\u309D-\u309F\u30A1-\u30FA\u30FC-\u30FF\u3105-\u312F\u3131-\u318E\u31A0-\u31BF\u31F0-\u31FF\u3400-\u4DBF\u4E00-\uA48C\uA4D0-\uA4FD\uA500-\uA60C\uA610-\uA61F\uA62A\uA62B\uA640-\uA66E\uA67F-\uA69D\uA6A0-\uA6E5\uA717-\uA71F\uA722-\uA788\uA78B-\uA7DC\uA7F1-\uA801\uA803-\uA805\uA807-\uA80A\uA80C-\uA822\uA840-\uA873\uA882-\uA8B3\uA8F2-\uA8F7\uA8FB\uA8FD\uA8FE\uA90A-\uA925\uA930-\uA946\uA960-\uA97C\uA984-\uA9B2\uA9CF\uA9E0-\uA9E4\uA9E6-\uA9EF\uA9FA-\uA9FE\uAA00-\uAA28\uAA40-\uAA42\uAA44-\uAA4B\uAA60-\uAA76\uAA7A\uAA7E-\uAAAF\uAAB1\uAAB5\uAAB6\uAAB9-\uAABD\uAAC0\uAAC2\uAADB-\uAADD\uAAE0-\uAAEA\uAAF2-\uAAF4\uAB01-\uAB06\uAB09-\uAB0E\uAB11-\uAB16\uAB20-\uAB26\uAB28-\uAB2E\uAB30-\uAB5A\uAB5C-\uAB69\uAB70-\uABE2\uAC00-\uD7A3\uD7B0-\uD7C6\uD7CB-\uD7FB\uF900-\uFA6D\uFA70-\uFAD9\uFB00-\uFB06\uFB13-\uFB17\uFB1D\uFB1F-\uFB28\uFB2A-\uFB36\uFB38-\uFB3C\uFB3E\uFB40\uFB41\uFB43\uFB44\uFB46-\uFBB1\uFBD3-\uFD3D\uFD50-\uFD8F\uFD92-\uFDC7\uFDF0-\uFDFB\uFE70-\uFE74\uFE76-\uFEFC\uFF21-\uFF3A\uFF41-\uFF5A\uFF66-\uFFBE\uFFC2-\uFFC7\uFFCA-\uFFCF\uFFD2-\uFFD7\uFFDA-\uFFDC]|\uD800[\uDC00-\uDC0B\uDC0D-\uDC26\uDC28-\uDC3A\uDC3C\uDC3D\uDC3F-\uDC4D\uDC50-\uDC5D\uDC80-\uDCFA\uDE80-\uDE9C\uDEA0-\uDED0\uDF00-\uDF1F\uDF2D-\uDF40\uDF42-\uDF49\uDF50-\uDF75\uDF80-\uDF9D\uDFA0-\uDFC3\uDFC8-\uDFCF]|\uD801[\uDC00-\uDC9D\uDCB0-\uDCD3\uDCD8-\uDCFB\uDD00-\uDD27\uDD30-\uDD63\uDD70-\uDD7A\uDD7C-\uDD8A\uDD8C-\uDD92\uDD94\uDD95\uDD97-\uDDA1\uDDA3-\uDDB1\uDDB3-\uDDB9\uDDBB\uDDBC\uDDC0-\uDDF3\uDE00-\uDF36\uDF40-\uDF55\uDF60-\uDF67\uDF80-\uDF85\uDF87-\uDFB0\uDFB2-\uDFBA]|\uD802[\uDC00-\uDC05\uDC08\uDC0A-\uDC35\uDC37\uDC38\uDC3C\uDC3F-\uDC55\uDC60-\uDC76\uDC80-\uDC9E\uDCE0-\uDCF2\uDCF4\uDCF5\uDD00-\uDD15\uDD20-\uDD39\uDD40-\uDD59\uDD80-\uDDB7\uDDBE\uDDBF\uDE00\uDE10-\uDE13\uDE15-\uDE17\uDE19-\uDE35\uDE60-\uDE7C\uDE80-\uDE9C\uDEC0-\uDEC7\uDEC9-\uDEE4\uDF00-\uDF35\uDF40-\uDF55\uDF60-\uDF72\uDF80-\uDF91]|\uD803[\uDC00-\uDC48\uDC80-\uDCB2\uDCC0-\uDCF2\uDD00-\uDD23\uDD4A-\uDD65\uDD6F-\uDD85\uDE80-\uDEA9\uDEB0\uDEB1\uDEC2-\uDEC7\uDF00-\uDF1C\uDF27\uDF30-\uDF45\uDF70-\uDF81\uDFB0-\uDFC4\uDFE0-\uDFF6]|\uD804[\uDC03-\uDC37\uDC71\uDC72\uDC75\uDC83-\uDCAF\uDCD0-\uDCE8\uDD03-\uDD26\uDD44\uDD47\uDD50-\uDD72\uDD76\uDD83-\uDDB2\uDDC1-\uDDC4\uDDDA\uDDDC\uDE00-\uDE11\uDE13-\uDE2B\uDE3F\uDE40\uDE80-\uDE86\uDE88\uDE8A-\uDE8D\uDE8F-\uDE9D\uDE9F-\uDEA8\uDEB0-\uDEDE\uDF05-\uDF0C\uDF0F\uDF10\uDF13-\uDF28\uDF2A-\uDF30\uDF32\uDF33\uDF35-\uDF39\uDF3D\uDF50\uDF5D-\uDF61\uDF80-\uDF89\uDF8B\uDF8E\uDF90-\uDFB5\uDFB7\uDFD1\uDFD3]|\uD805[\uDC00-\uDC34\uDC47-\uDC4A\uDC5F-\uDC61\uDC80-\uDCAF\uDCC4\uDCC5\uDCC7\uDD80-\uDDAE\uDDD8-\uDDDB\uDE00-\uDE2F\uDE44\uDE80-\uDEAA\uDEB8\uDF00-\uDF1A\uDF40-\uDF46]|\uD806[\uDC00-\uDC2B\uDCA0-\uDCDF\uDCFF-\uDD06\uDD09\uDD0C-\uDD13\uDD15\uDD16\uDD18-\uDD2F\uDD3F\uDD41\uDDA0-\uDDA7\uDDAA-\uDDD0\uDDE1\uDDE3\uDE00\uDE0B-\uDE32\uDE3A\uDE50\uDE5C-\uDE89\uDE9D\uDEB0-\uDEF8\uDFC0-\uDFE0]|\uD807[\uDC00-\uDC08\uDC0A-\uDC2E\uDC40\uDC72-\uDC8F\uDD00-\uDD06\uDD08\uDD09\uDD0B-\uDD30\uDD46\uDD60-\uDD65\uDD67\uDD68\uDD6A-\uDD89\uDD98\uDDB0-\uDDDB\uDEE0-\uDEF2\uDF02\uDF04-\uDF10\uDF12-\uDF33\uDFB0]|\uD808[\uDC00-\uDF99]|\uD809[\uDC80-\uDD43]|\uD80B[\uDF90-\uDFF0]|[\uD80C\uD80E\uD80F\uD81C-\uD822\uD840-\uD868\uD86A-\uD86D\uD86F-\uD872\uD874-\uD879\uD880-\uD883\uD885-\uD88C][\uDC00-\uDFFF]|\uD80D[\uDC00-\uDC2F\uDC41-\uDC46\uDC60-\uDFFF]|\uD810[\uDC00-\uDFFA]|\uD811[\uDC00-\uDE46]|\uD818[\uDD00-\uDD1D]|\uD81A[\uDC00-\uDE38\uDE40-\uDE5E\uDE70-\uDEBE\uDED0-\uDEED\uDF00-\uDF2F\uDF40-\uDF43\uDF63-\uDF77\uDF7D-\uDF8F]|\uD81B[\uDD40-\uDD6C\uDE40-\uDE7F\uDEA0-\uDEB8\uDEBB-\uDED3\uDF00-\uDF4A\uDF50\uDF93-\uDF9F\uDFE0\uDFE1\uDFE3\uDFF2\uDFF3]|\uD823[\uDC00-\uDCD5\uDCFF-\uDD1E\uDD80-\uDDF2]|\uD82B[\uDFF0-\uDFF3\uDFF5-\uDFFB\uDFFD\uDFFE]|\uD82C[\uDC00-\uDD22\uDD32\uDD50-\uDD52\uDD55\uDD64-\uDD67\uDD70-\uDEFB]|\uD82F[\uDC00-\uDC6A\uDC70-\uDC7C\uDC80-\uDC88\uDC90-\uDC99]|\uD835[\uDC00-\uDC54\uDC56-\uDC9C\uDC9E\uDC9F\uDCA2\uDCA5\uDCA6\uDCA9-\uDCAC\uDCAE-\uDCB9\uDCBB\uDCBD-\uDCC3\uDCC5-\uDD05\uDD07-\uDD0A\uDD0D-\uDD14\uDD16-\uDD1C\uDD1E-\uDD39\uDD3B-\uDD3E\uDD40-\uDD44\uDD46\uDD4A-\uDD50\uDD52-\uDEA5\uDEA8-\uDEC0\uDEC2-\uDEDA\uDEDC-\uDEFA\uDEFC-\uDF14\uDF16-\uDF34\uDF36-\uDF4E\uDF50-\uDF6E\uDF70-\uDF88\uDF8A-\uDFA8\uDFAA-\uDFC2\uDFC4-\uDFCB]|\uD837[\uDF00-\uDF1E\uDF25-\uDF2A]|\uD838[\uDC30-\uDC6D\uDD00-\uDD2C\uDD37-\uDD3D\uDD4E\uDE90-\uDEAD\uDEC0-\uDEEB]|\uD839[\uDCD0-\uDCEB\uDDD0-\uDDED\uDDF0\uDEC0-\uDEDE\uDEE0-\uDEE2\uDEE4\uDEE5\uDEE7-\uDEED\uDEF0-\uDEF4\uDEFE\uDEFF\uDFE0-\uDFE6\uDFE8-\uDFEB\uDFED\uDFEE\uDFF0-\uDFFE]|\uD83A[\uDC00-\uDCC4\uDD00-\uDD43\uDD4B]|\uD83B[\uDE00-\uDE03\uDE05-\uDE1F\uDE21\uDE22\uDE24\uDE27\uDE29-\uDE32\uDE34-\uDE37\uDE39\uDE3B\uDE42\uDE47\uDE49\uDE4B\uDE4D-\uDE4F\uDE51\uDE52\uDE54\uDE57\uDE59\uDE5B\uDE5D\uDE5F\uDE61\uDE62\uDE64\uDE67-\uDE6A\uDE6C-\uDE72\uDE74-\uDE77\uDE79-\uDE7C\uDE7E\uDE80-\uDE89\uDE8B-\uDE9B\uDEA1-\uDEA3\uDEA5-\uDEA9\uDEAB-\uDEBB]|\uD869[\uDC00-\uDEDF\uDF00-\uDFFF]|\uD86E[\uDC00-\uDC1D\uDC20-\uDFFF]|\uD873[\uDC00-\uDEAD\uDEB0-\uDFFF]|\uD87A[\uDC00-\uDFE0\uDFF0-\uDFFF]|\uD87B[\uDC00-\uDE5D]|\uD87E[\uDC00-\uDE1D]|\uD884[\uDC00-\uDF4A\uDF50-\uDFFF]|\uD88D[\uDC00-\uDC79])*$/.test(s)
     },
     {
       name: "string",
@@ -3203,6 +3171,9 @@ var createTyped = /* @__PURE__ */ factory("typed", dependencies, function create
       if (x > Number.MAX_SAFE_INTEGER) {
         throw new TypeError("Cannot implicitly convert bigint to number: value exceeds the max safe integer value (value: " + x + ")");
       }
+      if (x < Number.MIN_SAFE_INTEGER) {
+        throw new TypeError("Cannot implicitly convert bigint to number: value is below the min safe integer value (value: " + x + ")");
+      }
       return Number(x);
     }
   }, {
@@ -3221,7 +3192,7 @@ var createTyped = /* @__PURE__ */ factory("typed", dependencies, function create
       if (!Fraction3) {
         throwNoFraction(x);
       }
-      return new Fraction3(x.toString());
+      return new Fraction3(x);
     }
   }, {
     from: "Fraction",
@@ -3369,21 +3340,21 @@ var createTyped = /* @__PURE__ */ factory("typed", dependencies, function create
       return matrix2.valueOf();
     }
   }]);
-  typed3.onMismatch = (name315, args, signatures) => {
-    var usualError = typed3.createError(name315, args, signatures);
+  typed3.onMismatch = (name324, args, signatures) => {
+    var usualError = typed3.createError(name324, args, signatures);
     if (["wrongType", "mismatch"].includes(usualError.data.category) && args.length === 1 && isCollection(args[0]) && // check if the function can be unary:
     signatures.some((sig) => !sig.params.includes(","))) {
-      var err = new TypeError("Function '".concat(name315, "' doesn't apply to matrices. To call it ") + "elementwise on a matrix 'M', try 'map(M, ".concat(name315, ")'."));
+      var err = new TypeError("Function '".concat(name324, "' doesn't apply to matrices. To call it ") + "elementwise on a matrix 'M', try 'map(M, ".concat(name324, ")'."));
       err.data = usualError.data;
       throw err;
     }
     throw usualError;
   };
-  typed3.onMismatch = (name315, args, signatures) => {
-    var usualError = typed3.createError(name315, args, signatures);
+  typed3.onMismatch = (name324, args, signatures) => {
+    var usualError = typed3.createError(name324, args, signatures);
     if (["wrongType", "mismatch"].includes(usualError.data.category) && args.length === 1 && isCollection(args[0]) && // check if the function can be unary:
     signatures.some((sig) => !sig.params.includes(","))) {
-      var err = new TypeError("Function '".concat(name315, "' doesn't apply to matrices. To call it ") + "elementwise on a matrix 'M', try 'map(M, ".concat(name315, ")'."));
+      var err = new TypeError("Function '".concat(name324, "' doesn't apply to matrices. To call it ") + "elementwise on a matrix 'M', try 'map(M, ".concat(name324, ")'."));
       err.data = usualError.data;
       throw err;
     }
@@ -3850,7 +3821,7 @@ P.lessThanOrEqualTo = P.lte = function(y) {
   return this.cmp(y) < 1;
 };
 P.logarithm = P.log = function(base) {
-  var isBase10, d, denominator, k, inf, num, sd, r, arg2 = this, Ctor = arg2.constructor, pr = Ctor.precision, rm = Ctor.rounding, guard = 5;
+  var isBase10, d, denominator, k, inf, num2, sd, r, arg2 = this, Ctor = arg2.constructor, pr = Ctor.precision, rm = Ctor.rounding, guard = 5;
   if (base == null) {
     base = new Ctor(10);
     isBase10 = true;
@@ -3874,15 +3845,15 @@ P.logarithm = P.log = function(base) {
   }
   external = false;
   sd = pr + guard;
-  num = naturalLogarithm(arg2, sd);
+  num2 = naturalLogarithm(arg2, sd);
   denominator = isBase10 ? getLn10(Ctor, sd + 10) : naturalLogarithm(base, sd);
-  r = divide(num, denominator, sd, 1);
+  r = divide(num2, denominator, sd, 1);
   if (checkRoundingDigits(r.d, k = pr, rm)) {
     do {
       sd += 10;
-      num = naturalLogarithm(arg2, sd);
+      num2 = naturalLogarithm(arg2, sd);
       denominator = isBase10 ? getLn10(Ctor, sd + 10) : naturalLogarithm(base, sd);
-      r = divide(num, denominator, sd, 1);
+      r = divide(num2, denominator, sd, 1);
       if (!inf) {
         if (+digitsToString(r.d).slice(k + 1, k + 15) + 1 == 1e14) {
           r = finalise(r, pr + 1, 0);
@@ -5617,10 +5588,7 @@ var decimal_default = Decimal;
 var name2 = "BigNumber";
 var dependencies3 = ["?on", "config"];
 var createBigNumberClass = /* @__PURE__ */ factory(name2, dependencies3, (_ref) => {
-  var {
-    on,
-    config: config4
-  } = _ref;
+  var on = _ref.on, config4 = _ref.config;
   var BigNumber2 = decimal_default.clone({
     precision: config4.precision,
     modulo: decimal_default.EUCLID
@@ -5658,9 +5626,13 @@ var cosh3 = Math.cosh || function(x) {
 var sinh3 = Math.sinh || function(x) {
   return Math.abs(x) < 1e-9 ? x : (Math.exp(x) - Math.exp(-x)) * 0.5;
 };
-var cosm1 = (x) => {
-  const s = Math.sin(0.5 * x);
-  return -2 * s * s;
+var cosm1 = function(x) {
+  const b = Math.PI / 4;
+  if (-b > x || x > b) {
+    return Math.cos(x) - 1;
+  }
+  const xx = x * x;
+  return xx * (xx * (xx * (xx * (xx * (xx * (xx * (xx / 20922789888e3 - 1 / 87178291200) + 1 / 479001600) - 1 / 3628800) + 1 / 40320) - 1 / 720) + 1 / 24) - 1 / 2);
 };
 var hypot2 = function(x, y) {
   x = Math.abs(x);
@@ -6287,7 +6259,7 @@ Complex.prototype = {
     );
   },
   /**
-   * Calculate the complex csch
+   * Calculate the complex coth
    *
    * @returns {Complex}
    */
@@ -6320,20 +6292,16 @@ Complex.prototype = {
    * @returns {Complex}
    */
   "asinh": function() {
-    const a = this["re"];
-    const b = this["im"];
-    if (b === 0) {
-      if (a === 0) {
-        return new Complex(0, 0);
-      }
-      const x = Math.abs(a);
-      const r = Math.log(x + Math.sqrt(x * x + 1));
-      return new Complex(a < 0 ? -r : r, 0);
-    }
-    const re2 = a * a - b * b + 1;
-    const im2 = 2 * a * b;
-    const t = new Complex(re2, im2)["sqrt"]();
-    return new Complex(a + t["re"], b + t["im"])["log"]();
+    let tmp = this["im"];
+    this["im"] = -this["re"];
+    this["re"] = tmp;
+    const res = this["asin"]();
+    this["re"] = -this["im"];
+    this["im"] = tmp;
+    tmp = res["re"];
+    res["re"] = -res["im"];
+    res["im"] = tmp;
+    return res;
   },
   /**
    * Calculate the complex acosh
@@ -6341,27 +6309,17 @@ Complex.prototype = {
    * @returns {Complex}
    */
   "acosh": function() {
-    const a = this["re"];
-    const b = this["im"];
-    if (b === 0) {
-      if (a > 1) {
-        return new Complex(
-          Math.log(a + Math.sqrt(a - 1) * Math.sqrt(a + 1)),
-          0
-        );
-      }
-      if (a < -1) {
-        const t = Math.sqrt(a * a - 1);
-        return new Complex(Math.log(-a + t), Math.PI);
-      }
-      return new Complex(0, Math.acos(a));
+    const res = this["acos"]();
+    if (res["im"] <= 0) {
+      const tmp = res["re"];
+      res["re"] = -res["im"];
+      res["im"] = tmp;
+    } else {
+      const tmp = res["im"];
+      res["im"] = -res["re"];
+      res["re"] = tmp;
     }
-    const t1 = new Complex(a - 1, b)["sqrt"]();
-    const t2 = new Complex(a + 1, b)["sqrt"]();
-    return new Complex(
-      a + t1["re"] * t2["re"] - t1["im"] * t2["im"],
-      b + t1["re"] * t2["im"] + t1["im"] * t2["re"]
-    )["log"]();
+    return res;
   },
   /**
    * Calculate the complex atanh
@@ -6371,51 +6329,24 @@ Complex.prototype = {
   "atanh": function() {
     const a = this["re"];
     const b = this["im"];
-    if (b === 0) {
-      if (a === 0) {
-        return new Complex(0, 0);
-      }
-      if (a === 1) {
-        return new Complex(Infinity, 0);
-      }
-      if (a === -1) {
-        return new Complex(-Infinity, 0);
-      }
-      if (-1 < a && a < 1) {
-        return new Complex(
-          0.5 * Math.log((1 + a) / (1 - a)),
-          0
-        );
-      }
-      if (a > 1) {
-        const t2 = (a + 1) / (a - 1);
-        return new Complex(
-          0.5 * Math.log(t2),
-          -Math.PI / 2
-        );
-      }
-      const t = (1 + a) / (1 - a);
-      return new Complex(
-        0.5 * Math.log(-t),
-        // log((1 - a)/(1 + a))
-        Math.PI / 2
-      );
-    }
+    const noIM = a > 1 && b === 0;
     const oneMinus = 1 - a;
     const onePlus = 1 + a;
     const d = oneMinus * oneMinus + b * b;
-    if (d === 0) {
-      return new Complex(
-        a !== -1 ? a / 0 : 0,
-        b !== 0 ? b / 0 : 0
-      );
-    }
-    const xr = (onePlus * oneMinus - b * b) / d;
-    const xi = (b * oneMinus + onePlus * b) / d;
-    return new Complex(
-      logHypot(xr, xi) / 2,
-      Math.atan2(xi, xr) / 2
+    const x = d !== 0 ? new Complex(
+      (onePlus * oneMinus - b * b) / d,
+      (b * oneMinus + onePlus * b) / d
+    ) : new Complex(
+      a !== -1 ? a / 0 : 0,
+      b !== 0 ? b / 0 : 0
     );
+    const temp = x["re"];
+    x["re"] = logHypot(x["re"], x["im"]) / 2;
+    x["im"] = Math.atan2(x["im"], temp) / 2;
+    if (noIM) {
+      x["im"] = -x["im"];
+    }
+    return x;
   },
   /**
    * Calculate the complex acoth
@@ -6429,13 +6360,13 @@ Complex.prototype = {
       return new Complex(0, Math.PI / 2);
     }
     const d = a * a + b * b;
-    if (d !== 0) {
-      return new Complex(a / d, -b / d)["atanh"]();
-    }
-    return new Complex(
+    return d !== 0 ? new Complex(
+      a / d,
+      -b / d
+    ).atanh() : new Complex(
       a !== 0 ? a / 0 : 0,
       b !== 0 ? -b / 0 : 0
-    )["atanh"]();
+    ).atanh();
   },
   /**
    * Calculate the complex acsch
@@ -6446,23 +6377,19 @@ Complex.prototype = {
     const a = this["re"];
     const b = this["im"];
     if (b === 0) {
-      if (a === 0) {
-        return new Complex(Infinity, 0);
-      }
-      const inv2 = 1 / a;
       return new Complex(
-        Math.log(inv2 + Math.sqrt(inv2 * inv2 + 1)),
+        a !== 0 ? Math.log(a + Math.sqrt(a * a + 1)) : Infinity,
         0
       );
     }
     const d = a * a + b * b;
-    if (d !== 0) {
-      return new Complex(a / d, -b / d)["asinh"]();
-    }
-    return new Complex(
+    return d !== 0 ? new Complex(
+      a / d,
+      -b / d
+    ).asinh() : new Complex(
       a !== 0 ? a / 0 : 0,
       b !== 0 ? -b / 0 : 0
-    )["asinh"]();
+    ).asinh();
   },
   /**
    * Calculate the complex asech
@@ -6476,13 +6403,13 @@ Complex.prototype = {
       return Complex["INFINITY"];
     }
     const d = a * a + b * b;
-    if (d !== 0) {
-      return new Complex(a / d, -b / d)["acosh"]();
-    }
-    return new Complex(
+    return d !== 0 ? new Complex(
+      a / d,
+      -b / d
+    ).acosh() : new Complex(
       a !== 0 ? a / 0 : 0,
       b !== 0 ? -b / 0 : 0
-    )["acosh"]();
+    ).acosh();
   },
   /**
    * Calculate the complex inverse 1/z
@@ -6801,220 +6728,250 @@ var createComplexClass = /* @__PURE__ */ factory(name3, dependencies4, () => {
   isClass: true
 });
 
-// node_modules/fraction.js/fraction.js
+// node_modules/fraction.js/dist/fraction.mjs
+if (typeof BigInt === "undefined") BigInt = function(n) {
+  if (isNaN(n)) throw new Error("");
+  return n;
+};
+var C_ZERO = BigInt(0);
+var C_ONE = BigInt(1);
+var C_TWO = BigInt(2);
+var C_FIVE = BigInt(5);
+var C_TEN = BigInt(10);
 var MAX_CYCLE_LEN = 2e3;
 var P3 = {
-  "s": 1,
-  "n": 0,
-  "d": 1
+  "s": C_ONE,
+  "n": C_ZERO,
+  "d": C_ONE
 };
 function assign(n, s) {
-  if (isNaN(n = parseInt(n, 10))) {
+  try {
+    n = BigInt(n);
+  } catch (e3) {
     throw InvalidParameter();
   }
   return n * s;
 }
+function trunc2(x) {
+  return typeof x === "bigint" ? x : Math.floor(x);
+}
 function newFraction(n, d) {
-  if (d === 0) {
+  if (d === C_ZERO) {
     throw DivisionByZero();
   }
-  var f = Object.create(Fraction.prototype);
-  f["s"] = n < 0 ? -1 : 1;
-  n = n < 0 ? -n : n;
-  var a = gcd(n, d);
+  const f = Object.create(Fraction.prototype);
+  f["s"] = n < C_ZERO ? -C_ONE : C_ONE;
+  n = n < C_ZERO ? -n : n;
+  const a = gcd(n, d);
   f["n"] = n / a;
   f["d"] = d / a;
   return f;
 }
-function factorize(num) {
-  var factors = {};
-  var n = num;
-  var i2 = 2;
-  var s = 4;
+function factorize(num2) {
+  const factors = {};
+  let n = num2;
+  let i2 = C_TWO;
+  let s = C_FIVE - C_ONE;
   while (s <= n) {
-    while (n % i2 === 0) {
+    while (n % i2 === C_ZERO) {
       n /= i2;
-      factors[i2] = (factors[i2] || 0) + 1;
+      factors[i2] = (factors[i2] || C_ZERO) + C_ONE;
     }
-    s += 1 + 2 * i2++;
+    s += C_ONE + C_TWO * i2++;
   }
-  if (n !== num) {
+  if (n !== num2) {
     if (n > 1)
-      factors[n] = (factors[n] || 0) + 1;
+      factors[n] = (factors[n] || C_ZERO) + C_ONE;
   } else {
-    factors[num] = (factors[num] || 0) + 1;
+    factors[num2] = (factors[num2] || C_ZERO) + C_ONE;
   }
   return factors;
 }
 var parse2 = function(p1, p2) {
-  var n = 0, d = 1, s = 1;
-  var v = 0, w = 0, x = 0, y = 1, z = 1;
-  var A = 0, B = 1;
-  var C = 1, D = 1;
-  var N = 1e7;
-  var M;
+  let n = C_ZERO, d = C_ONE, s = C_ONE;
   if (p1 === void 0 || p1 === null) {
   } else if (p2 !== void 0) {
-    n = p1;
-    d = p2;
-    s = n * d;
-    if (n % 1 !== 0 || d % 1 !== 0) {
+    if (typeof p1 === "bigint") {
+      n = p1;
+    } else if (isNaN(p1)) {
+      throw InvalidParameter();
+    } else if (p1 % 1 !== 0) {
       throw NonIntegerParameter();
+    } else {
+      n = BigInt(p1);
     }
-  } else
-    switch (typeof p1) {
-      case "object": {
-        if ("d" in p1 && "n" in p1) {
-          n = p1["n"];
-          d = p1["d"];
-          if ("s" in p1)
-            n *= p1["s"];
-        } else if (0 in p1) {
-          n = p1[0];
-          if (1 in p1)
-            d = p1[1];
-        } else {
-          throw InvalidParameter();
-        }
-        s = n * d;
-        break;
+    if (typeof p2 === "bigint") {
+      d = p2;
+    } else if (isNaN(p2)) {
+      throw InvalidParameter();
+    } else if (p2 % 1 !== 0) {
+      throw NonIntegerParameter();
+    } else {
+      d = BigInt(p2);
+    }
+    s = n * d;
+  } else if (typeof p1 === "object") {
+    if ("d" in p1 && "n" in p1) {
+      n = BigInt(p1["n"]);
+      d = BigInt(p1["d"]);
+      if ("s" in p1)
+        n *= BigInt(p1["s"]);
+    } else if (0 in p1) {
+      n = BigInt(p1[0]);
+      if (1 in p1)
+        d = BigInt(p1[1]);
+    } else if (typeof p1 === "bigint") {
+      n = p1;
+    } else {
+      throw InvalidParameter();
+    }
+    s = n * d;
+  } else if (typeof p1 === "number") {
+    if (isNaN(p1)) {
+      throw InvalidParameter();
+    }
+    if (p1 < 0) {
+      s = -C_ONE;
+      p1 = -p1;
+    }
+    if (p1 % 1 === 0) {
+      n = BigInt(p1);
+    } else if (p1 > 0) {
+      let z = 1;
+      let A = 0, B = 1;
+      let C = 1, D = 1;
+      let N = 1e7;
+      if (p1 >= 1) {
+        z = 10 ** Math.floor(1 + Math.log10(p1));
+        p1 /= z;
       }
-      case "number": {
-        if (p1 < 0) {
-          s = p1;
-          p1 = -p1;
-        }
-        if (p1 % 1 === 0) {
-          n = p1;
-        } else if (p1 > 0) {
-          if (p1 >= 1) {
-            z = Math.pow(10, Math.floor(1 + Math.log(p1) / Math.LN10));
-            p1 /= z;
+      while (B <= N && D <= N) {
+        let M = (A + C) / (B + D);
+        if (p1 === M) {
+          if (B + D <= N) {
+            n = A + C;
+            d = B + D;
+          } else if (D > B) {
+            n = C;
+            d = D;
+          } else {
+            n = A;
+            d = B;
           }
-          while (B <= N && D <= N) {
-            M = (A + C) / (B + D);
-            if (p1 === M) {
-              if (B + D <= N) {
-                n = A + C;
-                d = B + D;
-              } else if (D > B) {
-                n = C;
-                d = D;
-              } else {
-                n = A;
-                d = B;
-              }
-              break;
-            } else {
-              if (p1 > M) {
-                A += C;
-                B += D;
-              } else {
-                C += A;
-                D += B;
-              }
-              if (B > N) {
-                n = C;
-                d = D;
-              } else {
-                n = A;
-                d = B;
-              }
-            }
-          }
-          n *= z;
-        } else if (isNaN(p1) || isNaN(p2)) {
-          d = n = NaN;
-        }
-        break;
-      }
-      case "string": {
-        B = p1.match(/\d+|./g);
-        if (B === null)
-          throw InvalidParameter();
-        if (B[A] === "-") {
-          s = -1;
-          A++;
-        } else if (B[A] === "+") {
-          A++;
-        }
-        if (B.length === A + 1) {
-          w = assign(B[A++], s);
-        } else if (B[A + 1] === "." || B[A] === ".") {
-          if (B[A] !== ".") {
-            v = assign(B[A++], s);
-          }
-          A++;
-          if (A + 1 === B.length || B[A + 1] === "(" && B[A + 3] === ")" || B[A + 1] === "'" && B[A + 3] === "'") {
-            w = assign(B[A], s);
-            y = Math.pow(10, B[A].length);
-            A++;
-          }
-          if (B[A] === "(" && B[A + 2] === ")" || B[A] === "'" && B[A + 2] === "'") {
-            x = assign(B[A + 1], s);
-            z = Math.pow(10, B[A + 1].length) - 1;
-            A += 3;
-          }
-        } else if (B[A + 1] === "/" || B[A + 1] === ":") {
-          w = assign(B[A], s);
-          y = assign(B[A + 2], 1);
-          A += 3;
-        } else if (B[A + 3] === "/" && B[A + 1] === " ") {
-          v = assign(B[A], s);
-          w = assign(B[A + 2], s);
-          y = assign(B[A + 4], 1);
-          A += 5;
-        }
-        if (B.length <= A) {
-          d = y * z;
-          s = /* void */
-          n = x + d * v + z * w;
           break;
+        } else {
+          if (p1 > M) {
+            A += C;
+            B += D;
+          } else {
+            C += A;
+            D += B;
+          }
+          if (B > N) {
+            n = C;
+            d = D;
+          } else {
+            n = A;
+            d = B;
+          }
         }
       }
-      default:
-        throw InvalidParameter();
+      n = BigInt(n) * BigInt(z);
+      d = BigInt(d);
     }
-  if (d === 0) {
+  } else if (typeof p1 === "string") {
+    let ndx = 0;
+    let v = C_ZERO, w = C_ZERO, x = C_ZERO, y = C_ONE, z = C_ONE;
+    let match = p1.replace(/_/g, "").match(/\d+|./g);
+    if (match === null)
+      throw InvalidParameter();
+    if (match[ndx] === "-") {
+      s = -C_ONE;
+      ndx++;
+    } else if (match[ndx] === "+") {
+      ndx++;
+    }
+    if (match.length === ndx + 1) {
+      w = assign(match[ndx++], s);
+    } else if (match[ndx + 1] === "." || match[ndx] === ".") {
+      if (match[ndx] !== ".") {
+        v = assign(match[ndx++], s);
+      }
+      ndx++;
+      if (ndx + 1 === match.length || match[ndx + 1] === "(" && match[ndx + 3] === ")" || match[ndx + 1] === "'" && match[ndx + 3] === "'") {
+        w = assign(match[ndx], s);
+        y = C_TEN ** BigInt(match[ndx].length);
+        ndx++;
+      }
+      if (match[ndx] === "(" && match[ndx + 2] === ")" || match[ndx] === "'" && match[ndx + 2] === "'") {
+        x = assign(match[ndx + 1], s);
+        z = C_TEN ** BigInt(match[ndx + 1].length) - C_ONE;
+        ndx += 3;
+      }
+    } else if (match[ndx + 1] === "/" || match[ndx + 1] === ":") {
+      w = assign(match[ndx], s);
+      y = assign(match[ndx + 2], C_ONE);
+      ndx += 3;
+    } else if (match[ndx + 3] === "/" && match[ndx + 1] === " ") {
+      v = assign(match[ndx], s);
+      w = assign(match[ndx + 2], s);
+      y = assign(match[ndx + 4], C_ONE);
+      ndx += 5;
+    }
+    if (match.length <= ndx) {
+      d = y * z;
+      s = /* void */
+      n = x + d * v + z * w;
+    } else {
+      throw InvalidParameter();
+    }
+  } else if (typeof p1 === "bigint") {
+    n = p1;
+    s = p1;
+    d = C_ONE;
+  } else {
+    throw InvalidParameter();
+  }
+  if (d === C_ZERO) {
     throw DivisionByZero();
   }
-  P3["s"] = s < 0 ? -1 : 1;
-  P3["n"] = Math.abs(n);
-  P3["d"] = Math.abs(d);
+  P3["s"] = s < C_ZERO ? -C_ONE : C_ONE;
+  P3["n"] = n < C_ZERO ? -n : n;
+  P3["d"] = d < C_ZERO ? -d : d;
 };
 function modpow(b, e3, m) {
-  var r = 1;
-  for (; e3 > 0; b = b * b % m, e3 >>= 1) {
-    if (e3 & 1) {
+  let r = C_ONE;
+  for (; e3 > C_ZERO; b = b * b % m, e3 >>= C_ONE) {
+    if (e3 & C_ONE) {
       r = r * b % m;
     }
   }
   return r;
 }
 function cycleLen(n, d) {
-  for (; d % 2 === 0; d /= 2) {
+  for (; d % C_TWO === C_ZERO; d /= C_TWO) {
   }
-  for (; d % 5 === 0; d /= 5) {
+  for (; d % C_FIVE === C_ZERO; d /= C_FIVE) {
   }
-  if (d === 1)
-    return 0;
-  var rem = 10 % d;
-  var t = 1;
-  for (; rem !== 1; t++) {
-    rem = rem * 10 % d;
+  if (d === C_ONE)
+    return C_ZERO;
+  let rem = C_TEN % d;
+  let t = 1;
+  for (; rem !== C_ONE; t++) {
+    rem = rem * C_TEN % d;
     if (t > MAX_CYCLE_LEN)
-      return 0;
+      return C_ZERO;
   }
-  return t;
+  return BigInt(t);
 }
 function cycleStart(n, d, len) {
-  var rem1 = 1;
-  var rem2 = modpow(10, len, d);
-  for (var t = 0; t < 300; t++) {
+  let rem1 = C_ONE;
+  let rem2 = modpow(C_TEN, len, d);
+  for (let t = 0; t < 300; t++) {
     if (rem1 === rem2)
-      return t;
-    rem1 = rem1 * 10 % d;
-    rem2 = rem2 * 10 % d;
+      return BigInt(t);
+    rem1 = rem1 * C_TEN % d;
+    rem2 = rem2 * C_TEN % d;
   }
   return 0;
 }
@@ -7053,9 +7010,9 @@ var NonIntegerParameter = function() {
   return new Error("Parameters must be integer");
 };
 Fraction.prototype = {
-  "s": 1,
-  "n": 0,
-  "d": 1,
+  "s": C_ONE,
+  "n": C_ZERO,
+  "d": C_ONE,
   /**
    * Calculates the absolute value
    *
@@ -7132,16 +7089,14 @@ Fraction.prototype = {
    * Calculates the modulo of two rational numbers - a more precise fmod
    *
    * Ex: new Fraction('4.(3)').mod([7, 8]) => (13/3) % (7/8) = (5/6)
+   * Ex: new Fraction(20, 10).mod().equals(0) ? "is Integer"
    **/
   "mod": function(a, b) {
-    if (isNaN(this["n"]) || isNaN(this["d"])) {
-      return new Fraction(NaN);
-    }
     if (a === void 0) {
-      return newFraction(this["s"] * this["n"] % this["d"], 1);
+      return newFraction(this["s"] * this["n"] % this["d"], C_ONE);
     }
     parse2(a, b);
-    if (0 === P3["n"] && 0 === this["d"]) {
+    if (C_ZERO === P3["n"] * this["d"]) {
       throw DivisionByZero();
     }
     return newFraction(
@@ -7165,55 +7120,10 @@ Fraction.prototype = {
    */
   "lcm": function(a, b) {
     parse2(a, b);
-    if (P3["n"] === 0 && this["n"] === 0) {
-      return newFraction(0, 1);
+    if (P3["n"] === C_ZERO && this["n"] === C_ZERO) {
+      return newFraction(C_ZERO, C_ONE);
     }
     return newFraction(P3["n"] * this["n"], gcd(P3["n"], this["n"]) * gcd(P3["d"], this["d"]));
-  },
-  /**
-   * Calculates the ceil of a rational number
-   *
-   * Ex: new Fraction('4.(3)').ceil() => (5 / 1)
-   **/
-  "ceil": function(places) {
-    places = Math.pow(10, places || 0);
-    if (isNaN(this["n"]) || isNaN(this["d"])) {
-      return new Fraction(NaN);
-    }
-    return newFraction(Math.ceil(places * this["s"] * this["n"] / this["d"]), places);
-  },
-  /**
-   * Calculates the floor of a rational number
-   *
-   * Ex: new Fraction('4.(3)').floor() => (4 / 1)
-   **/
-  "floor": function(places) {
-    places = Math.pow(10, places || 0);
-    if (isNaN(this["n"]) || isNaN(this["d"])) {
-      return new Fraction(NaN);
-    }
-    return newFraction(Math.floor(places * this["s"] * this["n"] / this["d"]), places);
-  },
-  /**
-   * Rounds a rational number
-   *
-   * Ex: new Fraction('4.(3)').round() => (4 / 1)
-   **/
-  "round": function(places) {
-    places = Math.pow(10, places || 0);
-    if (isNaN(this["n"]) || isNaN(this["d"])) {
-      return new Fraction(NaN);
-    }
-    return newFraction(Math.round(places * this["s"] * this["n"] / this["d"]), places);
-  },
-  /**
-   * Rounds a rational number to a multiple of another rational number
-   *
-   * Ex: new Fraction('0.9').roundTo("1/8") => 7 / 8
-   **/
-  "roundTo": function(a, b) {
-    parse2(a, b);
-    return newFraction(this["s"] * Math.round(this["n"] * P3["d"] / (this["d"] * P3["n"])) * P3["n"], P3["d"]);
   },
   /**
    * Gets the inverse of the fraction, means numerator and denominator are exchanged
@@ -7224,48 +7134,100 @@ Fraction.prototype = {
     return newFraction(this["s"] * this["d"], this["n"]);
   },
   /**
-   * Calculates the fraction to some rational exponent, if possible
+   * Calculates the fraction to some integer exponent
    *
    * Ex: new Fraction(-1,2).pow(-3) => -8
    */
   "pow": function(a, b) {
     parse2(a, b);
-    if (P3["d"] === 1) {
-      if (P3["s"] < 0) {
-        return newFraction(Math.pow(this["s"] * this["d"], P3["n"]), Math.pow(this["n"], P3["n"]));
+    if (P3["d"] === C_ONE) {
+      if (P3["s"] < C_ZERO) {
+        return newFraction((this["s"] * this["d"]) ** P3["n"], this["n"] ** P3["n"]);
       } else {
-        return newFraction(Math.pow(this["s"] * this["n"], P3["n"]), Math.pow(this["d"], P3["n"]));
+        return newFraction((this["s"] * this["n"]) ** P3["n"], this["d"] ** P3["n"]);
       }
     }
-    if (this["s"] < 0) return null;
-    var N = factorize(this["n"]);
-    var D = factorize(this["d"]);
-    var n = 1;
-    var d = 1;
-    for (var k in N) {
+    if (this["s"] < C_ZERO) return null;
+    let N = factorize(this["n"]);
+    let D = factorize(this["d"]);
+    let n = C_ONE;
+    let d = C_ONE;
+    for (let k in N) {
       if (k === "1") continue;
       if (k === "0") {
-        n = 0;
+        n = C_ZERO;
         break;
       }
       N[k] *= P3["n"];
-      if (N[k] % P3["d"] === 0) {
+      if (N[k] % P3["d"] === C_ZERO) {
         N[k] /= P3["d"];
       } else return null;
-      n *= Math.pow(k, N[k]);
+      n *= BigInt(k) ** N[k];
     }
-    for (var k in D) {
+    for (let k in D) {
       if (k === "1") continue;
       D[k] *= P3["n"];
-      if (D[k] % P3["d"] === 0) {
+      if (D[k] % P3["d"] === C_ZERO) {
         D[k] /= P3["d"];
       } else return null;
-      d *= Math.pow(k, D[k]);
+      d *= BigInt(k) ** D[k];
     }
-    if (P3["s"] < 0) {
+    if (P3["s"] < C_ZERO) {
       return newFraction(d, n);
     }
     return newFraction(n, d);
+  },
+  /**
+   * Calculates the logarithm of a fraction to a given rational base
+   *
+   * Ex: new Fraction(27, 8).log(9, 4) => 3/2
+   */
+  "log": function(a, b) {
+    parse2(a, b);
+    if (this["s"] <= C_ZERO || P3["s"] <= C_ZERO) return null;
+    const allPrimes = {};
+    const baseFactors = factorize(P3["n"]);
+    const T1 = factorize(P3["d"]);
+    const numberFactors = factorize(this["n"]);
+    const T2 = factorize(this["d"]);
+    for (const prime in T1) {
+      baseFactors[prime] = (baseFactors[prime] || C_ZERO) - T1[prime];
+    }
+    for (const prime in T2) {
+      numberFactors[prime] = (numberFactors[prime] || C_ZERO) - T2[prime];
+    }
+    for (const prime in baseFactors) {
+      if (prime === "1") continue;
+      allPrimes[prime] = true;
+    }
+    for (const prime in numberFactors) {
+      if (prime === "1") continue;
+      allPrimes[prime] = true;
+    }
+    let retN = null;
+    let retD = null;
+    for (const prime in allPrimes) {
+      const baseExponent = baseFactors[prime] || C_ZERO;
+      const numberExponent = numberFactors[prime] || C_ZERO;
+      if (baseExponent === C_ZERO) {
+        if (numberExponent !== C_ZERO) {
+          return null;
+        }
+        continue;
+      }
+      let curN = numberExponent;
+      let curD = baseExponent;
+      const gcdValue = gcd(curN, curD);
+      curN /= gcdValue;
+      curD /= gcdValue;
+      if (retN === null && retD === null) {
+        retN = curN;
+        retD = curD;
+      } else if (curN * retD !== retN * curD) {
+        return null;
+      }
+    }
+    return retN !== null && retD !== null ? newFraction(retN, retD) : null;
   },
   /**
    * Check if two rational numbers are the same
@@ -7277,32 +7239,105 @@ Fraction.prototype = {
     return this["s"] * this["n"] * P3["d"] === P3["s"] * P3["n"] * this["d"];
   },
   /**
-   * Check if two rational numbers are the same
+   * Check if this rational number is less than another
    *
-   * Ex: new Fraction(19.6).equals([98, 5]);
+   * Ex: new Fraction(19.6).lt([98, 5]);
+   **/
+  "lt": function(a, b) {
+    parse2(a, b);
+    return this["s"] * this["n"] * P3["d"] < P3["s"] * P3["n"] * this["d"];
+  },
+  /**
+   * Check if this rational number is less than or equal another
+   *
+   * Ex: new Fraction(19.6).lt([98, 5]);
+   **/
+  "lte": function(a, b) {
+    parse2(a, b);
+    return this["s"] * this["n"] * P3["d"] <= P3["s"] * P3["n"] * this["d"];
+  },
+  /**
+   * Check if this rational number is greater than another
+   *
+   * Ex: new Fraction(19.6).lt([98, 5]);
+   **/
+  "gt": function(a, b) {
+    parse2(a, b);
+    return this["s"] * this["n"] * P3["d"] > P3["s"] * P3["n"] * this["d"];
+  },
+  /**
+   * Check if this rational number is greater than or equal another
+   *
+   * Ex: new Fraction(19.6).lt([98, 5]);
+   **/
+  "gte": function(a, b) {
+    parse2(a, b);
+    return this["s"] * this["n"] * P3["d"] >= P3["s"] * P3["n"] * this["d"];
+  },
+  /**
+   * Compare two rational numbers
+   * < 0 iff this < that
+   * > 0 iff this > that
+   * = 0 iff this = that
+   *
+   * Ex: new Fraction(19.6).compare([98, 5]);
    **/
   "compare": function(a, b) {
     parse2(a, b);
-    var t = this["s"] * this["n"] * P3["d"] - P3["s"] * P3["n"] * this["d"];
-    return (0 < t) - (t < 0);
+    let t = this["s"] * this["n"] * P3["d"] - P3["s"] * P3["n"] * this["d"];
+    return (C_ZERO < t) - (t < C_ZERO);
   },
-  "simplify": function(eps) {
-    if (isNaN(this["n"]) || isNaN(this["d"])) {
-      return this;
+  /**
+   * Calculates the ceil of a rational number
+   *
+   * Ex: new Fraction('4.(3)').ceil() => (5 / 1)
+   **/
+  "ceil": function(places) {
+    places = C_TEN ** BigInt(places || 0);
+    return newFraction(
+      trunc2(this["s"] * places * this["n"] / this["d"]) + (places * this["n"] % this["d"] > C_ZERO && this["s"] >= C_ZERO ? C_ONE : C_ZERO),
+      places
+    );
+  },
+  /**
+   * Calculates the floor of a rational number
+   *
+   * Ex: new Fraction('4.(3)').floor() => (4 / 1)
+   **/
+  "floor": function(places) {
+    places = C_TEN ** BigInt(places || 0);
+    return newFraction(
+      trunc2(this["s"] * places * this["n"] / this["d"]) - (places * this["n"] % this["d"] > C_ZERO && this["s"] < C_ZERO ? C_ONE : C_ZERO),
+      places
+    );
+  },
+  /**
+   * Rounds a rational numbers
+   *
+   * Ex: new Fraction('4.(3)').round() => (4 / 1)
+   **/
+  "round": function(places) {
+    places = C_TEN ** BigInt(places || 0);
+    return newFraction(
+      trunc2(this["s"] * places * this["n"] / this["d"]) + this["s"] * ((this["s"] >= C_ZERO ? C_ONE : C_ZERO) + C_TWO * (places * this["n"] % this["d"]) > this["d"] ? C_ONE : C_ZERO),
+      places
+    );
+  },
+  /**
+    * Rounds a rational number to a multiple of another rational number
+    *
+    * Ex: new Fraction('0.9').roundTo("1/8") => 7 / 8
+    **/
+  "roundTo": function(a, b) {
+    parse2(a, b);
+    const n = this["n"] * P3["d"];
+    const d = this["d"] * P3["n"];
+    const r = n % d;
+    let k = trunc2(n / d);
+    if (r + r >= d) {
+      k++;
     }
-    eps = eps || 1e-3;
-    var thisABS = this["abs"]();
-    var cont = thisABS["toContinued"]();
-    for (var i2 = 1; i2 < cont.length; i2++) {
-      var s = newFraction(cont[i2 - 1], 1);
-      for (var k = i2 - 2; k >= 0; k--) {
-        s = s["inverse"]()["add"](cont[k]);
-      }
-      if (Math.abs(s["sub"](thisABS).valueOf()) < eps) {
-        return s["mul"](this["s"]);
-      }
-    }
-    return this;
+    return newFraction(this["s"] * k * P3["n"], P3["d"]);
   },
   /**
    * Check if two rational numbers are divisible
@@ -7319,24 +7354,61 @@ Fraction.prototype = {
    * Ex: new Fraction("100.'91823'").valueOf() => 100.91823918239183
    **/
   "valueOf": function() {
-    return this["s"] * this["n"] / this["d"];
+    return Number(this["s"] * this["n"]) / Number(this["d"]);
+  },
+  /**
+   * Creates a string representation of a fraction with all digits
+   *
+   * Ex: new Fraction("100.'91823'").toString() => "100.(91823)"
+   **/
+  "toString": function(dec) {
+    let N = this["n"];
+    let D = this["d"];
+    dec = dec || 15;
+    let cycLen = cycleLen(N, D);
+    let cycOff = cycleStart(N, D, cycLen);
+    let str = this["s"] < C_ZERO ? "-" : "";
+    str += trunc2(N / D);
+    N %= D;
+    N *= C_TEN;
+    if (N)
+      str += ".";
+    if (cycLen) {
+      for (let i2 = cycOff; i2--; ) {
+        str += trunc2(N / D);
+        N %= D;
+        N *= C_TEN;
+      }
+      str += "(";
+      for (let i2 = cycLen; i2--; ) {
+        str += trunc2(N / D);
+        N %= D;
+        N *= C_TEN;
+      }
+      str += ")";
+    } else {
+      for (let i2 = dec; N && i2--; ) {
+        str += trunc2(N / D);
+        N %= D;
+        N *= C_TEN;
+      }
+    }
+    return str;
   },
   /**
    * Returns a string-fraction representation of a Fraction object
    *
-   * Ex: new Fraction("1.'3'").toFraction(true) => "4 1/3"
+   * Ex: new Fraction("1.'3'").toFraction() => "4 1/3"
    **/
-  "toFraction": function(excludeWhole) {
-    var whole, str = "";
-    var n = this["n"];
-    var d = this["d"];
-    if (this["s"] < 0) {
-      str += "-";
-    }
-    if (d === 1) {
+  "toFraction": function(showMixed) {
+    let n = this["n"];
+    let d = this["d"];
+    let str = this["s"] < C_ZERO ? "-" : "";
+    if (d === C_ONE) {
       str += n;
     } else {
-      if (excludeWhole && (whole = Math.floor(n / d)) > 0) {
+      let whole = trunc2(n / d);
+      if (showMixed && whole > C_ZERO) {
         str += whole;
         str += " ";
         n %= d;
@@ -7352,17 +7424,15 @@ Fraction.prototype = {
    *
    * Ex: new Fraction("1.'3'").toLatex() => "\frac{4}{3}"
    **/
-  "toLatex": function(excludeWhole) {
-    var whole, str = "";
-    var n = this["n"];
-    var d = this["d"];
-    if (this["s"] < 0) {
-      str += "-";
-    }
-    if (d === 1) {
+  "toLatex": function(showMixed) {
+    let n = this["n"];
+    let d = this["d"];
+    let str = this["s"] < C_ZERO ? "-" : "";
+    if (d === C_ONE) {
       str += n;
     } else {
-      if (excludeWhole && (whole = Math.floor(n / d)) > 0) {
+      let whole = trunc2(n / d);
+      if (showMixed && whole > C_ZERO) {
         str += whole;
         n %= d;
       }
@@ -7380,62 +7450,32 @@ Fraction.prototype = {
    * Ex: new Fraction("7/8").toContinued() => [0,1,7]
    */
   "toContinued": function() {
-    var t;
-    var a = this["n"];
-    var b = this["d"];
-    var res = [];
-    if (isNaN(a) || isNaN(b)) {
-      return res;
-    }
+    let a = this["n"];
+    let b = this["d"];
+    let res = [];
     do {
-      res.push(Math.floor(a / b));
-      t = a % b;
+      res.push(trunc2(a / b));
+      let t = a % b;
       a = b;
       b = t;
-    } while (a !== 1);
+    } while (a !== C_ONE);
     return res;
   },
-  /**
-   * Creates a string representation of a fraction with all digits
-   *
-   * Ex: new Fraction("100.'91823'").toString() => "100.(91823)"
-   **/
-  "toString": function(dec) {
-    var N = this["n"];
-    var D = this["d"];
-    if (isNaN(N) || isNaN(D)) {
-      return "NaN";
-    }
-    dec = dec || 15;
-    var cycLen = cycleLen(N, D);
-    var cycOff = cycleStart(N, D, cycLen);
-    var str = this["s"] < 0 ? "-" : "";
-    str += N / D | 0;
-    N %= D;
-    N *= 10;
-    if (N)
-      str += ".";
-    if (cycLen) {
-      for (var i2 = cycOff; i2--; ) {
-        str += N / D | 0;
-        N %= D;
-        N *= 10;
+  "simplify": function(eps) {
+    const ieps = BigInt(1 / (eps || 1e-3) | 0);
+    const thisABS = this["abs"]();
+    const cont = thisABS["toContinued"]();
+    for (let i2 = 1; i2 < cont.length; i2++) {
+      let s = newFraction(cont[i2 - 1], C_ONE);
+      for (let k = i2 - 2; k >= 0; k--) {
+        s = s["inverse"]()["add"](cont[k]);
       }
-      str += "(";
-      for (var i2 = cycLen; i2--; ) {
-        str += N / D | 0;
-        N %= D;
-        N *= 10;
-      }
-      str += ")";
-    } else {
-      for (var i2 = dec; N && i2--; ) {
-        str += N / D | 0;
-        N %= D;
-        N *= 10;
+      let t = s["sub"](thisABS);
+      if (t["n"] * ieps < t["d"]) {
+        return s["mul"](this["s"]);
       }
     }
-    return str;
+    return this;
   }
 };
 
@@ -7452,8 +7492,8 @@ var createFractionClass = /* @__PURE__ */ factory(name4, dependencies5, () => {
   Fraction.prototype.toJSON = function() {
     return {
       mathjs: "Fraction",
-      n: this.s * this.n,
-      d: this.d
+      n: String(this.s * this.n),
+      d: String(this.d)
     };
   };
   Fraction.fromJSON = function(json) {
@@ -7478,27 +7518,30 @@ var createRangeClass = /* @__PURE__ */ factory(name5, dependencies6, () => {
     if (hasStart) {
       if (isBigNumber(start)) {
         start = start.toNumber();
-      } else if (typeof start !== "number") {
-        throw new TypeError("Parameter start must be a number");
+      } else if (typeof start !== "number" && !isBigInt(start)) {
+        throw new TypeError("Parameter start must be a number or bigint");
       }
     }
     if (hasEnd) {
       if (isBigNumber(end)) {
         end = end.toNumber();
-      } else if (typeof end !== "number") {
-        throw new TypeError("Parameter end must be a number");
+      } else if (typeof end !== "number" && !isBigInt(end)) {
+        throw new TypeError("Parameter end must be a number or bigint");
       }
     }
     if (hasStep) {
       if (isBigNumber(step)) {
         step = step.toNumber();
-      } else if (typeof step !== "number") {
-        throw new TypeError("Parameter step must be a number");
+      } else if (typeof step !== "number" && !isBigInt(step)) {
+        throw new TypeError("Parameter step must be a number or bigint");
       }
     }
     this.start = hasStart ? parseFloat(start) : 0;
     this.end = hasEnd ? parseFloat(end) : 0;
     this.step = hasStep ? parseFloat(step) : 1;
+    if (hasStep && nearlyEqual(this.step, 0)) {
+      throw new Error("Step must not be zero");
+    }
   }
   Range2.prototype.type = "Range";
   Range2.prototype.isRange = true;
@@ -7510,8 +7553,8 @@ var createRangeClass = /* @__PURE__ */ factory(name5, dependencies6, () => {
     var nums = args.map(function(arg2) {
       return parseFloat(arg2);
     });
-    var invalid = nums.some(function(num) {
-      return isNaN(num);
+    var invalid = nums.some(function(num2) {
+      return isNaN(num2);
     });
     if (invalid) {
       return null;
@@ -7707,7 +7750,7 @@ function formatBigNumberToBase(n, base, size2) {
     if (size2 < 1) {
       throw new Error("size must be in greater than 0");
     }
-    if (!isInteger(size2)) {
+    if (!isInteger2(size2)) {
       throw new Error("size must be an integer");
     }
     if (n.greaterThan(big2.pow(size2 - 1).sub(1)) || n.lessThan(big2.pow(size2 - 1).mul(-1))) {
@@ -7739,11 +7782,7 @@ function format2(value, options) {
   if (!value.isFinite()) {
     return value.isNaN() ? "NaN" : value.gt(0) ? "Infinity" : "-Infinity";
   }
-  var {
-    notation,
-    precision,
-    wordSize
-  } = normalizeFormatOptions(options);
+  var _normalizeFormatOptio = normalizeFormatOptions(options), notation = _normalizeFormatOptio.notation, precision = _normalizeFormatOptio.precision, wordSize = _normalizeFormatOptio.wordSize;
   switch (notation) {
     case "fixed":
       return toFixed2(value, precision);
@@ -7832,7 +7871,7 @@ function _format(value, options) {
   }
   if (looksLikeFraction(value)) {
     if (!options || options.fraction !== "decimal") {
-      return value.s * value.n + "/" + value.d;
+      return "".concat(value.s * value.n, "/").concat(value.d);
     } else {
       return value.toString();
     }
@@ -7902,7 +7941,7 @@ function formatArray(array, options) {
   }
 }
 function looksLikeFraction(value) {
-  return value && typeof value === "object" && typeof value.s === "number" && typeof value.n === "number" && typeof value.d === "number" || false;
+  return value && typeof value === "object" && typeof value.s === "bigint" && typeof value.n === "bigint" && typeof value.d === "bigint" || false;
 }
 function compareText(x, y) {
   if (!isString(x)) {
@@ -8010,7 +8049,7 @@ function validateIndexSourceSize(value, index2) {
 }
 function validateIndex(index2, length) {
   if (index2 !== void 0) {
-    if (!isNumber(index2) || !isInteger(index2)) {
+    if (!isNumber(index2) || !isInteger2(index2)) {
       throw new TypeError("Index must be an integer (value: " + index2 + ")");
     }
     if (index2 < 0 || typeof length === "number" && index2 >= length) {
@@ -8045,7 +8084,7 @@ function resize(array, size2, defaultValue) {
     throw new Error("Resizing to scalar is not supported");
   }
   size2.forEach(function(value) {
-    if (!isNumber(value) || !isInteger(value) || value < 0) {
+    if (!isNumber(value) || !isInteger2(value) || value < 0) {
       throw new TypeError("Invalid size, must contain positive integers (size: " + format3(size2) + ")");
     }
   });
@@ -8090,7 +8129,7 @@ function _resize(array, size2, dim, defaultValue) {
   }
 }
 function reshape(array, sizes) {
-  var flatArray = flatten(array);
+  var flatArray = flatten(array, true);
   var currentLength = flatArray.length;
   if (!Array.isArray(array) || !Array.isArray(sizes)) {
     throw new TypeError("Array expected");
@@ -8208,18 +8247,41 @@ function _unsqueeze(array, dims, dim) {
   return array;
 }
 function flatten(array) {
+  var isRectangular = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : false;
   if (!Array.isArray(array)) {
     return array;
   }
+  if (typeof isRectangular !== "boolean") {
+    throw new TypeError("Boolean expected for second argument of flatten");
+  }
   var flat = [];
-  array.forEach(function callback(value) {
-    if (Array.isArray(value)) {
-      value.forEach(callback);
-    } else {
-      flat.push(value);
-    }
-  });
+  if (isRectangular) {
+    _flattenRectangular(array);
+  } else {
+    _flatten(array);
+  }
   return flat;
+  function _flatten(array2) {
+    for (var i2 = 0; i2 < array2.length; i2++) {
+      var item = array2[i2];
+      if (Array.isArray(item)) {
+        _flatten(item);
+      } else {
+        flat.push(item);
+      }
+    }
+  }
+  function _flattenRectangular(array2) {
+    if (Array.isArray(array2[0])) {
+      for (var i2 = 0; i2 < array2.length; i2++) {
+        _flattenRectangular(array2[i2]);
+      }
+    } else {
+      for (var _i = 0; _i < array2.length; _i++) {
+        flat.push(array2[_i]);
+      }
+    }
+  }
 }
 function map(array, callback) {
   return Array.prototype.map.call(array, callback);
@@ -8348,8 +8410,8 @@ function broadcastSizes() {
       }
     }
   }
-  for (var _i = 0; _i < sizes.length; _i++) {
-    checkBroadcastingRules(sizes[_i], sizeMax);
+  for (var _i2 = 0; _i2 < sizes.length; _i2++) {
+    checkBroadcastingRules(sizes[_i2], sizeMax);
   }
   return sizeMax;
 }
@@ -8359,7 +8421,7 @@ function checkBroadcastingRules(size2, toSize) {
   for (var j = 0; j < dim; j++) {
     var n = N - dim + j;
     if (size2[j] < toSize[n] && size2[j] > 1 || size2[j] > toSize[n]) {
-      throw new Error("shape missmatch: missmatch is found in arg with shape (".concat(size2, ") not possible to broadcast dimension ").concat(dim, " with size ").concat(size2[j], " to size ").concat(toSize[n]));
+      throw new Error("shape mismatch: mismatch is found in arg with shape (".concat(size2, ") not possible to broadcast dimension ").concat(dim, " with size ").concat(size2[j], " to size ").concat(toSize[n]));
     }
   }
 }
@@ -8392,6 +8454,9 @@ function get(array, index2) {
   if (!Array.isArray(array)) {
     throw new Error("Array expected");
   }
+  if (!Array.isArray(index2)) {
+    throw new Error("Array expected for index");
+  }
   var size2 = arraySize(array);
   if (index2.length !== size2.length) {
     throw new DimensionError(index2.length, size2.length);
@@ -8401,46 +8466,234 @@ function get(array, index2) {
   }
   return index2.reduce((acc, curr) => acc[curr], array);
 }
-function recurse(value, index2, array, callback) {
-  if (Array.isArray(value)) {
-    return value.map(function(child, i2) {
-      return recurse(child, index2.concat(i2), array, callback);
-    });
-  } else {
-    return callback(value, index2, array);
+function deepMap(array, callback) {
+  var skipIndex = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : false;
+  if (array.length === 0) {
+    return [];
+  }
+  if (skipIndex) {
+    return recursiveMap(array);
+  }
+  var index2 = [];
+  return recursiveMapWithIndex(array, 0);
+  function recursiveMapWithIndex(value, depth) {
+    if (Array.isArray(value)) {
+      var N = value.length;
+      var result = Array(N);
+      for (var i2 = 0; i2 < N; i2++) {
+        index2[depth] = i2;
+        result[i2] = recursiveMapWithIndex(value[i2], depth + 1);
+      }
+      return result;
+    } else {
+      return callback(value, index2.slice(0, depth), array);
+    }
+  }
+  function recursiveMap(value) {
+    if (Array.isArray(value)) {
+      var N = value.length;
+      var result = Array(N);
+      for (var i2 = 0; i2 < N; i2++) {
+        result[i2] = recursiveMap(value[i2]);
+      }
+      return result;
+    } else {
+      return callback(value);
+    }
+  }
+}
+function deepForEach(array, callback) {
+  var skipIndex = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : false;
+  if (array.length === 0) {
+    return;
+  }
+  if (skipIndex) {
+    recursiveForEach(array);
+    return;
+  }
+  var index2 = [];
+  recursiveForEachWithIndex(array, 0);
+  function recursiveForEachWithIndex(value, depth) {
+    if (Array.isArray(value)) {
+      var N = value.length;
+      for (var i2 = 0; i2 < N; i2++) {
+        index2[depth] = i2;
+        recursiveForEachWithIndex(value[i2], depth + 1);
+      }
+    } else {
+      callback(value, index2.slice(0, depth), array);
+    }
+  }
+  function recursiveForEach(value) {
+    if (Array.isArray(value)) {
+      var N = value.length;
+      for (var i2 = 0; i2 < N; i2++) {
+        recursiveForEach(value[i2]);
+      }
+    } else {
+      callback(value);
+    }
   }
 }
 function clone3(array) {
   return _extends([], array);
 }
 
+// node_modules/@babel/runtime/helpers/esm/iterableToArrayLimit.js
+function _iterableToArrayLimit(r, t) {
+  var e3 = null == r ? null : "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"];
+  if (Array.isArray(r) && (null == e3 || e3 === ("undefined" != typeof Symbol && [][Symbol.iterator]) || e3 === []["@@iterator"])) return r;
+  if (null != e3) {
+    var l, n, i2, a, u = [], o = true, f = false;
+    try {
+      if (i2 = (e3 = e3.call(r)).next, 0 === t) {
+        if (Object(e3) !== e3) return;
+        o = false;
+      } else for (; !(o = (l = i2.call(e3)).done) && (u.push(l.value), u.length !== t); o = true) ;
+    } catch (r2) {
+      f = true, n = r2;
+    } finally {
+      try {
+        if (!o && null != e3["return"] && (a = e3["return"](), Object(a) !== a)) return;
+      } finally {
+        if (f) throw n;
+      }
+    }
+    return u;
+  }
+}
+
+// node_modules/@babel/runtime/helpers/esm/arrayLikeToArray.js
+function _arrayLikeToArray(r, a) {
+  (null == a || a > r.length) && (a = r.length);
+  for (var e3 = 0, n = Array(a); e3 < a; e3++) n[e3] = r[e3];
+  return n;
+}
+
+// node_modules/@babel/runtime/helpers/esm/unsupportedIterableToArray.js
+function _unsupportedIterableToArray(r, a) {
+  if (r) {
+    if ("string" == typeof r) return _arrayLikeToArray(r, a);
+    var t = {}.toString.call(r).slice(8, -1);
+    return "Object" === t && r.constructor && (t = r.constructor.name), "Map" === t || "Set" === t ? Array.from(r) : "Arguments" === t || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(t) ? _arrayLikeToArray(r, a) : void 0;
+  }
+}
+
+// node_modules/@babel/runtime/helpers/esm/nonIterableRest.js
+function _nonIterableRest() {
+  throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
+}
+
+// node_modules/@babel/runtime/helpers/esm/slicedToArray.js
+function _slicedToArray(r, e3) {
+  return _iterableToArrayLimit(r, e3) || _unsupportedIterableToArray(r, e3) || _nonIterableRest();
+}
+
 // node_modules/mathjs/lib/esm/utils/optimizeCallback.js
 var import_typed_function2 = __toESM(require_typed_function(), 1);
-function optimizeCallback(callback, array, name315) {
+function optimizeCallback(callback, array, name324, isUnary) {
+  var isMatrix2 = array && array.isMatrix;
   if (import_typed_function2.default.isTypedFunction(callback)) {
-    var firstIndex = (array.isMatrix ? array.size() : arraySize(array)).map(() => 0);
-    var firstValue = array.isMatrix ? array.get(firstIndex) : get(array, firstIndex);
-    var hasSingleSignature = Object.keys(callback.signatures).length === 1;
-    var numberOfArguments = _findNumberOfArguments(callback, firstValue, firstIndex, array);
-    var fastCallback = hasSingleSignature ? Object.values(callback.signatures)[0] : callback;
+    var numberOfArguments;
+    if (isUnary) {
+      numberOfArguments = 1;
+    } else {
+      var firstIndex = isMatrix2 ? array.size().map(() => 0) : [0];
+      var firstValue = findFirst(array);
+      var isEmpty = isMatrix2 ? array.size().at(-1) === 0 : array.length === 0;
+      if (isEmpty || firstValue === void 0) {
+        return {
+          isUnary,
+          fn: callback
+        };
+      }
+      numberOfArguments = _findNumberOfArgumentsTyped(callback, firstValue, firstIndex, array);
+    }
+    var fastCallback;
+    if (isMatrix2 && array.dataType !== "mixed" && array.dataType !== void 0) {
+      var singleSignature = _findSingleSignatureWithArity(callback, numberOfArguments);
+      fastCallback = singleSignature !== void 0 ? singleSignature : callback;
+    } else {
+      fastCallback = callback;
+    }
     if (numberOfArguments >= 1 && numberOfArguments <= 3) {
-      return function() {
-        for (var _len = arguments.length, args = new Array(_len), _key = 0; _key < _len; _key++) {
-          args[_key] = arguments[_key];
+      return {
+        isUnary: numberOfArguments === 1,
+        fn: function fn() {
+          for (var _len = arguments.length, args = new Array(_len), _key = 0; _key < _len; _key++) {
+            args[_key] = arguments[_key];
+          }
+          return _tryFunctionWithArgs(fastCallback, args.slice(0, numberOfArguments), name324, callback.name);
         }
-        return _tryFunctionWithArgs(fastCallback, args.slice(0, numberOfArguments), name315, callback.name);
       };
     }
-    return function() {
-      for (var _len2 = arguments.length, args = new Array(_len2), _key2 = 0; _key2 < _len2; _key2++) {
-        args[_key2] = arguments[_key2];
+    return {
+      isUnary: false,
+      fn: function fn() {
+        for (var _len2 = arguments.length, args = new Array(_len2), _key2 = 0; _key2 < _len2; _key2++) {
+          args[_key2] = arguments[_key2];
+        }
+        return _tryFunctionWithArgs(fastCallback, args, name324, callback.name);
       }
-      return _tryFunctionWithArgs(fastCallback, args, name315, callback.name);
     };
   }
-  return callback;
+  if (isUnary) {
+    return {
+      isUnary,
+      fn: callback
+    };
+  } else {
+    return {
+      isUnary: _findIfCallbackIsUnary(callback),
+      fn: callback
+    };
+  }
 }
-function _findNumberOfArguments(callback, value, index2, array) {
+function findFirst(array) {
+  if (array && array.isMatrix) {
+    if (array.size().at(-1) === 0) {
+      return void 0;
+    }
+    var size2 = array.size();
+    var firstIndex = size2.map(() => 0);
+    return array.get(firstIndex);
+  } else {
+    return traverse(array);
+  }
+  function traverse(value) {
+    if (Array.isArray(value)) {
+      for (var i2 = 0; i2 < value.length; i2++) {
+        var found = traverse(value[i2]);
+        if (found !== void 0) {
+          return found;
+        }
+      }
+    } else {
+      return value;
+    }
+  }
+}
+function _findSingleSignatureWithArity(callback, arity) {
+  var matchingFunctions = [];
+  Object.entries(callback.signatures).forEach((_ref) => {
+    var _ref2 = _slicedToArray(_ref, 2), signature = _ref2[0], func = _ref2[1];
+    if (signature.split(",").length === arity) {
+      matchingFunctions.push(func);
+    }
+  });
+  if (matchingFunctions.length === 1) {
+    return matchingFunctions[0];
+  }
+}
+function _findIfCallbackIsUnary(callback) {
+  if (callback.length !== 1) return false;
+  var callbackStr = callback.toString();
+  if (/arguments/.test(callbackStr)) return false;
+  var paramsStr = callbackStr.match(/\(.*?\)/);
+  if (/\.\.\./.test(paramsStr)) return false;
+  return true;
+}
+function _findNumberOfArgumentsTyped(callback, value, index2, array) {
   var testArgs = [value, index2, array];
   for (var i2 = 3; i2 > 0; i2--) {
     var args = testArgs.slice(0, i2);
@@ -8475,11 +8728,9 @@ function _createCallbackError(err, args, mappingFnName, callbackName) {
 
 // node_modules/mathjs/lib/esm/type/matrix/DenseMatrix.js
 var name7 = "DenseMatrix";
-var dependencies8 = ["Matrix"];
+var dependencies8 = ["Matrix", "config"];
 var createDenseMatrixClass = /* @__PURE__ */ factory(name7, dependencies8, (_ref) => {
-  var {
-    Matrix: Matrix2
-  } = _ref;
+  var Matrix2 = _ref.Matrix, config4 = _ref.config;
   function DenseMatrix2(data, datatype) {
     if (!(this instanceof DenseMatrix2)) {
       throw new SyntaxError("Constructor must be called with the new operator");
@@ -8579,7 +8830,7 @@ var createDenseMatrixClass = /* @__PURE__ */ factory(name7, dependencies8, (_ref
     if (!isIndex(index2)) {
       throw new TypeError("Invalid index");
     }
-    var isScalar = index2.isScalar();
+    var isScalar = config4.legacySubset ? index2.size().every((idx) => idx === 1) : index2.isScalar();
     if (isScalar) {
       return matrix2.get(index2.min());
     } else {
@@ -8593,23 +8844,44 @@ var createDenseMatrixClass = /* @__PURE__ */ factory(name7, dependencies8, (_ref
         validateIndex(min3[i2], matrix2._size[i2]);
         validateIndex(max3[i2], matrix2._size[i2]);
       }
-      return new DenseMatrix2(_getSubmatrix(matrix2._data, index2, size2.length, 0), matrix2._datatype);
+      var returnMatrix = new DenseMatrix2();
+      var submatrix = _getSubmatrix(matrix2._data, index2);
+      returnMatrix._size = submatrix.size;
+      returnMatrix._datatype = matrix2._datatype;
+      returnMatrix._data = submatrix.data;
+      return config4.legacySubset ? returnMatrix.reshape(index2.size()) : returnMatrix;
     }
   }
-  function _getSubmatrix(data, index2, dims, dim) {
-    var last = dim === dims - 1;
-    var range2 = index2.dimension(dim);
-    if (last) {
-      return range2.map(function(i2) {
-        validateIndex(i2, data.length);
-        return data[i2];
-      }).valueOf();
-    } else {
-      return range2.map(function(i2) {
-        validateIndex(i2, data.length);
-        var child = data[i2];
-        return _getSubmatrix(child, index2, dims, dim + 1);
-      }).valueOf();
+  function _getSubmatrix(data, index2) {
+    var maxDepth = index2.size().length - 1;
+    var size2 = Array(maxDepth);
+    return {
+      data: getSubmatrixRecursive(data),
+      size: size2.filter((x) => x !== null)
+    };
+    function getSubmatrixRecursive(data2) {
+      var depth = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : 0;
+      var dims = index2.dimension(depth);
+      function _mapIndex(dim, callback) {
+        if (isNumber(dim)) return callback(dim);
+        else return dim.map(callback).valueOf();
+      }
+      if (isNumber(dims)) {
+        size2[depth] = null;
+      } else {
+        size2[depth] = dims.size()[0];
+      }
+      if (depth < maxDepth) {
+        return _mapIndex(dims, (dimIndex) => {
+          validateIndex(dimIndex, data2.length);
+          return getSubmatrixRecursive(data2[dimIndex], depth + 1);
+        });
+      } else {
+        return _mapIndex(dims, (dimIndex) => {
+          validateIndex(dimIndex, data2.length);
+          return data2[dimIndex];
+        });
+      }
     }
   }
   function _set(matrix2, index2, submatrix, defaultValue) {
@@ -8618,71 +8890,77 @@ var createDenseMatrixClass = /* @__PURE__ */ factory(name7, dependencies8, (_ref
     }
     var iSize = index2.size();
     var isScalar = index2.isScalar();
-    var sSize;
+    var submatrixSize;
     if (isMatrix(submatrix)) {
-      sSize = submatrix.size();
+      submatrixSize = submatrix.size();
       submatrix = submatrix.valueOf();
     } else {
-      sSize = arraySize(submatrix);
+      submatrixSize = arraySize(submatrix);
     }
     if (isScalar) {
-      if (sSize.length !== 0) {
+      if (submatrixSize.length !== 0) {
         throw new TypeError("Scalar expected");
       }
       matrix2.set(index2.min(), submatrix, defaultValue);
     } else {
-      if (!deepStrictEqual(sSize, iSize)) {
-        try {
-          if (sSize.length === 0) {
-            submatrix = broadcastTo([submatrix], iSize);
-          } else {
+      if (!deepStrictEqual(submatrixSize, iSize)) {
+        if (submatrixSize.length === 0) {
+          submatrix = broadcastTo([submatrix], iSize);
+        } else {
+          try {
             submatrix = broadcastTo(submatrix, iSize);
+          } catch (error) {
           }
-          sSize = arraySize(submatrix);
-        } catch (_unused) {
         }
+        submatrixSize = arraySize(submatrix);
       }
       if (iSize.length < matrix2._size.length) {
         throw new DimensionError(iSize.length, matrix2._size.length, "<");
       }
-      if (sSize.length < iSize.length) {
+      if (submatrixSize.length < iSize.length) {
         var i2 = 0;
         var outer = 0;
-        while (iSize[i2] === 1 && sSize[i2] === 1) {
+        while (iSize[i2] === 1 && submatrixSize[i2] === 1) {
           i2++;
         }
         while (iSize[i2] === 1) {
           outer++;
           i2++;
         }
-        submatrix = unsqueeze(submatrix, iSize.length, outer, sSize);
+        submatrix = unsqueeze(submatrix, iSize.length, outer, submatrixSize);
       }
-      if (!deepStrictEqual(iSize, sSize)) {
-        throw new DimensionError(iSize, sSize, ">");
+      if (!deepStrictEqual(iSize, submatrixSize)) {
+        throw new DimensionError(iSize, submatrixSize, ">");
       }
       var size2 = index2.max().map(function(i3) {
         return i3 + 1;
       });
       _fit(matrix2, size2, defaultValue);
-      var dims = iSize.length;
-      var dim = 0;
-      _setSubmatrix(matrix2._data, index2, submatrix, dims, dim);
+      _setSubmatrix(matrix2._data, index2, submatrix);
     }
     return matrix2;
   }
-  function _setSubmatrix(data, index2, submatrix, dims, dim) {
-    var last = dim === dims - 1;
-    var range2 = index2.dimension(dim);
-    if (last) {
-      range2.forEach(function(dataIndex, subIndex) {
-        validateIndex(dataIndex);
-        data[dataIndex] = submatrix[subIndex[0]];
-      });
-    } else {
-      range2.forEach(function(dataIndex, subIndex) {
-        validateIndex(dataIndex);
-        _setSubmatrix(data[dataIndex], index2, submatrix[subIndex[0]], dims, dim + 1);
-      });
+  function _setSubmatrix(data, index2, submatrix) {
+    var maxDepth = index2.size().length - 1;
+    setSubmatrixRecursive(data, submatrix);
+    function setSubmatrixRecursive(data2, submatrix2) {
+      var depth = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : 0;
+      var range2 = index2.dimension(depth);
+      var recursiveCallback = (rangeIndex, i2) => {
+        validateIndex(rangeIndex, data2.length);
+        setSubmatrixRecursive(data2[rangeIndex], submatrix2[i2[0]], depth + 1);
+      };
+      var finalCallback = (rangeIndex, i2) => {
+        validateIndex(rangeIndex, data2.length);
+        data2[rangeIndex] = submatrix2[i2[0]];
+      };
+      if (depth < maxDepth) {
+        if (isNumber(range2)) recursiveCallback(range2, [0]);
+        else range2.forEach(recursiveCallback);
+      } else {
+        if (isNumber(range2)) finalCallback(range2, [0]);
+        else range2.forEach(finalCallback);
+      }
     }
   }
   DenseMatrix2.prototype.resize = function(size2, defaultValue, copy) {
@@ -8742,76 +9020,141 @@ var createDenseMatrixClass = /* @__PURE__ */ factory(name7, dependencies8, (_ref
   DenseMatrix2.prototype.size = function() {
     return this._size.slice(0);
   };
-  DenseMatrix2.prototype._forEach = function(callback) {
+  DenseMatrix2.prototype.map = function(callback) {
+    var skipZeros = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : false;
+    var isUnary = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : false;
     var me = this;
-    var s = me.size();
-    if (s.length === 1) {
-      for (var i2 = 0; i2 < s[0]; i2++) {
-        callback(me._data, i2, [i2]);
+    var maxDepth = me._size.length - 1;
+    if (maxDepth < 0) return me.clone();
+    var fastCallback = optimizeCallback(callback, me, "map", isUnary);
+    var fastCallbackFn = fastCallback.fn;
+    var result = me.create(void 0, me._datatype);
+    result._size = me._size;
+    if (isUnary || fastCallback.isUnary) {
+      result._data = iterateUnary(me._data);
+      return result;
+    }
+    if (maxDepth === 0) {
+      var inputData = me.valueOf();
+      var data = Array(inputData.length);
+      for (var i2 = 0; i2 < inputData.length; i2++) {
+        data[i2] = fastCallbackFn(inputData[i2], [i2], me);
+      }
+      result._data = data;
+      return result;
+    }
+    var index2 = [];
+    result._data = iterate(me._data);
+    return result;
+    function iterate(data2) {
+      var depth = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : 0;
+      var result2 = Array(data2.length);
+      if (depth < maxDepth) {
+        for (var _i = 0; _i < data2.length; _i++) {
+          index2[depth] = _i;
+          result2[_i] = iterate(data2[_i], depth + 1);
+        }
+      } else {
+        for (var _i2 = 0; _i2 < data2.length; _i2++) {
+          index2[depth] = _i2;
+          result2[_i2] = fastCallbackFn(data2[_i2], index2.slice(), me);
+        }
+      }
+      return result2;
+    }
+    function iterateUnary(data2) {
+      var depth = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : 0;
+      var result2 = Array(data2.length);
+      if (depth < maxDepth) {
+        for (var _i3 = 0; _i3 < data2.length; _i3++) {
+          result2[_i3] = iterateUnary(data2[_i3], depth + 1);
+        }
+      } else {
+        for (var _i4 = 0; _i4 < data2.length; _i4++) {
+          result2[_i4] = fastCallbackFn(data2[_i4]);
+        }
+      }
+      return result2;
+    }
+  };
+  DenseMatrix2.prototype.forEach = function(callback) {
+    var skipZeros = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : false;
+    var isUnary = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : false;
+    var me = this;
+    var maxDepth = me._size.length - 1;
+    if (maxDepth < 0) return;
+    var fastCallback = optimizeCallback(callback, me, "map", isUnary);
+    var fastCallbackFn = fastCallback.fn;
+    if (isUnary || fastCallback.isUnary) {
+      iterateUnary(me._data);
+      return;
+    }
+    if (maxDepth === 0) {
+      for (var i2 = 0; i2 < me._data.length; i2++) {
+        fastCallbackFn(me._data[i2], [i2], me);
       }
       return;
     }
-    var index2 = Array(s.length).fill(0);
-    var data = Array(s.length - 1);
-    var last = data.length - 1;
-    data[0] = me._data[0];
-    for (var _i = 0; _i < last; _i++) {
-      data[_i + 1] = data[_i][0];
-    }
-    index2[last] = -1;
-    while (true) {
-      var _i2 = void 0;
-      for (_i2 = last; _i2 >= 0; _i2--) {
-        index2[_i2]++;
-        if (index2[_i2] === s[_i2]) {
-          index2[_i2] = 0;
-          continue;
-        }
-        data[_i2] = _i2 === 0 ? me._data[index2[_i2]] : data[_i2 - 1][index2[_i2]];
-        for (var j = _i2; j < last; j++) {
-          data[j + 1] = data[j][0];
-        }
-        for (var _j = 0; _j < s[data.length]; _j++) {
-          index2[data.length] = _j;
-          callback(data[last], _j, index2.slice(0));
-        }
-        break;
-      }
-      if (_i2 === -1) {
-        break;
-      }
-    }
-  };
-  DenseMatrix2.prototype.map = function(callback) {
-    var me = this;
-    var result = new DenseMatrix2(me);
-    var fastCallback = optimizeCallback(callback, me._data, "map");
-    result._forEach(function(arr, i2, index2) {
-      arr[i2] = fastCallback(arr[i2], index2, me);
-    });
-    return result;
-  };
-  DenseMatrix2.prototype.forEach = function(callback) {
-    var me = this;
-    var fastCallback = optimizeCallback(callback, me._data, "map");
-    me._forEach(function(arr, i2, index2) {
-      fastCallback(arr[i2], index2, me);
-    });
-  };
-  DenseMatrix2.prototype[Symbol.iterator] = function* () {
-    var _recurse = function* recurse2(value, index2) {
-      if (isArray(value)) {
-        for (var i2 = 0; i2 < value.length; i2++) {
-          yield* _recurse(value[i2], index2.concat(i2));
+    var index2 = [];
+    iterate(me._data);
+    function iterate(data) {
+      var depth = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : 0;
+      if (depth < maxDepth) {
+        for (var _i5 = 0; _i5 < data.length; _i5++) {
+          index2[depth] = _i5;
+          iterate(data[_i5], depth + 1);
         }
       } else {
+        for (var _i6 = 0; _i6 < data.length; _i6++) {
+          index2[depth] = _i6;
+          fastCallbackFn(data[_i6], index2.slice(), me);
+        }
+      }
+    }
+    function iterateUnary(data) {
+      var depth = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : 0;
+      if (depth < maxDepth) {
+        for (var _i7 = 0; _i7 < data.length; _i7++) {
+          iterateUnary(data[_i7], depth + 1);
+        }
+      } else {
+        for (var _i8 = 0; _i8 < data.length; _i8++) {
+          fastCallbackFn(data[_i8]);
+        }
+      }
+    }
+  };
+  DenseMatrix2.prototype[Symbol.iterator] = function* () {
+    var maxDepth = this._size.length - 1;
+    if (maxDepth < 0) {
+      return;
+    }
+    if (maxDepth === 0) {
+      for (var i2 = 0; i2 < this._data.length; i2++) {
         yield {
-          value,
-          index: index2
+          value: this._data[i2],
+          index: [i2]
         };
       }
-    };
-    yield* _recurse(this._data, []);
+      return;
+    }
+    var index2 = Array(maxDepth + 1).fill(0);
+    var totalElements = this._size.reduce((a, b) => a * b, 1);
+    for (var count2 = 0; count2 < totalElements; count2++) {
+      var current = this._data;
+      for (var d = 0; d < maxDepth; d++) {
+        current = current[index2[d]];
+      }
+      yield {
+        value: current[index2[maxDepth]],
+        index: index2.slice()
+      };
+      for (var _d = maxDepth; _d >= 0; _d--) {
+        index2[_d]++;
+        if (index2[_d] < this._size[_d]) break;
+        index2[_d] = 0;
+      }
+    }
   };
   DenseMatrix2.prototype.rows = function() {
     var result = [];
@@ -8867,7 +9210,7 @@ var createDenseMatrixClass = /* @__PURE__ */ factory(name7, dependencies8, (_ref
       if (isBigNumber(k)) {
         k = k.toNumber();
       }
-      if (!isNumber(k) || !isInteger(k)) {
+      if (!isNumber(k) || !isInteger2(k)) {
         throw new TypeError("The parameter k must be an integer number");
       }
     } else {
@@ -8899,7 +9242,7 @@ var createDenseMatrixClass = /* @__PURE__ */ factory(name7, dependencies8, (_ref
       if (isBigNumber(s)) {
         s = s.toNumber();
       }
-      if (!isNumber(s) || !isInteger(s) || s < 1) {
+      if (!isNumber(s) || !isInteger2(s) || s < 1) {
         throw new Error("Size values must be positive integers");
       }
       return s;
@@ -8908,7 +9251,7 @@ var createDenseMatrixClass = /* @__PURE__ */ factory(name7, dependencies8, (_ref
       if (isBigNumber(k)) {
         k = k.toNumber();
       }
-      if (!isNumber(k) || !isInteger(k)) {
+      if (!isNumber(k) || !isInteger2(k)) {
         throw new TypeError("The parameter k must be an integer number");
       }
     } else {
@@ -8959,7 +9302,7 @@ var createDenseMatrixClass = /* @__PURE__ */ factory(name7, dependencies8, (_ref
     return new DenseMatrix2(json);
   };
   DenseMatrix2.prototype.swapRows = function(i2, j) {
-    if (!isNumber(i2) || !isInteger(i2) || !isNumber(j) || !isInteger(j)) {
+    if (!isNumber(i2) || !isInteger2(i2) || !isNumber(j) || !isInteger2(j)) {
       throw new Error("Row index must be positive integers");
     }
     if (this._size.length !== 2) {
@@ -8993,9 +9336,7 @@ var createDenseMatrixClass = /* @__PURE__ */ factory(name7, dependencies8, (_ref
 var name8 = "clone";
 var dependencies9 = ["typed"];
 var createClone = /* @__PURE__ */ factory(name8, dependencies9, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
+  var typed3 = _ref.typed;
   return typed3(name8, {
     any: clone
   });
@@ -9026,26 +9367,26 @@ function containsCollections(array) {
   }
   return false;
 }
-function deepForEach(array, callback) {
+function deepForEach2(array, callback) {
   if (isMatrix(array)) {
-    array = array.valueOf();
-  }
-  for (var i2 = 0, ii = array.length; i2 < ii; i2++) {
-    var value = array[i2];
-    if (Array.isArray(value)) {
-      deepForEach(value, callback);
-    } else {
-      callback(value);
-    }
+    array.forEach((x) => callback(x), false, true);
+  } else {
+    deepForEach(array, callback, true);
   }
 }
-function deepMap(array, callback, skipZeros) {
-  if (array && typeof array.map === "function") {
-    return array.map(function(x) {
-      return deepMap(x, callback, skipZeros);
-    });
+function deepMap2(array, callback, skipZeros) {
+  if (!skipZeros) {
+    if (isMatrix(array)) {
+      return array.map((x) => callback(x), false, true);
+    } else {
+      return deepMap(array, callback, true);
+    }
+  }
+  var skipZerosCallback = (x) => x === 0 ? x : callback(x);
+  if (isMatrix(array)) {
+    return array.map((x) => skipZerosCallback(x), false, true);
   } else {
-    return callback(array);
+    return deepMap(array, skipZerosCallback, true);
   }
 }
 function reduce(mat, dim, callback) {
@@ -9054,7 +9395,8 @@ function reduce(mat, dim, callback) {
     throw new IndexError(dim, size2.length);
   }
   if (isMatrix(mat)) {
-    return mat.create(_reduce(mat.valueOf(), dim, callback), mat.datatype());
+    var res = _reduce(mat.valueOf(), dim, callback);
+    return Array.isArray(res) ? mat.create(res) : res;
   } else {
     return _reduce(mat, dim, callback);
   }
@@ -9121,24 +9463,15 @@ function scatter(a, j, w, x, u, mark, cindex, f, inverse, update, value) {
 
 // node_modules/mathjs/lib/esm/function/utils/isInteger.js
 var name9 = "isInteger";
-var dependencies10 = ["typed"];
+var dependencies10 = ["typed", "equal"];
 var createIsInteger = /* @__PURE__ */ factory(name9, dependencies10, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
+  var typed3 = _ref.typed, equal2 = _ref.equal;
   return typed3(name9, {
-    number: isInteger,
-    // TODO: what to do with isInteger(add(0.1, 0.2))  ?
-    BigNumber: function BigNumber2(x) {
-      return x.isInt();
-    },
-    bigint: function bigint2(x) {
-      return true;
-    },
-    Fraction: function Fraction3(x) {
-      return x.d === 1 && isFinite(x.n);
-    },
-    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap(x, self2))
+    number: (n) => Number.isFinite(n) ? equal2(n, Math.round(n)) : false,
+    BigNumber: (b) => b.isFinite() ? equal2(b.round(), b) : false,
+    bigint: (b) => true,
+    Fraction: (r) => r.d === 1n,
+    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap2(x, self2))
   });
 });
 
@@ -9190,7 +9523,7 @@ function expm1Number(x) {
 }
 expm1Number.signature = n1;
 function gcdNumber(a, b) {
-  if (!isInteger(a) || !isInteger(b)) {
+  if (!isInteger2(a) || !isInteger2(b)) {
     throw new Error("Parameters in function gcd must be integer numbers");
   }
   var r;
@@ -9203,7 +9536,7 @@ function gcdNumber(a, b) {
 }
 gcdNumber.signature = n2;
 function lcmNumber(a, b) {
-  if (!isInteger(a) || !isInteger(b)) {
+  if (!isInteger2(a) || !isInteger2(b)) {
     throw new Error("Parameters in function lcm must be integer numbers");
   }
   if (a === 0 || b === 0) {
@@ -9283,7 +9616,7 @@ function xgcdNumber(a, b) {
   var lastx = 1;
   var y = 1;
   var lasty = 0;
-  if (!isInteger(a) || !isInteger(b)) {
+  if (!isInteger2(a) || !isInteger2(b)) {
     throw new Error("Parameters in function xgcd must be integer numbers");
   }
   while (b) {
@@ -9316,7 +9649,7 @@ function powNumber(x, y) {
 powNumber.signature = n2;
 function roundNumber(value) {
   var decimals = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : 0;
-  if (!isInteger(decimals) || decimals < 0 || decimals > 15) {
+  if (!isInteger2(decimals) || decimals < 0 || decimals > 15) {
     throw new Error("Number of decimals in function round must be an integer from 0 to 15 inclusive");
   }
   return parseFloat(toFixed(value, decimals));
@@ -9330,49 +9663,49 @@ normNumber.signature = n1;
 var n12 = "number";
 var n22 = "number, number";
 function bitAndNumber(x, y) {
-  if (!isInteger(x) || !isInteger(y)) {
+  if (!isInteger2(x) || !isInteger2(y)) {
     throw new Error("Integers expected in function bitAnd");
   }
   return x & y;
 }
 bitAndNumber.signature = n22;
 function bitNotNumber(x) {
-  if (!isInteger(x)) {
+  if (!isInteger2(x)) {
     throw new Error("Integer expected in function bitNot");
   }
   return ~x;
 }
 bitNotNumber.signature = n12;
 function bitOrNumber(x, y) {
-  if (!isInteger(x) || !isInteger(y)) {
+  if (!isInteger2(x) || !isInteger2(y)) {
     throw new Error("Integers expected in function bitOr");
   }
   return x | y;
 }
 bitOrNumber.signature = n22;
 function bitXorNumber(x, y) {
-  if (!isInteger(x) || !isInteger(y)) {
+  if (!isInteger2(x) || !isInteger2(y)) {
     throw new Error("Integers expected in function bitXor");
   }
   return x ^ y;
 }
 bitXorNumber.signature = n22;
 function leftShiftNumber(x, y) {
-  if (!isInteger(x) || !isInteger(y)) {
+  if (!isInteger2(x) || !isInteger2(y)) {
     throw new Error("Integers expected in function leftShift");
   }
   return x << y;
 }
 leftShiftNumber.signature = n22;
 function rightArithShiftNumber(x, y) {
-  if (!isInteger(x) || !isInteger(y)) {
+  if (!isInteger2(x) || !isInteger2(y)) {
     throw new Error("Integers expected in function rightArithShift");
   }
   return x >> y;
 }
 rightArithShiftNumber.signature = n22;
 function rightLogShiftNumber(x, y) {
-  if (!isInteger(x) || !isInteger(y)) {
+  if (!isInteger2(x) || !isInteger2(y)) {
     throw new Error("Integers expected in function rightLogShift");
   }
   return x >>> y;
@@ -9393,10 +9726,10 @@ function product2(i2, n) {
 
 // node_modules/mathjs/lib/esm/plain/number/combinations.js
 function combinationsNumber(n, k) {
-  if (!isInteger(n) || n < 0) {
+  if (!isInteger2(n) || n < 0) {
     throw new TypeError("Positive integer value expected in function combinations");
   }
-  if (!isInteger(k) || k < 0) {
+  if (!isInteger2(k) || k < 0) {
     throw new TypeError("Positive integer value expected in function combinations");
   }
   if (k > n) {
@@ -9450,9 +9783,9 @@ andNumber.signature = n23;
 // node_modules/mathjs/lib/esm/plain/number/probability.js
 function gammaNumber(n) {
   var x;
-  if (isInteger(n)) {
+  if (isInteger2(n)) {
     if (n <= 0) {
-      return isFinite(n) ? Infinity : NaN;
+      return Number.isFinite(n) ? Infinity : NaN;
     }
     if (n > 171) {
       return Infinity;
@@ -9490,7 +9823,7 @@ var lgammaSeries = [1.000000000190015, 76.18009172947146, -86.50532032941678, 24
 function lgammaNumber(n) {
   if (n < 0) return NaN;
   if (n === 0) return Infinity;
-  if (!isFinite(n)) return n;
+  if (!Number.isFinite(n)) return n;
   if (n < 0.5) {
     return Math.log(Math.PI / Math.sin(Math.PI * n)) - lgammaNumber(1 - n);
   }
@@ -9520,7 +9853,7 @@ function acotNumber(x) {
 }
 acotNumber.signature = n14;
 function acothNumber(x) {
-  return isFinite(x) ? (Math.log((x + 1) / x) + Math.log(x / (x - 1))) / 2 : 0;
+  return Number.isFinite(x) ? (Math.log((x + 1) / x) + Math.log(x / (x - 1))) / 2 : 0;
 }
 acothNumber.signature = n14;
 function acscNumber(x) {
@@ -9619,7 +9952,7 @@ tanhNumber.signature = n14;
 // node_modules/mathjs/lib/esm/plain/number/utils.js
 var n15 = "number";
 function isIntegerNumber(x) {
-  return isInteger(x);
+  return isInteger2(x);
 }
 isIntegerNumber.signature = n15;
 function isNegativeNumber(x) {
@@ -9665,18 +9998,15 @@ function nearlyEqual2(a, b) {
 var name10 = "isNegative";
 var dependencies11 = ["typed", "config"];
 var createIsNegative = /* @__PURE__ */ factory(name10, dependencies11, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4
-  } = _ref;
+  var typed3 = _ref.typed, config4 = _ref.config;
   return typed3(name10, {
     number: (x) => nearlyEqual(x, 0, config4.relTol, config4.absTol) ? false : isNegativeNumber(x),
     BigNumber: (x) => nearlyEqual2(x, new x.constructor(0), config4.relTol, config4.absTol) ? false : x.isNeg() && !x.isZero() && !x.isNaN(),
     bigint: (x) => x < 0n,
-    Fraction: (x) => x.s < 0,
+    Fraction: (x) => x.s < 0n,
     // It's enough to decide on the sign
     Unit: typed3.referToSelf((self2) => (x) => typed3.find(self2, x.valueType())(x.value)),
-    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap(x, self2))
+    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap2(x, self2))
   });
 });
 
@@ -9684,13 +10014,11 @@ var createIsNegative = /* @__PURE__ */ factory(name10, dependencies11, (_ref) =>
 var name11 = "isNumeric";
 var dependencies12 = ["typed"];
 var createIsNumeric = /* @__PURE__ */ factory(name11, dependencies12, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
+  var typed3 = _ref.typed;
   return typed3(name11, {
     "number | BigNumber | bigint | Fraction | boolean": () => true,
     "Complex | Unit | string | null | undefined | Node": () => false,
-    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap(x, self2))
+    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap2(x, self2))
   });
 });
 
@@ -9698,10 +10026,7 @@ var createIsNumeric = /* @__PURE__ */ factory(name11, dependencies12, (_ref) => 
 var name12 = "hasNumericValue";
 var dependencies13 = ["typed", "isNumeric"];
 var createHasNumericValue = /* @__PURE__ */ factory(name12, dependencies13, (_ref) => {
-  var {
-    typed: typed3,
-    isNumeric: isNumeric2
-  } = _ref;
+  var typed3 = _ref.typed, isNumeric2 = _ref.isNumeric;
   return typed3(name12, {
     boolean: () => true,
     string: function string2(x) {
@@ -9717,17 +10042,14 @@ var createHasNumericValue = /* @__PURE__ */ factory(name12, dependencies13, (_re
 var name13 = "isPositive";
 var dependencies14 = ["typed", "config"];
 var createIsPositive = /* @__PURE__ */ factory(name13, dependencies14, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4
-  } = _ref;
+  var typed3 = _ref.typed, config4 = _ref.config;
   return typed3(name13, {
     number: (x) => nearlyEqual(x, 0, config4.relTol, config4.absTol) ? false : isPositiveNumber(x),
     BigNumber: (x) => nearlyEqual2(x, new x.constructor(0), config4.relTol, config4.absTol) ? false : !x.isNeg() && !x.isZero() && !x.isNaN(),
     bigint: (x) => x > 0n,
-    Fraction: (x) => x.s > 0 && x.n > 0,
+    Fraction: (x) => x.s > 0n && x.n > 0n,
     Unit: typed3.referToSelf((self2) => (x) => typed3.find(self2, x.valueType())(x.value)),
-    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap(x, self2))
+    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap2(x, self2))
   });
 });
 
@@ -9735,15 +10057,12 @@ var createIsPositive = /* @__PURE__ */ factory(name13, dependencies14, (_ref) =>
 var name14 = "isZero";
 var dependencies15 = ["typed", "equalScalar"];
 var createIsZero = /* @__PURE__ */ factory(name14, dependencies15, (_ref) => {
-  var {
-    typed: typed3,
-    equalScalar: equalScalar2
-  } = _ref;
+  var typed3 = _ref.typed, equalScalar2 = _ref.equalScalar;
   return typed3(name14, {
     "number | BigNumber | Complex | Fraction": (x) => equalScalar2(x, 0),
     bigint: (x) => x === 0n,
     Unit: typed3.referToSelf((self2) => (x) => typed3.find(self2, x.valueType())(x.value)),
-    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap(x, self2))
+    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap2(x, self2))
   });
 });
 
@@ -9751,9 +10070,7 @@ var createIsZero = /* @__PURE__ */ factory(name14, dependencies15, (_ref) => {
 var name15 = "isNaN";
 var dependencies16 = ["typed"];
 var createIsNaN = /* @__PURE__ */ factory(name15, dependencies16, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
+  var typed3 = _ref.typed;
   return typed3(name15, {
     number: isNaNNumber,
     BigNumber: function BigNumber2(x) {
@@ -9771,18 +10088,45 @@ var createIsNaN = /* @__PURE__ */ factory(name15, dependencies16, (_ref) => {
     Unit: function Unit2(x) {
       return Number.isNaN(x.value);
     },
-    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap(x, self2))
+    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap2(x, self2))
+  });
+});
+
+// node_modules/mathjs/lib/esm/function/utils/isBounded.js
+var name16 = "isBounded";
+var dependencies17 = ["typed"];
+var createIsBounded = /* @__PURE__ */ factory(name16, dependencies17, (_ref) => {
+  var typed3 = _ref.typed;
+  return typed3(name16, {
+    number: (n) => Number.isFinite(n),
+    "BigNumber | Complex": (x) => x.isFinite(),
+    "bigint | Fraction": () => true,
+    "null | undefined": () => false,
+    Unit: typed3.referToSelf((self2) => (x) => self2(x.value)),
+    "Array | Matrix": typed3.referToSelf((self2) => (A) => {
+      if (!Array.isArray(A)) A = A.valueOf();
+      return A.every((entry) => self2(entry));
+    })
+  });
+});
+
+// node_modules/mathjs/lib/esm/function/utils/isFinite.js
+var name17 = "isFinite";
+var dependencies18 = ["typed", "isBounded", "map"];
+var createIsFinite = /* @__PURE__ */ factory(name17, dependencies18, (_ref) => {
+  var typed3 = _ref.typed, isBounded2 = _ref.isBounded, map3 = _ref.map;
+  return typed3(name17, {
+    "Array | Matrix": (A) => map3(A, isBounded2),
+    any: (x) => isBounded2(x)
   });
 });
 
 // node_modules/mathjs/lib/esm/function/utils/typeOf.js
-var name16 = "typeOf";
-var dependencies17 = ["typed"];
-var createTypeOf = /* @__PURE__ */ factory(name16, dependencies17, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
-  return typed3(name16, {
+var name18 = "typeOf";
+var dependencies19 = ["typed"];
+var createTypeOf = /* @__PURE__ */ factory(name18, dependencies19, (_ref) => {
+  var typed3 = _ref.typed;
+  return typed3(name18, {
     any: typeOf
   });
 });
@@ -9794,9 +10138,7 @@ function complexEquals(x, y, relTol, absTol) {
 
 // node_modules/mathjs/lib/esm/function/relational/compareUnits.js
 var createCompareUnits = /* @__PURE__ */ factory("compareUnits", ["typed"], (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
+  var typed3 = _ref.typed;
   return {
     "Unit, Unit": typed3.referToSelf((self2) => (x, y) => {
       if (!x.equalBase(y)) {
@@ -9808,17 +10150,14 @@ var createCompareUnits = /* @__PURE__ */ factory("compareUnits", ["typed"], (_re
 });
 
 // node_modules/mathjs/lib/esm/function/relational/equalScalar.js
-var name17 = "equalScalar";
-var dependencies18 = ["typed", "config"];
-var createEqualScalar = /* @__PURE__ */ factory(name17, dependencies18, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4
-  } = _ref;
+var name19 = "equalScalar";
+var dependencies20 = ["typed", "config"];
+var createEqualScalar = /* @__PURE__ */ factory(name19, dependencies20, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config;
   var compareUnits = createCompareUnits({
     typed: typed3
   });
-  return typed3(name17, {
+  return typed3(name19, {
     "boolean, boolean": function boolean_boolean(x, y) {
       return x === y;
     },
@@ -9839,12 +10178,9 @@ var createEqualScalar = /* @__PURE__ */ factory(name17, dependencies18, (_ref) =
     }
   }, compareUnits);
 });
-var createEqualScalarNumber = factory(name17, ["typed", "config"], (_ref2) => {
-  var {
-    typed: typed3,
-    config: config4
-  } = _ref2;
-  return typed3(name17, {
+var createEqualScalarNumber = factory(name19, ["typed", "config"], (_ref2) => {
+  var typed3 = _ref2.typed, config4 = _ref2.config;
+  return typed3(name19, {
     "number, number": function number_number(x, y) {
       return nearlyEqual(x, y, config4.relTol, config4.absTol);
     }
@@ -9852,14 +10188,25 @@ var createEqualScalarNumber = factory(name17, ["typed", "config"], (_ref2) => {
 });
 
 // node_modules/mathjs/lib/esm/type/matrix/SparseMatrix.js
-var name18 = "SparseMatrix";
-var dependencies19 = ["typed", "equalScalar", "Matrix"];
-var createSparseMatrixClass = /* @__PURE__ */ factory(name18, dependencies19, (_ref) => {
-  var {
-    typed: typed3,
-    equalScalar: equalScalar2,
-    Matrix: Matrix2
-  } = _ref;
+var name20 = "SparseMatrix";
+var dependencies21 = ["typed", "isZero", "numeric", "Matrix"];
+var createSparseMatrixClass = /* @__PURE__ */ factory(name20, dependencies21, (_ref) => {
+  var typed3 = _ref.typed, isZero2 = _ref.isZero, numeric3 = _ref.numeric, Matrix2 = _ref.Matrix;
+  function convert(val, type) {
+    var cval;
+    try {
+      cval = typed3.convert(val, type);
+    } catch (_unused) {
+      cval = numeric3(val, type);
+    }
+    return cval;
+  }
+  function getzisZ(datatype) {
+    if (isString(datatype)) {
+      return [convert(0, datatype), typed3.find(isZero2, [datatype])];
+    }
+    return [0, isZero2];
+  }
   function SparseMatrix2(data, datatype) {
     if (!(this instanceof SparseMatrix2)) {
       throw new SyntaxError("Constructor must be called with the new operator");
@@ -9886,6 +10233,12 @@ var createSparseMatrixClass = /* @__PURE__ */ factory(name18, dependencies19, (_
       this._size = [0, 0];
       this._datatype = datatype;
     }
+    if (!("zero" in this && "isZero" in this)) {
+      var zisZ = getzisZ(this._datatype);
+      this.zero = zisZ[0];
+      this.isZero = zisZ[1];
+    }
+    this.isZero_Full = isZero2;
   }
   function _createFromMatrix(matrix2, source, datatype) {
     if (source.type === "SparseMatrix") {
@@ -9894,6 +10247,9 @@ var createSparseMatrixClass = /* @__PURE__ */ factory(name18, dependencies19, (_
       matrix2._ptr = clone(source._ptr);
       matrix2._size = clone(source._size);
       matrix2._datatype = datatype || source._datatype;
+      if (isString(matrix2._datatype) && matrix2._datatype !== source._datatype && matrix2._values) {
+        matrix2._values = matrix2._values.map((val) => convert(val, matrix2._datatype));
+      }
     } else {
       _createFromArray(matrix2, source.valueOf(), datatype || source._datatype);
     }
@@ -9905,12 +10261,9 @@ var createSparseMatrixClass = /* @__PURE__ */ factory(name18, dependencies19, (_
     matrix2._datatype = datatype;
     var rows = data.length;
     var columns = 0;
-    var eq = equalScalar2;
-    var zero = 0;
-    if (isString(datatype)) {
-      eq = typed3.find(equalScalar2, [datatype, datatype]) || equalScalar2;
-      zero = typed3.convert(0, datatype);
-    }
+    var zisZ = getzisZ(datatype);
+    matrix2.zero = zisZ[0];
+    matrix2.isZero = zisZ[1];
     if (rows > 0) {
       var j = 0;
       do {
@@ -9923,7 +10276,8 @@ var createSparseMatrixClass = /* @__PURE__ */ factory(name18, dependencies19, (_
             }
             if (j < row2.length) {
               var v = row2[j];
-              if (!eq(v, zero)) {
+              if (isString(datatype)) v = convert(v, datatype);
+              if (!matrix2.isZero(v)) {
                 matrix2._values.push(v);
                 matrix2._index.push(i2);
               }
@@ -9932,7 +10286,8 @@ var createSparseMatrixClass = /* @__PURE__ */ factory(name18, dependencies19, (_
             if (j === 0 && columns < 1) {
               columns = 1;
             }
-            if (!eq(row2, zero)) {
+            if (isString(datatype)) row2 = convert(row2, datatype);
+            if (!matrix2.isZero(row2)) {
               matrix2._values.push(row2);
               matrix2._index.push(i2);
             }
@@ -9941,7 +10296,9 @@ var createSparseMatrixClass = /* @__PURE__ */ factory(name18, dependencies19, (_
         j++;
       } while (j < columns);
     }
-    matrix2._ptr.push(matrix2._index.length);
+    while (matrix2._ptr.length <= columns) {
+      matrix2._ptr.push(matrix2._index.length);
+    }
     matrix2._size = [rows, columns];
   }
   SparseMatrix2.prototype = new Matrix2();
@@ -10012,14 +10369,16 @@ var createSparseMatrixClass = /* @__PURE__ */ factory(name18, dependencies19, (_
     var columns = idx.dimension(1);
     var w = [];
     var pv = [];
-    rows.forEach(function(i3, r) {
+    function rowsCallback(i3, r) {
       pv[i3] = r[0];
       w[i3] = true;
-    });
+    }
+    if (Number.isInteger(rows)) rowsCallback(rows, [0]);
+    else rows.forEach(rowsCallback);
     var values = mvalues ? [] : void 0;
     var index2 = [];
     var ptr = [];
-    columns.forEach(function(j) {
+    function columnsCallback(j) {
       ptr.push(index2.length);
       for (k = mptr[j], kk = mptr[j + 1]; k < kk; k++) {
         i2 = mindex[k];
@@ -10030,7 +10389,9 @@ var createSparseMatrixClass = /* @__PURE__ */ factory(name18, dependencies19, (_
           }
         }
       }
-    });
+    }
+    if (Number.isInteger(columns)) columnsCallback(columns);
+    else columns.forEach(columnsCallback);
     ptr.push(index2.length);
     return new SparseMatrix2({
       values,
@@ -10079,16 +10440,16 @@ var createSparseMatrixClass = /* @__PURE__ */ factory(name18, dependencies19, (_
       }
       if (iSize.length === 1) {
         var range2 = index2.dimension(0);
-        range2.forEach(function(dataIndex, subIndex) {
+        _forEachIndex(range2, (dataIndex, subIndex) => {
           validateIndex(dataIndex);
           matrix2.set([dataIndex, 0], submatrix[subIndex[0]], defaultValue);
         });
       } else {
         var firstDimensionRange = index2.dimension(0);
         var secondDimensionRange = index2.dimension(1);
-        firstDimensionRange.forEach(function(firstDataIndex, firstSubIndex) {
+        _forEachIndex(firstDimensionRange, (firstDataIndex, firstSubIndex) => {
           validateIndex(firstDataIndex);
-          secondDimensionRange.forEach(function(secondDataIndex, secondSubIndex) {
+          _forEachIndex(secondDimensionRange, (secondDataIndex, secondSubIndex) => {
             validateIndex(secondDataIndex);
             matrix2.set([firstDataIndex, secondDataIndex], submatrix[firstSubIndex[0]][secondSubIndex[0]], defaultValue);
           });
@@ -10096,6 +10457,10 @@ var createSparseMatrixClass = /* @__PURE__ */ factory(name18, dependencies19, (_
       }
     }
     return matrix2;
+    function _forEachIndex(index3, callback) {
+      if (isNumber(index3)) callback(index3, [0]);
+      else index3.forEach(callback);
+    }
   }
   SparseMatrix2.prototype.get = function(index2) {
     if (!isArray(index2)) {
@@ -10115,7 +10480,7 @@ var createSparseMatrixClass = /* @__PURE__ */ factory(name18, dependencies19, (_
     if (k < this._ptr[j + 1] && this._index[k] === i2) {
       return this._values[k];
     }
-    return 0;
+    return this.zero;
   };
   SparseMatrix2.prototype.set = function(index2, v, defaultValue) {
     if (!isArray(index2)) {
@@ -10131,28 +10496,23 @@ var createSparseMatrixClass = /* @__PURE__ */ factory(name18, dependencies19, (_
     var j = index2[1];
     var rows = this._size[0];
     var columns = this._size[1];
-    var eq = equalScalar2;
-    var zero = 0;
-    if (isString(this._datatype)) {
-      eq = typed3.find(equalScalar2, [this._datatype, this._datatype]) || equalScalar2;
-      zero = typed3.convert(0, this._datatype);
-    }
     if (i2 > rows - 1 || j > columns - 1) {
       _resize2(this, Math.max(i2 + 1, rows), Math.max(j + 1, columns), defaultValue);
       rows = this._size[0];
       columns = this._size[1];
     }
+    if (isString(this._datatype)) v = convert(v, this._datatype);
     validateIndex(i2, rows);
     validateIndex(j, columns);
     var k = _getValueIndex(i2, this._ptr[j], this._ptr[j + 1], this._index);
     if (k < this._ptr[j + 1] && this._index[k] === i2) {
-      if (!eq(v, zero)) {
+      if (!this.isZero(v)) {
         this._values[k] = v;
       } else {
         _remove(k, j, this._values, this._index, this._ptr);
       }
     } else {
-      if (!eq(v, zero)) {
+      if (!this.isZero(v)) {
         _insert(k, i2, j, v, this._values, this._index, this._ptr);
       }
     }
@@ -10194,7 +10554,7 @@ var createSparseMatrixClass = /* @__PURE__ */ factory(name18, dependencies19, (_
       throw new Error("Only two dimensions matrix are supported");
     }
     sizeArray.forEach(function(value) {
-      if (!isNumber(value) || !isInteger(value) || value < 0) {
+      if (!isNumber(value) || !isInteger2(value) || value < 0) {
         throw new TypeError("Invalid size, must contain positive integers (size: " + format3(sizeArray) + ")");
       }
     });
@@ -10203,14 +10563,10 @@ var createSparseMatrixClass = /* @__PURE__ */ factory(name18, dependencies19, (_
   };
   function _resize2(matrix2, rows, columns, defaultValue) {
     var value = defaultValue || 0;
-    var eq = equalScalar2;
-    var zero = 0;
     if (isString(matrix2._datatype)) {
-      eq = typed3.find(equalScalar2, [matrix2._datatype, matrix2._datatype]) || equalScalar2;
-      zero = typed3.convert(0, matrix2._datatype);
-      value = typed3.convert(value, matrix2._datatype);
+      value = convert(value, matrix2._datatype);
     }
-    var ins = !eq(value, zero);
+    var ins = !matrix2.isZero(value);
     var r = matrix2._size[0];
     var c = matrix2._size[1];
     var i2, j, k;
@@ -10275,7 +10631,7 @@ var createSparseMatrixClass = /* @__PURE__ */ factory(name18, dependencies19, (_
       throw new Error("Sparse matrices can only be reshaped in two dimensions");
     }
     sizes.forEach(function(value) {
-      if (!isNumber(value) || !isInteger(value) || value <= -2 || value === 0) {
+      if (!isNumber(value) || !isInteger2(value) || value <= -2 || value === 0) {
         throw new TypeError("Invalid size, must contain positive integers or -1 (size: " + format3(sizes) + ")");
       }
     });
@@ -10342,7 +10698,7 @@ var createSparseMatrixClass = /* @__PURE__ */ factory(name18, dependencies19, (_
     var columns = this._size[1];
     var fastCallback = optimizeCallback(callback, me, "map");
     var invoke = function invoke2(v, i2, j) {
-      return fastCallback(v, [i2, j], me);
+      return fastCallback.fn(v, [i2, j], me);
     };
     return _map(this, 0, rows - 1, 0, columns - 1, invoke, skipZeros);
   };
@@ -10350,15 +10706,12 @@ var createSparseMatrixClass = /* @__PURE__ */ factory(name18, dependencies19, (_
     var values = [];
     var index2 = [];
     var ptr = [];
-    var eq = equalScalar2;
-    var zero = 0;
-    if (isString(matrix2._datatype)) {
-      eq = typed3.find(equalScalar2, [matrix2._datatype, matrix2._datatype]) || equalScalar2;
-      zero = typed3.convert(0, matrix2._datatype);
-    }
     var invoke = function invoke2(v, x, y) {
       var value2 = callback(v, x, y);
-      if (!eq(value2, zero)) {
+      if (isString(matrix2._datatype)) {
+        value2 = convert(value2, matrix2._datatype);
+      }
+      if (!matrix2.isZero(value2)) {
         values.push(value2);
         index2.push(x);
       }
@@ -10381,7 +10734,7 @@ var createSparseMatrixClass = /* @__PURE__ */ factory(name18, dependencies19, (_
           _values[_i4] = matrix2._values[_k];
         }
         for (var _i5 = minRow; _i5 <= maxRow; _i5++) {
-          var value = _i5 in _values ? _values[_i5] : 0;
+          var value = _i5 in _values ? _values[_i5] : matrix2.zero;
           invoke(value, _i5 - minRow, j - minColumn);
         }
       }
@@ -10408,7 +10761,7 @@ var createSparseMatrixClass = /* @__PURE__ */ factory(name18, dependencies19, (_
       if (skipZeros) {
         for (var k = k0; k < k1; k++) {
           var i2 = this._index[k];
-          fastCallback(this._values[k], [i2, j], me);
+          fastCallback.fn(this._values[k], [i2, j], me);
         }
       } else {
         var values = {};
@@ -10417,8 +10770,8 @@ var createSparseMatrixClass = /* @__PURE__ */ factory(name18, dependencies19, (_
           values[_i6] = this._values[_k2];
         }
         for (var _i7 = 0; _i7 < rows; _i7++) {
-          var value = _i7 in values ? values[_i7] : 0;
-          fastCallback(value, [_i7, j], me);
+          var value = _i7 in values ? values[_i7] : me.zero;
+          fastCallback.fn(value, [_i7, j], me);
         }
       }
     }
@@ -10441,12 +10794,12 @@ var createSparseMatrixClass = /* @__PURE__ */ factory(name18, dependencies19, (_
     }
   };
   SparseMatrix2.prototype.toArray = function() {
-    return _toArray(this._values, this._index, this._ptr, this._size, true);
+    return _toArray(this.zero, this._values, this._index, this._ptr, this._size, true);
   };
   SparseMatrix2.prototype.valueOf = function() {
-    return _toArray(this._values, this._index, this._ptr, this._size, false);
+    return _toArray(this.zero, this._values, this._index, this._ptr, this._size, false);
   };
-  function _toArray(values, index2, ptr, size2, copy) {
+  function _toArray(zero, values, index2, ptr, size2, copy) {
     var rows = size2[0];
     var columns = size2[1];
     var a = [];
@@ -10454,7 +10807,7 @@ var createSparseMatrixClass = /* @__PURE__ */ factory(name18, dependencies19, (_
     for (i2 = 0; i2 < rows; i2++) {
       a[i2] = [];
       for (j = 0; j < columns; j++) {
-        a[i2][j] = 0;
+        a[i2][j] = zero;
       }
     }
     for (j = 0; j < columns; j++) {
@@ -10500,7 +10853,7 @@ var createSparseMatrixClass = /* @__PURE__ */ factory(name18, dependencies19, (_
       if (isBigNumber(k)) {
         k = k.toNumber();
       }
-      if (!isNumber(k) || !isInteger(k)) {
+      if (!isNumber(k) || !isInteger2(k)) {
         throw new TypeError("The parameter k must be an integer number");
       }
     } else {
@@ -10549,7 +10902,7 @@ var createSparseMatrixClass = /* @__PURE__ */ factory(name18, dependencies19, (_
       if (isBigNumber(s)) {
         s = s.toNumber();
       }
-      if (!isNumber(s) || !isInteger(s) || s < 1) {
+      if (!isNumber(s) || !isInteger2(s) || s < 1) {
         throw new Error("Size values must be positive integers");
       }
       return s;
@@ -10558,40 +10911,40 @@ var createSparseMatrixClass = /* @__PURE__ */ factory(name18, dependencies19, (_
       if (isBigNumber(k)) {
         k = k.toNumber();
       }
-      if (!isNumber(k) || !isInteger(k)) {
+      if (!isNumber(k) || !isInteger2(k)) {
         throw new TypeError("The parameter k must be an integer number");
       }
     } else {
       k = 0;
     }
-    var eq = equalScalar2;
-    var zero = 0;
-    if (isString(datatype)) {
-      eq = typed3.find(equalScalar2, [datatype, datatype]) || equalScalar2;
-      zero = typed3.convert(0, datatype);
-    }
     var kSuper = k > 0 ? k : 0;
     var kSub = k < 0 ? -k : 0;
     var rows = size2[0];
     var columns = size2[1];
+    var isZ = getzisZ(datatype)[1];
+    if (defaultValue !== void 0) {
+      if (isString(datatype)) defaultValue = convert(defaultValue, datatype);
+      if (!isZ(defaultValue)) {
+        throw new RangeError("SparseMatrix only allows zero default value, not ".concat(defaultValue));
+      }
+    }
     var n = Math.min(rows - kSub, columns - kSuper);
     var _value;
+    if (isMatrix(value)) {
+      var ms = value.size();
+      if (ms.length !== 1) throw new DimensionError(1, ms.length);
+      value = value.valueOf();
+    }
     if (isArray(value)) {
       if (value.length !== n) {
-        throw new Error("Invalid value array length");
+        throw new RangeError("Invalid value array length: expected ".concat(n, ", got ").concat(value.length));
       }
+      if (isString(datatype)) value = value.map((v2) => convert(v2, datatype));
       _value = function _value2(i3) {
         return value[i3];
       };
-    } else if (isMatrix(value)) {
-      var ms = value.size();
-      if (ms.length !== 1 || ms[0] !== n) {
-        throw new Error("Invalid matrix length");
-      }
-      _value = function _value2(i3) {
-        return value.get([i3]);
-      };
     } else {
+      if (isString(datatype)) value = convert(value, datatype);
       _value = function _value2() {
         return value;
       };
@@ -10604,7 +10957,7 @@ var createSparseMatrixClass = /* @__PURE__ */ factory(name18, dependencies19, (_
       var i2 = j - kSuper;
       if (i2 >= 0 && i2 < n) {
         var v = _value(i2);
-        if (!eq(v, zero)) {
+        if (!isZ(v)) {
           index2.push(i2 + kSub);
           values.push(v);
         }
@@ -10615,11 +10968,12 @@ var createSparseMatrixClass = /* @__PURE__ */ factory(name18, dependencies19, (_
       values,
       index: index2,
       ptr,
-      size: [rows, columns]
+      size: [rows, columns],
+      datatype
     });
   };
   SparseMatrix2.prototype.swapRows = function(i2, j) {
-    if (!isNumber(i2) || !isInteger(i2) || !isNumber(j) || !isInteger(j)) {
+    if (!isNumber(i2) || !isInteger2(i2) || !isNumber(j) || !isInteger2(j)) {
       throw new Error("Row index must be positive integers");
     }
     if (this._size.length !== 2) {
@@ -10682,8 +11036,8 @@ var createSparseMatrixClass = /* @__PURE__ */ factory(name18, dependencies19, (_
 });
 
 // node_modules/mathjs/lib/esm/type/number.js
-var name19 = "number";
-var dependencies20 = ["typed"];
+var name21 = "number";
+var dependencies22 = ["typed"];
 function getNonDecimalNumberParts(input) {
   var nonDecimalWithRadixMatch = input.match(/(0[box])([0-9a-fA-F]*)\.([0-9a-fA-F]*)/);
   if (nonDecimalWithRadixMatch) {
@@ -10717,10 +11071,8 @@ function makeNumberFromNonDecimalParts(parts) {
   }
   return result;
 }
-var createNumber = /* @__PURE__ */ factory(name19, dependencies20, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
+var createNumber = /* @__PURE__ */ factory(name21, dependencies22, (_ref) => {
+  var typed3 = _ref.typed;
   var number2 = typed3("number", {
     "": function _() {
       return 0;
@@ -10740,19 +11092,19 @@ var createNumber = /* @__PURE__ */ factory(name19, dependencies20, (_ref) => {
         size2 = Number(wordSizeSuffixMatch[2]);
         x = wordSizeSuffixMatch[1];
       }
-      var num = Number(x);
-      if (isNaN(num)) {
+      var num2 = Number(x);
+      if (isNaN(num2)) {
         throw new SyntaxError('String "' + x + '" is not a valid number');
       }
       if (wordSizeSuffixMatch) {
-        if (num > 2 ** size2 - 1) {
+        if (num2 > 2 ** size2 - 1) {
           throw new SyntaxError('String "'.concat(x, '" is out of range'));
         }
-        if (num >= 2 ** (size2 - 1)) {
-          num = num - 2 ** size2;
+        if (num2 >= 2 ** (size2 - 1)) {
+          num2 = num2 - 2 ** size2;
         }
       }
-      return num;
+      return num2;
     },
     BigNumber: function BigNumber2(x) {
       return x.toNumber();
@@ -10774,7 +11126,7 @@ var createNumber = /* @__PURE__ */ factory(name19, dependencies20, (_ref) => {
     "Unit, string | Unit": function Unit_string__Unit(unit2, valuelessUnit) {
       return unit2.toNumber(valuelessUnit);
     },
-    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap(x, self2))
+    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap2(x, self2))
   });
   number2.fromJSON = function(json) {
     return parseFloat(json.value);
@@ -10783,12 +11135,10 @@ var createNumber = /* @__PURE__ */ factory(name19, dependencies20, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/type/bigint.js
-var name20 = "bigint";
-var dependencies21 = ["typed"];
-var createBigint = /* @__PURE__ */ factory(name20, dependencies21, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
+var name22 = "bigint";
+var dependencies23 = ["typed"];
+var createBigint = /* @__PURE__ */ factory(name22, dependencies23, (_ref) => {
+  var typed3 = _ref.typed;
   var bigint2 = typed3("bigint", {
     "": function _() {
       return 0n;
@@ -10811,7 +11161,7 @@ var createBigint = /* @__PURE__ */ factory(name20, dependencies21, (_ref) => {
     null: function _null2(x) {
       return 0n;
     },
-    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap(x, self2))
+    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap2(x, self2))
   });
   bigint2.fromJSON = function(json) {
     return BigInt(json.value);
@@ -10820,13 +11170,11 @@ var createBigint = /* @__PURE__ */ factory(name20, dependencies21, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/type/string.js
-var name21 = "string";
-var dependencies22 = ["typed"];
-var createString = /* @__PURE__ */ factory(name21, dependencies22, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
-  return typed3(name21, {
+var name23 = "string";
+var dependencies24 = ["typed"];
+var createString = /* @__PURE__ */ factory(name23, dependencies24, (_ref) => {
+  var typed3 = _ref.typed;
+  return typed3(name23, {
     "": function _() {
       return "";
     },
@@ -10840,7 +11188,7 @@ var createString = /* @__PURE__ */ factory(name21, dependencies22, (_ref) => {
     string: function string2(x) {
       return x;
     },
-    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap(x, self2)),
+    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap2(x, self2)),
     any: function any(x) {
       return String(x);
     }
@@ -10848,13 +11196,11 @@ var createString = /* @__PURE__ */ factory(name21, dependencies22, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/type/boolean.js
-var name22 = "boolean";
-var dependencies23 = ["typed"];
-var createBoolean = /* @__PURE__ */ factory(name22, dependencies23, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
-  return typed3(name22, {
+var name24 = "boolean";
+var dependencies25 = ["typed"];
+var createBoolean = /* @__PURE__ */ factory(name24, dependencies25, (_ref) => {
+  var typed3 = _ref.typed;
+  return typed3(name24, {
     "": function _() {
       return false;
     },
@@ -10877,24 +11223,21 @@ var createBoolean = /* @__PURE__ */ factory(name22, dependencies23, (_ref) => {
       } else if (lcase === "false") {
         return false;
       }
-      var num = Number(x);
-      if (x !== "" && !isNaN(num)) {
-        return !!num;
+      var num2 = Number(x);
+      if (x !== "" && !isNaN(num2)) {
+        return !!num2;
       }
       throw new Error('Cannot convert "' + x + '" to a boolean');
     },
-    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap(x, self2))
+    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap2(x, self2))
   });
 });
 
 // node_modules/mathjs/lib/esm/type/bignumber/function/bignumber.js
-var name23 = "bignumber";
-var dependencies24 = ["typed", "BigNumber"];
-var createBignumber = /* @__PURE__ */ factory(name23, dependencies24, (_ref) => {
-  var {
-    typed: typed3,
-    BigNumber: BigNumber2
-  } = _ref;
+var name25 = "bignumber";
+var dependencies26 = ["typed", "BigNumber"];
+var createBignumber = /* @__PURE__ */ factory(name25, dependencies26, (_ref) => {
+  var typed3 = _ref.typed, BigNumber2 = _ref.BigNumber;
   return typed3("bignumber", {
     "": function _() {
       return new BigNumber2(0);
@@ -10932,23 +11275,20 @@ var createBignumber = /* @__PURE__ */ factory(name23, dependencies24, (_ref) => 
       return clone5;
     }),
     Fraction: function Fraction3(x) {
-      return new BigNumber2(x.n).div(x.d).times(x.s);
+      return new BigNumber2(String(x.n)).div(String(x.d)).times(String(x.s));
     },
-    null: function _null2(x) {
+    null: function _null2(_x) {
       return new BigNumber2(0);
     },
-    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap(x, self2))
+    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap2(x, self2))
   });
 });
 
 // node_modules/mathjs/lib/esm/type/complex/function/complex.js
-var name24 = "complex";
-var dependencies25 = ["typed", "Complex"];
-var createComplex = /* @__PURE__ */ factory(name24, dependencies25, (_ref) => {
-  var {
-    typed: typed3,
-    Complex: Complex3
-  } = _ref;
+var name26 = "complex";
+var dependencies27 = ["typed", "Complex"];
+var createComplex = /* @__PURE__ */ factory(name26, dependencies27, (_ref) => {
+  var typed3 = _ref.typed, Complex3 = _ref.Complex;
   return typed3("complex", {
     "": function _() {
       return Complex3.ZERO;
@@ -10984,21 +11324,18 @@ var createComplex = /* @__PURE__ */ factory(name24, dependencies25, (_ref) => {
       }
       throw new Error("Expected object with properties (re and im) or (r and phi) or (abs and arg)");
     },
-    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap(x, self2))
+    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap2(x, self2))
   });
 });
 
 // node_modules/mathjs/lib/esm/type/fraction/function/fraction.js
-var name25 = "fraction";
-var dependencies26 = ["typed", "Fraction"];
-var createFraction = /* @__PURE__ */ factory(name25, dependencies26, (_ref) => {
-  var {
-    typed: typed3,
-    Fraction: Fraction3
-  } = _ref;
+var name27 = "fraction";
+var dependencies28 = ["typed", "Fraction"];
+var createFraction = /* @__PURE__ */ factory(name27, dependencies28, (_ref) => {
+  var typed3 = _ref.typed, Fraction3 = _ref.Fraction;
   return typed3("fraction", {
     number: function number2(x) {
-      if (!isFinite(x) || isNaN(x)) {
+      if (!Number.isFinite(x) || isNaN(x)) {
         throw new Error(x + " cannot be represented as a fraction");
       }
       return new Fraction3(x);
@@ -11007,6 +11344,9 @@ var createFraction = /* @__PURE__ */ factory(name25, dependencies26, (_ref) => {
       return new Fraction3(x);
     },
     "number, number": function number_number(numerator, denominator) {
+      return new Fraction3(numerator, denominator);
+    },
+    "bigint, bigint": function bigint_bigint(numerator, denominator) {
       return new Fraction3(numerator, denominator);
     },
     null: function _null2(x) {
@@ -11029,21 +11369,16 @@ var createFraction = /* @__PURE__ */ factory(name25, dependencies26, (_ref) => {
     Object: function Object2(x) {
       return new Fraction3(x);
     },
-    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap(x, self2))
+    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap2(x, self2))
   });
 });
 
 // node_modules/mathjs/lib/esm/type/matrix/function/matrix.js
-var name26 = "matrix";
-var dependencies27 = ["typed", "Matrix", "DenseMatrix", "SparseMatrix"];
-var createMatrix = /* @__PURE__ */ factory(name26, dependencies27, (_ref) => {
-  var {
-    typed: typed3,
-    Matrix: Matrix2,
-    DenseMatrix: DenseMatrix2,
-    SparseMatrix: SparseMatrix2
-  } = _ref;
-  return typed3(name26, {
+var name28 = "matrix";
+var dependencies29 = ["typed", "Matrix", "DenseMatrix", "SparseMatrix"];
+var createMatrix = /* @__PURE__ */ factory(name28, dependencies29, (_ref) => {
+  var typed3 = _ref.typed, Matrix2 = _ref.Matrix, DenseMatrix2 = _ref.DenseMatrix, SparseMatrix2 = _ref.SparseMatrix;
+  return typed3(name28, {
     "": function _() {
       return _create([]);
     },
@@ -11074,15 +11409,11 @@ var createMatrix = /* @__PURE__ */ factory(name26, dependencies27, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/matrixFromFunction.js
-var name27 = "matrixFromFunction";
-var dependencies28 = ["typed", "matrix", "isZero"];
-var createMatrixFromFunction = /* @__PURE__ */ factory(name27, dependencies28, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    isZero: isZero2
-  } = _ref;
-  return typed3(name27, {
+var name29 = "matrixFromFunction";
+var dependencies30 = ["typed", "matrix", "isZero"];
+var createMatrixFromFunction = /* @__PURE__ */ factory(name29, dependencies30, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, isZero2 = _ref.isZero;
+  return typed3(name29, {
     "Array | Matrix, function, string, string": function Array__Matrix_function_string_string(size2, fn, format5, datatype) {
       return _create(size2, fn, format5, datatype);
     },
@@ -11120,16 +11451,11 @@ var createMatrixFromFunction = /* @__PURE__ */ factory(name27, dependencies28, (
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/matrixFromRows.js
-var name28 = "matrixFromRows";
-var dependencies29 = ["typed", "matrix", "flatten", "size"];
-var createMatrixFromRows = /* @__PURE__ */ factory(name28, dependencies29, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    flatten: flatten3,
-    size: size2
-  } = _ref;
-  return typed3(name28, {
+var name30 = "matrixFromRows";
+var dependencies31 = ["typed", "matrix", "flatten", "size"];
+var createMatrixFromRows = /* @__PURE__ */ factory(name30, dependencies31, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, flatten3 = _ref.flatten, size2 = _ref.size;
+  return typed3(name30, {
     "...Array": function Array2(arr) {
       return _createArray(arr);
     },
@@ -11170,16 +11496,11 @@ var createMatrixFromRows = /* @__PURE__ */ factory(name28, dependencies29, (_ref
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/matrixFromColumns.js
-var name29 = "matrixFromColumns";
-var dependencies30 = ["typed", "matrix", "flatten", "size"];
-var createMatrixFromColumns = /* @__PURE__ */ factory(name29, dependencies30, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    flatten: flatten3,
-    size: size2
-  } = _ref;
-  return typed3(name29, {
+var name31 = "matrixFromColumns";
+var dependencies32 = ["typed", "matrix", "flatten", "size"];
+var createMatrixFromColumns = /* @__PURE__ */ factory(name31, dependencies32, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, flatten3 = _ref.flatten, size2 = _ref.size;
+  return typed3(name31, {
     "...Array": function Array2(arr) {
       return _createArray(arr);
     },
@@ -11226,13 +11547,11 @@ var createMatrixFromColumns = /* @__PURE__ */ factory(name29, dependencies30, (_
 });
 
 // node_modules/mathjs/lib/esm/type/unit/function/splitUnit.js
-var name30 = "splitUnit";
-var dependencies31 = ["typed"];
-var createSplitUnit = /* @__PURE__ */ factory(name30, dependencies31, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
-  return typed3(name30, {
+var name32 = "splitUnit";
+var dependencies33 = ["typed"];
+var createSplitUnit = /* @__PURE__ */ factory(name32, dependencies33, (_ref) => {
+  var typed3 = _ref.typed;
+  return typed3(name32, {
     "Unit, Array": function Unit_Array(unit2, parts) {
       return unit2.splitUnit(parts);
     }
@@ -11240,13 +11559,11 @@ var createSplitUnit = /* @__PURE__ */ factory(name30, dependencies31, (_ref) => 
 });
 
 // node_modules/mathjs/lib/esm/function/arithmetic/unaryMinus.js
-var name31 = "unaryMinus";
-var dependencies32 = ["typed"];
-var createUnaryMinus = /* @__PURE__ */ factory(name31, dependencies32, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
-  return typed3(name31, {
+var name33 = "unaryMinus";
+var dependencies34 = ["typed"];
+var createUnaryMinus = /* @__PURE__ */ factory(name33, dependencies34, (_ref) => {
+  var typed3 = _ref.typed;
+  return typed3(name33, {
     number: unaryMinusNumber,
     "Complex | BigNumber | Fraction": (x) => x.neg(),
     bigint: (x) => -x,
@@ -11256,21 +11573,17 @@ var createUnaryMinus = /* @__PURE__ */ factory(name31, dependencies32, (_ref) =>
       return res;
     }),
     // deep map collection, skip zeros since unaryMinus(0) = 0
-    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap(x, self2, true))
+    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap2(x, self2, true))
     // TODO: add support for string
   });
 });
 
 // node_modules/mathjs/lib/esm/function/arithmetic/unaryPlus.js
-var name32 = "unaryPlus";
-var dependencies33 = ["typed", "config", "numeric"];
-var createUnaryPlus = /* @__PURE__ */ factory(name32, dependencies33, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    numeric: numeric3
-  } = _ref;
-  return typed3(name32, {
+var name34 = "unaryPlus";
+var dependencies35 = ["typed", "config", "numeric"];
+var createUnaryPlus = /* @__PURE__ */ factory(name34, dependencies35, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, numeric3 = _ref.numeric;
+  return typed3(name34, {
     number: unaryPlusNumber,
     Complex: function Complex3(x) {
       return x;
@@ -11288,7 +11601,7 @@ var createUnaryPlus = /* @__PURE__ */ factory(name32, dependencies33, (_ref) => 
       return x.clone();
     },
     // deep map collection, skip zeros since unaryPlus(0) = 0
-    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap(x, self2, true)),
+    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap2(x, self2, true)),
     boolean: function boolean2(x) {
       return numeric3(x ? 1 : 0, config4.number);
     },
@@ -11299,32 +11612,27 @@ var createUnaryPlus = /* @__PURE__ */ factory(name32, dependencies33, (_ref) => 
 });
 
 // node_modules/mathjs/lib/esm/function/arithmetic/abs.js
-var name33 = "abs";
-var dependencies34 = ["typed"];
-var createAbs = /* @__PURE__ */ factory(name33, dependencies34, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
-  return typed3(name33, {
+var name35 = "abs";
+var dependencies36 = ["typed"];
+var createAbs = /* @__PURE__ */ factory(name35, dependencies36, (_ref) => {
+  var typed3 = _ref.typed;
+  return typed3(name35, {
     number: absNumber,
     "Complex | BigNumber | Fraction | Unit": (x) => x.abs(),
     bigint: (x) => x < 0n ? -x : x,
     // deep map collection, skip zeros since abs(0) = 0
-    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap(x, self2, true))
+    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap2(x, self2, true))
   });
 });
 
-// node_modules/mathjs/lib/esm/function/matrix/apply.js
-var name34 = "apply";
-var dependencies35 = ["typed", "isInteger"];
-var createApply = /* @__PURE__ */ factory(name34, dependencies35, (_ref) => {
-  var {
-    typed: typed3,
-    isInteger: isInteger3
-  } = _ref;
-  return typed3(name34, {
+// node_modules/mathjs/lib/esm/function/matrix/mapSlices.js
+var name36 = "mapSlices";
+var dependencies37 = ["typed", "isInteger"];
+var createMapSlices = /* @__PURE__ */ factory(name36, dependencies37, (_ref) => {
+  var typed3 = _ref.typed, isInteger4 = _ref.isInteger;
+  return typed3(name36, {
     "Array | Matrix, number | BigNumber, function": function Array__Matrix_number__BigNumber_function(mat, dim, callback) {
-      if (!isInteger3(dim)) {
+      if (!isInteger4(dim)) {
         throw new TypeError("Integer number expected for dimension");
       }
       var size2 = Array.isArray(mat) ? arraySize(mat) : mat.size();
@@ -11332,14 +11640,17 @@ var createApply = /* @__PURE__ */ factory(name34, dependencies35, (_ref) => {
         throw new IndexError(dim, size2.length);
       }
       if (isMatrix(mat)) {
-        return mat.create(_apply(mat.valueOf(), dim, callback), mat.datatype());
+        var res = _mapSlices(mat.valueOf(), dim, callback);
+        return Array.isArray(res) ? mat.create(res) : res;
       } else {
-        return _apply(mat, dim, callback);
+        return _mapSlices(mat, dim, callback);
       }
     }
   });
+}, {
+  formerly: "apply"
 });
-function _apply(mat, dim, callback) {
+function _mapSlices(mat, dim, callback) {
   var i2, ret, tran;
   if (dim <= 0) {
     if (!Array.isArray(mat[0])) {
@@ -11348,14 +11659,14 @@ function _apply(mat, dim, callback) {
       tran = _switch2(mat);
       ret = [];
       for (i2 = 0; i2 < tran.length; i2++) {
-        ret[i2] = _apply(tran[i2], dim - 1, callback);
+        ret[i2] = _mapSlices(tran[i2], dim - 1, callback);
       }
       return ret;
     }
   } else {
     ret = [];
     for (i2 = 0; i2 < mat.length; i2++) {
-      ret[i2] = _apply(mat[i2], dim - 1, callback);
+      ret[i2] = _mapSlices(mat[i2], dim - 1, callback);
     }
     return ret;
   }
@@ -11376,13 +11687,11 @@ function _switch2(mat) {
 }
 
 // node_modules/mathjs/lib/esm/function/arithmetic/addScalar.js
-var name35 = "addScalar";
-var dependencies36 = ["typed"];
-var createAddScalar = /* @__PURE__ */ factory(name35, dependencies36, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
-  return typed3(name35, {
+var name37 = "addScalar";
+var dependencies38 = ["typed"];
+var createAddScalar = /* @__PURE__ */ factory(name37, dependencies38, (_ref) => {
+  var typed3 = _ref.typed;
+  return typed3(name37, {
     "number, number": addNumber,
     "Complex, Complex": function Complex_Complex(x, y) {
       return x.add(y);
@@ -11413,13 +11722,11 @@ var createAddScalar = /* @__PURE__ */ factory(name35, dependencies36, (_ref) => 
 });
 
 // node_modules/mathjs/lib/esm/function/arithmetic/subtractScalar.js
-var name36 = "subtractScalar";
-var dependencies37 = ["typed"];
-var createSubtractScalar = /* @__PURE__ */ factory(name36, dependencies37, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
-  return typed3(name36, {
+var name38 = "subtractScalar";
+var dependencies39 = ["typed"];
+var createSubtractScalar = /* @__PURE__ */ factory(name38, dependencies39, (_ref) => {
+  var typed3 = _ref.typed;
+  return typed3(name38, {
     "number, number": subtractNumber,
     "Complex, Complex": function Complex_Complex(x, y) {
       return x.sub(y);
@@ -11450,20 +11757,11 @@ var createSubtractScalar = /* @__PURE__ */ factory(name36, dependencies37, (_ref
 });
 
 // node_modules/mathjs/lib/esm/function/arithmetic/cbrt.js
-var name37 = "cbrt";
-var dependencies38 = ["config", "typed", "isNegative", "unaryMinus", "matrix", "Complex", "BigNumber", "Fraction"];
-var createCbrt = /* @__PURE__ */ factory(name37, dependencies38, (_ref) => {
-  var {
-    config: config4,
-    typed: typed3,
-    isNegative: isNegative2,
-    unaryMinus: unaryMinus2,
-    matrix: matrix2,
-    Complex: Complex3,
-    BigNumber: BigNumber2,
-    Fraction: Fraction3
-  } = _ref;
-  return typed3(name37, {
+var name39 = "cbrt";
+var dependencies40 = ["config", "typed", "isNegative", "unaryMinus", "matrix", "Complex", "BigNumber", "Fraction"];
+var createCbrt = /* @__PURE__ */ factory(name39, dependencies40, (_ref) => {
+  var config4 = _ref.config, typed3 = _ref.typed, isNegative2 = _ref.isNegative, unaryMinus2 = _ref.unaryMinus, matrix2 = _ref.matrix, Complex3 = _ref.Complex, BigNumber2 = _ref.BigNumber, Fraction3 = _ref.Fraction;
+  return typed3(name39, {
     number: cbrtNumber,
     // note: signature 'number, boolean' is also supported,
     //       created by typed as it knows how to convert number to Complex
@@ -11515,14 +11813,11 @@ var createCbrt = /* @__PURE__ */ factory(name37, dependencies38, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/type/matrix/utils/matAlgo11xS0s.js
-var name38 = "matAlgo11xS0s";
-var dependencies39 = ["typed", "equalScalar"];
-var createMatAlgo11xS0s = /* @__PURE__ */ factory(name38, dependencies39, (_ref) => {
-  var {
-    typed: typed3,
-    equalScalar: equalScalar2
-  } = _ref;
-  return function matAlgo11xS0s(s, b, callback, inverse) {
+var name40 = "matAlgo11xS0s";
+var dependencies41 = ["typed"];
+var createMatAlgo11xS0s = /* @__PURE__ */ factory(name40, dependencies41, (_ref) => {
+  var typed3 = _ref.typed, equalScalar2 = _ref.equalScalar;
+  return function matAlgo11xS0s(s, b, callback, flip) {
     var avalues = s._values;
     var aindex = s._index;
     var aptr = s._ptr;
@@ -11534,15 +11829,15 @@ var createMatAlgo11xS0s = /* @__PURE__ */ factory(name38, dependencies39, (_ref)
     var rows = asize[0];
     var columns = asize[1];
     var dt;
-    var eq = equalScalar2;
-    var zero = 0;
+    var isZ = s.isZero;
     var cf = callback;
     if (typeof adt === "string") {
       dt = adt;
-      eq = typed3.find(equalScalar2, [dt, dt]);
-      zero = typed3.convert(0, dt);
-      b = typed3.convert(b, dt);
-      cf = typed3.find(callback, [dt, dt]);
+      if (flip) {
+        cf = typed3.resolve(callback, [b, s.zero]).implementation;
+      } else {
+        cf = typed3.resolve(callback, [s.zero, b]).implementation;
+      }
     }
     var cvalues = [];
     var cindex = [];
@@ -11551,8 +11846,8 @@ var createMatAlgo11xS0s = /* @__PURE__ */ factory(name38, dependencies39, (_ref)
       cptr[j] = cindex.length;
       for (var k0 = aptr[j], k1 = aptr[j + 1], k = k0; k < k1; k++) {
         var i2 = aindex[k];
-        var v = inverse ? cf(b, avalues[k]) : cf(avalues[k], b);
-        if (!eq(v, zero)) {
+        var v = flip ? cf(b, avalues[k]) : cf(avalues[k], b);
+        if (!isZ(v)) {
           cindex.push(i2);
           cvalues.push(v);
         }
@@ -11570,14 +11865,14 @@ var createMatAlgo11xS0s = /* @__PURE__ */ factory(name38, dependencies39, (_ref)
 });
 
 // node_modules/mathjs/lib/esm/type/matrix/utils/matAlgo12xSfs.js
-var name39 = "matAlgo12xSfs";
-var dependencies40 = ["typed", "DenseMatrix"];
-var createMatAlgo12xSfs = /* @__PURE__ */ factory(name39, dependencies40, (_ref) => {
-  var {
-    typed: typed3,
-    DenseMatrix: DenseMatrix2
-  } = _ref;
-  return function matAlgo12xSfs(s, b, callback, inverse) {
+var name41 = "matAlgo12xSfs";
+var dependencies42 = ["typed", "DenseMatrix"];
+var createMatAlgo12xSfs = /* @__PURE__ */ factory(name41, dependencies42, (_ref) => {
+  var typed3 = _ref.typed, DenseMatrix2 = _ref.DenseMatrix;
+  var matAlgo11xS0s = createMatAlgo11xS0s({
+    typed: typed3
+  });
+  return function matAlgo12xSfs(s, b, callback, flip) {
     var avalues = s._values;
     var aindex = s._index;
     var aptr = s._ptr;
@@ -11592,8 +11887,15 @@ var createMatAlgo12xSfs = /* @__PURE__ */ factory(name39, dependencies40, (_ref)
     var cf = callback;
     if (typeof adt === "string") {
       dt = adt;
-      b = typed3.convert(b, dt);
-      cf = typed3.find(callback, [dt, dt]);
+      if (flip) {
+        cf = typed3.resolve(callback, [b, s.zero]).implementation;
+      } else {
+        cf = typed3.resolve(callback, [s.zero, b]).implementation;
+      }
+    }
+    var fzero = flip ? cf(b, s.zero) : cf(s.zero, b);
+    if (typeof fzero !== "boolean" && s.isZero(fzero)) {
+      return matAlgo11xS0s(s, b, callback, flip);
     }
     var cdata = [];
     var x = [];
@@ -11610,9 +11912,9 @@ var createMatAlgo12xSfs = /* @__PURE__ */ factory(name39, dependencies40, (_ref)
           cdata[i2] = [];
         }
         if (w[i2] === mark) {
-          cdata[i2][j] = inverse ? cf(b, x[i2]) : cf(x[i2], b);
+          cdata[i2][j] = flip ? cf(b, x[i2]) : cf(x[i2], b);
         } else {
-          cdata[i2][j] = inverse ? cf(b, 0) : cf(0, b);
+          cdata[i2][j] = fzero;
         }
       }
     }
@@ -11625,87 +11927,54 @@ var createMatAlgo12xSfs = /* @__PURE__ */ factory(name39, dependencies40, (_ref)
 });
 
 // node_modules/mathjs/lib/esm/type/matrix/utils/matAlgo14xDs.js
-var name40 = "matAlgo14xDs";
-var dependencies41 = ["typed"];
-var createMatAlgo14xDs = /* @__PURE__ */ factory(name40, dependencies41, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
+var name42 = "matAlgo14xDs";
+var dependencies43 = ["typed"];
+var createMatAlgo14xDs = /* @__PURE__ */ factory(name42, dependencies43, (_ref) => {
+  var typed3 = _ref.typed;
   return function matAlgo14xDs(a, b, callback, inverse) {
-    var adata = a._data;
-    var asize = a._size;
     var adt = a._datatype;
-    var dt;
     var cf = callback;
     if (typeof adt === "string") {
-      dt = adt;
-      b = typed3.convert(b, dt);
-      cf = typed3.find(callback, [dt, dt]);
+      b = typed3.convert(b, adt);
+      cf = typed3.find(callback, [adt, adt]);
     }
-    var cdata = asize.length > 0 ? _iterate(cf, 0, asize, asize[0], adata, b, inverse) : [];
-    return a.createDenseMatrix({
-      data: cdata,
-      size: clone(asize),
-      datatype: dt
-    });
+    return inverse ? a.map((v) => cf(b, v), false, true) : a.map((v) => cf(v, b), false, true);
   };
-  function _iterate(f, level, s, n, av, bv, inverse) {
-    var cv = [];
-    if (level === s.length - 1) {
-      for (var i2 = 0; i2 < n; i2++) {
-        cv[i2] = inverse ? f(bv, av[i2]) : f(av[i2], bv);
-      }
-    } else {
-      for (var j = 0; j < n; j++) {
-        cv[j] = _iterate(f, level + 1, s, s[level + 1], av[j], bv, inverse);
-      }
-    }
-    return cv;
-  }
 });
 
 // node_modules/mathjs/lib/esm/function/arithmetic/ceil.js
-var name41 = "ceil";
-var dependencies42 = ["typed", "config", "round", "matrix", "equalScalar", "zeros", "DenseMatrix"];
-var createCeilNumber = /* @__PURE__ */ factory(name41, ["typed", "config", "round"], (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    round: round3
-  } = _ref;
-  return typed3(name41, {
-    number: function number2(x) {
-      if (nearlyEqual(x, round3(x), config4.relTol, config4.absTol)) {
-        return round3(x);
-      } else {
-        return Math.ceil(x);
-      }
-    },
+var name43 = "ceil";
+var dependencies44 = ["typed", "config", "round", "matrix", "isZero", "zeros", "DenseMatrix"];
+var bigTen = new decimal_default(10);
+var createCeilNumber = /* @__PURE__ */ factory(name43, ["typed", "config", "round"], (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, round3 = _ref.round;
+  function _ceilNumber(x) {
+    var c = Math.ceil(x);
+    var r = round3(x);
+    if (c === r) return c;
+    if (nearlyEqual(x, r, config4.relTol, config4.absTol) && !nearlyEqual(x, c, config4.relTol, config4.absTol)) {
+      return r;
+    }
+    return c;
+  }
+  return typed3(name43, {
+    number: _ceilNumber,
     "number, number": function number_number(x, n) {
-      if (nearlyEqual(x, round3(x, n), config4.relTol, config4.absTol)) {
-        return round3(x, n);
-      } else {
-        var [number2, exponent] = "".concat(x, "e").split("e");
-        var result = Math.ceil(Number("".concat(number2, "e").concat(Number(exponent) + n)));
-        [number2, exponent] = "".concat(result, "e").split("e");
-        return Number("".concat(number2, "e").concat(Number(exponent) - n));
+      if (!isInteger2(n)) {
+        throw new RangeError("number of decimals in function ceil must be an integer");
       }
+      if (n < 0 || n > 15) {
+        throw new RangeError("number of decimals in ceil number must be in range 0-15");
+      }
+      var shift = 10 ** n;
+      return _ceilNumber(x * shift) / shift;
     }
   });
 });
-var createCeil = /* @__PURE__ */ factory(name41, dependencies42, (_ref2) => {
-  var {
-    typed: typed3,
-    config: config4,
-    round: round3,
-    matrix: matrix2,
-    equalScalar: equalScalar2,
-    zeros: zeros3,
-    DenseMatrix: DenseMatrix2
-  } = _ref2;
+var createCeil = /* @__PURE__ */ factory(name43, dependencies44, (_ref2) => {
+  var typed3 = _ref2.typed, config4 = _ref2.config, round3 = _ref2.round, matrix2 = _ref2.matrix, isZero2 = _ref2.isZero, zeros3 = _ref2.zeros, DenseMatrix2 = _ref2.DenseMatrix;
   var matAlgo11xS0s = createMatAlgo11xS0s({
-    typed: typed3,
-    equalScalar: equalScalar2
+    typed: typed3
   });
   var matAlgo12xSfs = createMatAlgo12xSfs({
     typed: typed3,
@@ -11719,6 +11988,14 @@ var createCeil = /* @__PURE__ */ factory(name41, dependencies42, (_ref2) => {
     config: config4,
     round: round3
   });
+  function _bigCeil(x) {
+    var bne = (a, b) => nearlyEqual2(a, b, config4.relTol, config4.absTol);
+    var c = x.ceil();
+    var r = round3(x);
+    if (c.eq(r)) return c;
+    if (bne(x, r) && !bne(x, c)) return r;
+    return c;
+  }
   return typed3("ceil", {
     number: ceilNumber.signatures.number,
     "number,number": ceilNumber.signatures["number,number"],
@@ -11731,20 +12008,14 @@ var createCeil = /* @__PURE__ */ factory(name41, dependencies42, (_ref2) => {
     "Complex, BigNumber": function Complex_BigNumber(x, n) {
       return x.ceil(n.toNumber());
     },
-    BigNumber: function BigNumber2(x) {
-      if (nearlyEqual2(x, round3(x), config4.relTol, config4.absTol)) {
-        return round3(x);
-      } else {
-        return x.ceil();
-      }
-    },
+    BigNumber: _bigCeil,
     "BigNumber, BigNumber": function BigNumber_BigNumber(x, n) {
-      if (nearlyEqual2(x, round3(x, n), config4.relTol, config4.absTol)) {
-        return round3(x, n);
-      } else {
-        return x.toDecimalPlaces(n.toNumber(), decimal_default.ROUND_CEIL);
-      }
+      var shift = bigTen.pow(n);
+      return _bigCeil(x.mul(shift)).div(shift);
     },
+    bigint: (b) => b,
+    "bigint, number": (b, _dummy) => b,
+    "bigint, BigNumber": (b, _dummy) => b,
     Fraction: function Fraction3(x) {
       return x.ceil();
     },
@@ -11754,11 +12025,20 @@ var createCeil = /* @__PURE__ */ factory(name41, dependencies42, (_ref2) => {
     "Fraction, BigNumber": function Fraction_BigNumber(x, n) {
       return x.ceil(n.toNumber());
     },
+    "Unit, number, Unit": typed3.referToSelf((self2) => function(x, n, unit2) {
+      var valueless = x.toNumeric(unit2);
+      return unit2.multiply(self2(valueless, n));
+    }),
+    "Unit, BigNumber, Unit": typed3.referToSelf((self2) => (x, n, unit2) => self2(x, n.toNumber(), unit2)),
+    "Array | Matrix, number | BigNumber, Unit": typed3.referToSelf((self2) => (x, n, unit2) => {
+      return deepMap2(x, (value) => self2(value, n, unit2), true);
+    }),
+    "Array | Matrix | Unit, Unit": typed3.referToSelf((self2) => (x, unit2) => self2(x, 0, unit2)),
     "Array | Matrix": typed3.referToSelf((self2) => (x) => {
-      return deepMap(x, self2, true);
+      return deepMap2(x, self2, true);
     }),
     "Array, number | BigNumber": typed3.referToSelf((self2) => (x, n) => {
-      return deepMap(x, (i2) => self2(i2, n), true);
+      return deepMap2(x, (i2) => self2(i2, n), true);
     }),
     "SparseMatrix, number | BigNumber": typed3.referToSelf((self2) => (x, y) => {
       return matAlgo11xS0s(x, y, self2, false);
@@ -11770,7 +12050,7 @@ var createCeil = /* @__PURE__ */ factory(name41, dependencies42, (_ref2) => {
       return matAlgo14xDs(matrix2(y), x, self2, true).valueOf();
     }),
     "number | Complex | Fraction | BigNumber, Matrix": typed3.referToSelf((self2) => (x, y) => {
-      if (equalScalar2(x, 0)) return zeros3(y.size(), y.storage());
+      if (isZero2(x)) return zeros3(y.size(), y.storage());
       if (y.storage() === "dense") {
         return matAlgo14xDs(y, x, self2, true);
       }
@@ -11780,13 +12060,11 @@ var createCeil = /* @__PURE__ */ factory(name41, dependencies42, (_ref2) => {
 });
 
 // node_modules/mathjs/lib/esm/function/arithmetic/cube.js
-var name42 = "cube";
-var dependencies43 = ["typed"];
-var createCube = /* @__PURE__ */ factory(name42, dependencies43, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
-  return typed3(name42, {
+var name44 = "cube";
+var dependencies45 = ["typed"];
+var createCube = /* @__PURE__ */ factory(name44, dependencies45, (_ref) => {
+  var typed3 = _ref.typed;
+  return typed3(name44, {
     number: cubeNumber,
     Complex: function Complex3(x) {
       return x.mul(x).mul(x);
@@ -11807,13 +12085,11 @@ var createCube = /* @__PURE__ */ factory(name42, dependencies43, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/arithmetic/exp.js
-var name43 = "exp";
-var dependencies44 = ["typed"];
-var createExp = /* @__PURE__ */ factory(name43, dependencies44, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
-  return typed3(name43, {
+var name45 = "exp";
+var dependencies46 = ["typed"];
+var createExp = /* @__PURE__ */ factory(name45, dependencies46, (_ref) => {
+  var typed3 = _ref.typed;
+  return typed3(name45, {
     number: expNumber,
     Complex: function Complex3(x) {
       return x.exp();
@@ -11825,14 +12101,11 @@ var createExp = /* @__PURE__ */ factory(name43, dependencies44, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/arithmetic/expm1.js
-var name44 = "expm1";
-var dependencies45 = ["typed", "Complex"];
-var createExpm1 = /* @__PURE__ */ factory(name44, dependencies45, (_ref) => {
-  var {
-    typed: typed3,
-    Complex: _Complex
-  } = _ref;
-  return typed3(name44, {
+var name46 = "expm1";
+var dependencies47 = ["typed", "Complex"];
+var createExpm1 = /* @__PURE__ */ factory(name46, dependencies47, (_ref) => {
+  var typed3 = _ref.typed, _Complex = _ref.Complex;
+  return typed3(name46, {
     number: expm1Number,
     Complex: function Complex3(x) {
       var r = Math.exp(x.re);
@@ -11845,15 +12118,11 @@ var createExpm1 = /* @__PURE__ */ factory(name44, dependencies45, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/arithmetic/fix.js
-var name45 = "fix";
-var dependencies46 = ["typed", "Complex", "matrix", "ceil", "floor", "equalScalar", "zeros", "DenseMatrix"];
-var createFixNumber = /* @__PURE__ */ factory(name45, ["typed", "ceil", "floor"], (_ref) => {
-  var {
-    typed: typed3,
-    ceil: ceil3,
-    floor: floor3
-  } = _ref;
-  return typed3(name45, {
+var name47 = "fix";
+var dependencies48 = ["typed", "Complex", "matrix", "ceil", "floor", "isZero", "zeros", "DenseMatrix"];
+var createFixNumber = /* @__PURE__ */ factory(name47, ["typed", "ceil", "floor"], (_ref) => {
+  var typed3 = _ref.typed, ceil3 = _ref.ceil, floor3 = _ref.floor;
+  return typed3(name47, {
     number: function number2(x) {
       return x > 0 ? floor3(x) : ceil3(x);
     },
@@ -11862,17 +12131,8 @@ var createFixNumber = /* @__PURE__ */ factory(name45, ["typed", "ceil", "floor"]
     }
   });
 });
-var createFix = /* @__PURE__ */ factory(name45, dependencies46, (_ref2) => {
-  var {
-    typed: typed3,
-    Complex: _Complex,
-    matrix: matrix2,
-    ceil: ceil3,
-    floor: floor3,
-    equalScalar: equalScalar2,
-    zeros: zeros3,
-    DenseMatrix: DenseMatrix2
-  } = _ref2;
+var createFix = /* @__PURE__ */ factory(name47, dependencies48, (_ref2) => {
+  var typed3 = _ref2.typed, _Complex = _ref2.Complex, matrix2 = _ref2.matrix, ceil3 = _ref2.ceil, floor3 = _ref2.floor, isZero2 = _ref2.isZero, zeros3 = _ref2.zeros, DenseMatrix2 = _ref2.DenseMatrix;
   var matAlgo12xSfs = createMatAlgo12xSfs({
     typed: typed3,
     DenseMatrix: DenseMatrix2
@@ -11904,23 +12164,35 @@ var createFix = /* @__PURE__ */ factory(name45, dependencies46, (_ref2) => {
     "BigNumber, number | BigNumber": function BigNumber_number__BigNumber(x, n) {
       return x.isNegative() ? ceil3(x, n) : floor3(x, n);
     },
+    bigint: (b) => b,
+    "bigint, number": (b, _dummy) => b,
+    "bigint, BigNumber": (b, _dummy) => b,
     Fraction: function Fraction3(x) {
-      return x.s < 0 ? x.ceil() : x.floor();
+      return x.s < 0n ? x.ceil() : x.floor();
     },
     "Fraction, number | BigNumber": function Fraction_number__BigNumber(x, n) {
-      return x.s < 0 ? ceil3(x, n) : floor3(x, n);
+      return x.s < 0n ? ceil3(x, n) : floor3(x, n);
     },
+    "Unit, number, Unit": typed3.referToSelf((self2) => function(x, n, unit2) {
+      var valueless = x.toNumeric(unit2);
+      return unit2.multiply(self2(valueless, n));
+    }),
+    "Unit, BigNumber, Unit": typed3.referToSelf((self2) => (x, n, unit2) => self2(x, n.toNumber(), unit2)),
+    "Array | Matrix, number | BigNumber, Unit": typed3.referToSelf((self2) => (x, n, unit2) => {
+      return deepMap2(x, (value) => self2(value, n, unit2), true);
+    }),
+    "Array | Matrix | Unit, Unit": typed3.referToSelf((self2) => (x, unit2) => self2(x, 0, unit2)),
     "Array | Matrix": typed3.referToSelf((self2) => (x) => {
-      return deepMap(x, self2, true);
+      return deepMap2(x, self2, true);
     }),
     "Array | Matrix, number | BigNumber": typed3.referToSelf((self2) => (x, n) => {
-      return deepMap(x, (i2) => self2(i2, n), true);
+      return deepMap2(x, (i2) => self2(i2, n), true);
     }),
     "number | Complex | Fraction | BigNumber, Array": typed3.referToSelf((self2) => (x, y) => {
       return matAlgo14xDs(matrix2(y), x, self2, true).valueOf();
     }),
     "number | Complex | Fraction | BigNumber, Matrix": typed3.referToSelf((self2) => (x, y) => {
-      if (equalScalar2(x, 0)) return zeros3(y.size(), y.storage());
+      if (isZero2(x)) return zeros3(y.size(), y.storage());
       if (y.storage() === "dense") {
         return matAlgo14xDs(y, x, self2, true);
       }
@@ -11930,47 +12202,38 @@ var createFix = /* @__PURE__ */ factory(name45, dependencies46, (_ref2) => {
 });
 
 // node_modules/mathjs/lib/esm/function/arithmetic/floor.js
-var name46 = "floor";
-var dependencies47 = ["typed", "config", "round", "matrix", "equalScalar", "zeros", "DenseMatrix"];
-var createFloorNumber = /* @__PURE__ */ factory(name46, ["typed", "config", "round"], (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    round: round3
-  } = _ref;
-  return typed3(name46, {
-    number: function number2(x) {
-      if (nearlyEqual(x, round3(x), config4.relTol, config4.absTol)) {
-        return round3(x);
-      } else {
-        return Math.floor(x);
-      }
-    },
+var name48 = "floor";
+var dependencies49 = ["typed", "config", "round", "matrix", "isZero", "zeros", "DenseMatrix"];
+var bigTen2 = new decimal_default(10);
+var createFloorNumber = /* @__PURE__ */ factory(name48, ["typed", "config", "round"], (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, round3 = _ref.round;
+  function _floorNumber(x) {
+    var f = Math.floor(x);
+    var r = round3(x);
+    if (f === r) return f;
+    if (nearlyEqual(x, r, config4.relTol, config4.absTol) && !nearlyEqual(x, f, config4.relTol, config4.absTol)) {
+      return r;
+    }
+    return f;
+  }
+  return typed3(name48, {
+    number: _floorNumber,
     "number, number": function number_number(x, n) {
-      if (nearlyEqual(x, round3(x, n), config4.relTol, config4.absTol)) {
-        return round3(x, n);
-      } else {
-        var [number2, exponent] = "".concat(x, "e").split("e");
-        var result = Math.floor(Number("".concat(number2, "e").concat(Number(exponent) + n)));
-        [number2, exponent] = "".concat(result, "e").split("e");
-        return Number("".concat(number2, "e").concat(Number(exponent) - n));
+      if (!isInteger2(n)) {
+        throw new RangeError("number of decimals in function floor must be an integer");
       }
+      if (n < 0 || n > 15) {
+        throw new RangeError("number of decimals in floor number must be in range 0 - 15");
+      }
+      var shift = 10 ** n;
+      return _floorNumber(x * shift) / shift;
     }
   });
 });
-var createFloor = /* @__PURE__ */ factory(name46, dependencies47, (_ref2) => {
-  var {
-    typed: typed3,
-    config: config4,
-    round: round3,
-    matrix: matrix2,
-    equalScalar: equalScalar2,
-    zeros: zeros3,
-    DenseMatrix: DenseMatrix2
-  } = _ref2;
+var createFloor = /* @__PURE__ */ factory(name48, dependencies49, (_ref2) => {
+  var typed3 = _ref2.typed, config4 = _ref2.config, round3 = _ref2.round, matrix2 = _ref2.matrix, isZero2 = _ref2.isZero, zeros3 = _ref2.zeros, DenseMatrix2 = _ref2.DenseMatrix;
   var matAlgo11xS0s = createMatAlgo11xS0s({
-    typed: typed3,
-    equalScalar: equalScalar2
+    typed: typed3
   });
   var matAlgo12xSfs = createMatAlgo12xSfs({
     typed: typed3,
@@ -11984,6 +12247,14 @@ var createFloor = /* @__PURE__ */ factory(name46, dependencies47, (_ref2) => {
     config: config4,
     round: round3
   });
+  function _bigFloor(x) {
+    var bne = (a, b) => nearlyEqual2(a, b, config4.relTol, config4.absTol);
+    var f = x.floor();
+    var r = round3(x);
+    if (f.eq(r)) return f;
+    if (bne(x, r) && !bne(x, f)) return r;
+    return f;
+  }
   return typed3("floor", {
     number: floorNumber.signatures.number,
     "number,number": floorNumber.signatures["number,number"],
@@ -11996,20 +12267,14 @@ var createFloor = /* @__PURE__ */ factory(name46, dependencies47, (_ref2) => {
     "Complex, BigNumber": function Complex_BigNumber(x, n) {
       return x.floor(n.toNumber());
     },
-    BigNumber: function BigNumber2(x) {
-      if (nearlyEqual2(x, round3(x), config4.relTol, config4.absTol)) {
-        return round3(x);
-      } else {
-        return x.floor();
-      }
-    },
+    BigNumber: _bigFloor,
     "BigNumber, BigNumber": function BigNumber_BigNumber(x, n) {
-      if (nearlyEqual2(x, round3(x, n), config4.relTol, config4.absTol)) {
-        return round3(x, n);
-      } else {
-        return x.toDecimalPlaces(n.toNumber(), decimal_default.ROUND_FLOOR);
-      }
+      var shift = bigTen2.pow(n);
+      return _bigFloor(x.mul(shift)).div(shift);
     },
+    bigint: (b) => b,
+    "bigint, number": (b, _dummy) => b,
+    "bigint, BigNumber": (b, _dummy) => b,
     Fraction: function Fraction3(x) {
       return x.floor();
     },
@@ -12019,11 +12284,20 @@ var createFloor = /* @__PURE__ */ factory(name46, dependencies47, (_ref2) => {
     "Fraction, BigNumber": function Fraction_BigNumber(x, n) {
       return x.floor(n.toNumber());
     },
+    "Unit, number, Unit": typed3.referToSelf((self2) => function(x, n, unit2) {
+      var valueless = x.toNumeric(unit2);
+      return unit2.multiply(self2(valueless, n));
+    }),
+    "Unit, BigNumber, Unit": typed3.referToSelf((self2) => (x, n, unit2) => self2(x, n.toNumber(), unit2)),
+    "Array | Matrix, number | BigNumber, Unit": typed3.referToSelf((self2) => (x, n, unit2) => {
+      return deepMap2(x, (value) => self2(value, n, unit2), true);
+    }),
+    "Array | Matrix | Unit, Unit": typed3.referToSelf((self2) => (x, unit2) => self2(x, 0, unit2)),
     "Array | Matrix": typed3.referToSelf((self2) => (x) => {
-      return deepMap(x, self2, true);
+      return deepMap2(x, self2, true);
     }),
     "Array, number | BigNumber": typed3.referToSelf((self2) => (x, n) => {
-      return deepMap(x, (i2) => self2(i2, n), true);
+      return deepMap2(x, (i2) => self2(i2, n), true);
     }),
     "SparseMatrix, number | BigNumber": typed3.referToSelf((self2) => (x, y) => {
       return matAlgo11xS0s(x, y, self2, false);
@@ -12035,7 +12309,7 @@ var createFloor = /* @__PURE__ */ factory(name46, dependencies47, (_ref2) => {
       return matAlgo14xDs(matrix2(y), x, self2, true).valueOf();
     }),
     "number | Complex | Fraction | BigNumber, Matrix": typed3.referToSelf((self2) => (x, y) => {
-      if (equalScalar2(x, 0)) return zeros3(y.size(), y.storage());
+      if (isZero2(x)) return zeros3(y.size(), y.storage());
       if (y.storage() === "dense") {
         return matAlgo14xDs(y, x, self2, true);
       }
@@ -12045,14 +12319,11 @@ var createFloor = /* @__PURE__ */ factory(name46, dependencies47, (_ref2) => {
 });
 
 // node_modules/mathjs/lib/esm/type/matrix/utils/matAlgo02xDS0.js
-var name47 = "matAlgo02xDS0";
-var dependencies48 = ["typed", "equalScalar"];
-var createMatAlgo02xDS0 = /* @__PURE__ */ factory(name47, dependencies48, (_ref) => {
-  var {
-    typed: typed3,
-    equalScalar: equalScalar2
-  } = _ref;
-  return function matAlgo02xDS0(denseMatrix, sparseMatrix, callback, inverse) {
+var name49 = "matAlgo02xDS0";
+var dependencies50 = ["typed"];
+var createMatAlgo02xDS0 = /* @__PURE__ */ factory(name49, dependencies50, (_ref) => {
+  var typed3 = _ref.typed;
+  return function matAlgo02xDS0(denseMatrix, sparseMatrix, callback, flip) {
     var adata = denseMatrix._data;
     var asize = denseMatrix._size;
     var adt = denseMatrix._datatype || denseMatrix.getDataType();
@@ -12073,14 +12344,17 @@ var createMatAlgo02xDS0 = /* @__PURE__ */ factory(name47, dependencies48, (_ref)
     var rows = asize[0];
     var columns = asize[1];
     var dt;
-    var eq = equalScalar2;
-    var zero = 0;
+    var isZ = sparseMatrix.isZero_Full;
     var cf = callback;
     if (typeof adt === "string" && adt === bdt && adt !== "mixed") {
       dt = adt;
-      eq = typed3.find(equalScalar2, [dt, dt]);
-      zero = typed3.convert(0, dt);
-      cf = typed3.find(callback, [dt, dt]);
+    }
+    if (typeof adt === "string" && adt !== "mixed" && typeof bdt === "string" && bdt !== "mixed") {
+      if (flip) cf = typed3.find(callback, [bdt, adt]);
+      else cf = typed3.find(callback, [adt, bdt]);
+    }
+    if (dt && dt === sparseMatrix._datatype) {
+      isZ = sparseMatrix.isZero;
     }
     var cvalues = [];
     var cindex = [];
@@ -12089,8 +12363,8 @@ var createMatAlgo02xDS0 = /* @__PURE__ */ factory(name47, dependencies48, (_ref)
       cptr[j] = cindex.length;
       for (var k0 = bptr[j], k1 = bptr[j + 1], k = k0; k < k1; k++) {
         var i2 = bindex[k];
-        var cij = inverse ? cf(bvalues[k], adata[i2][j]) : cf(adata[i2][j], bvalues[k]);
-        if (!eq(cij, zero)) {
+        var cij = flip ? cf(bvalues[k], adata[i2][j]) : cf(adata[i2][j], bvalues[k]);
+        if (!isZ(cij)) {
           cindex.push(i2);
           cvalues.push(cij);
         }
@@ -12108,12 +12382,10 @@ var createMatAlgo02xDS0 = /* @__PURE__ */ factory(name47, dependencies48, (_ref)
 });
 
 // node_modules/mathjs/lib/esm/type/matrix/utils/matAlgo03xDSf.js
-var name48 = "matAlgo03xDSf";
-var dependencies49 = ["typed"];
-var createMatAlgo03xDSf = /* @__PURE__ */ factory(name48, dependencies49, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
+var name50 = "matAlgo03xDSf";
+var dependencies51 = ["typed"];
+var createMatAlgo03xDSf = /* @__PURE__ */ factory(name50, dependencies51, (_ref) => {
+  var typed3 = _ref.typed;
   return function matAlgo03xDSf(denseMatrix, sparseMatrix, callback, inverse) {
     var adata = denseMatrix._data;
     var asize = denseMatrix._size;
@@ -12172,13 +12444,10 @@ var createMatAlgo03xDSf = /* @__PURE__ */ factory(name48, dependencies49, (_ref)
 });
 
 // node_modules/mathjs/lib/esm/type/matrix/utils/matAlgo05xSfSf.js
-var name49 = "matAlgo05xSfSf";
-var dependencies50 = ["typed", "equalScalar"];
-var createMatAlgo05xSfSf = /* @__PURE__ */ factory(name49, dependencies50, (_ref) => {
-  var {
-    typed: typed3,
-    equalScalar: equalScalar2
-  } = _ref;
+var name51 = "matAlgo05xSfSf";
+var dependencies52 = ["typed"];
+var createMatAlgo05xSfSf = /* @__PURE__ */ factory(name51, dependencies52, (_ref) => {
+  var typed3 = _ref.typed;
   return function matAlgo05xSfSf(a, b, callback) {
     var avalues = a._values;
     var aindex = a._index;
@@ -12199,14 +12468,26 @@ var createMatAlgo05xSfSf = /* @__PURE__ */ factory(name49, dependencies50, (_ref
     var rows = asize[0];
     var columns = asize[1];
     var dt;
-    var eq = equalScalar2;
+    var isZ = a.isZero_Full;
     var zero = 0;
     var cf = callback;
     if (typeof adt === "string" && adt === bdt && adt !== "mixed") {
       dt = adt;
-      eq = typed3.find(equalScalar2, [dt, dt]);
-      zero = typed3.convert(0, dt);
-      cf = typed3.find(callback, [dt, dt]);
+      if (adt === a._datatype) {
+        zero = a.zero;
+      } else if (adt === b._datatype) {
+        zero = b.zero;
+      } else {
+        zero = typed3.convert(0, adt);
+      }
+    }
+    if (dt === a._datatype) {
+      isZ = a.isZero;
+    } else if (dt === b._datatype) {
+      isZ = b.isZero;
+    }
+    if (typeof adt === "string" && adt !== "mixed" && typeof bdt === "string" && bdt !== "mixed") {
+      cf = typed3.find(callback, [adt, bdt]);
     }
     var cvalues = avalues && bvalues ? [] : void 0;
     var cindex = [];
@@ -12247,7 +12528,7 @@ var createMatAlgo05xSfSf = /* @__PURE__ */ factory(name49, dependencies50, (_ref
             var va = wai === mark ? xa[i2] : zero;
             var vb = wbi === mark ? xb[i2] : zero;
             var vc = cf(va, vb);
-            if (!eq(vc, zero)) {
+            if (!isZ(vc)) {
               cvalues.push(vc);
               k++;
             } else {
@@ -12269,12 +12550,10 @@ var createMatAlgo05xSfSf = /* @__PURE__ */ factory(name49, dependencies50, (_ref
 });
 
 // node_modules/mathjs/lib/esm/type/matrix/utils/matAlgo13xDD.js
-var name50 = "matAlgo13xDD";
-var dependencies51 = ["typed"];
-var createMatAlgo13xDD = /* @__PURE__ */ factory(name50, dependencies51, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
+var name52 = "matAlgo13xDD";
+var dependencies53 = ["typed"];
+var createMatAlgo13xDD = /* @__PURE__ */ factory(name52, dependencies53, (_ref) => {
+  var typed3 = _ref.typed;
   return function matAlgo13xDD(a, b, callback) {
     var adata = a._data;
     var asize = a._size;
@@ -12320,6 +12599,15 @@ var createMatAlgo13xDD = /* @__PURE__ */ factory(name50, dependencies51, (_ref) 
   }
 });
 
+// node_modules/mathjs/lib/esm/type/matrix/utils/matAlgo15xAs.js
+var name53 = "matAlgo15xAs";
+var dependencies54 = [];
+var createMatAlgo15xAs = /* @__PURE__ */ factory(name53, dependencies54, () => {
+  return function matAlgo15xAs(a, b, cf, inverse) {
+    return inverse ? deepMap(a, (v) => cf(b, v), true) : deepMap(a, (v) => cf(v, b), true);
+  };
+});
+
 // node_modules/mathjs/lib/esm/type/matrix/utils/broadcast.js
 function broadcast(A, B) {
   if (deepStrictEqual(A.size(), B.size())) {
@@ -12336,19 +12624,17 @@ function _broadcastTo(M, size2) {
 }
 
 // node_modules/mathjs/lib/esm/type/matrix/utils/matrixAlgorithmSuite.js
-var name51 = "matrixAlgorithmSuite";
-var dependencies52 = ["typed", "matrix"];
-var createMatrixAlgorithmSuite = /* @__PURE__ */ factory(name51, dependencies52, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2
-  } = _ref;
+var name54 = "matrixAlgorithmSuite";
+var dependencies55 = ["typed", "matrix"];
+var createMatrixAlgorithmSuite = /* @__PURE__ */ factory(name54, dependencies55, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix;
   var matAlgo13xDD = createMatAlgo13xDD({
     typed: typed3
   });
   var matAlgo14xDs = createMatAlgo14xDs({
     typed: typed3
   });
+  var matAlgo15xAs = createMatAlgo15xAs();
   return function matrixAlgorithmSuite(options) {
     var elop = options.elop;
     var SD = options.SD || options.DS;
@@ -12414,8 +12700,8 @@ var createMatrixAlgorithmSuite = /* @__PURE__ */ factory(name51, dependencies52,
       if (elop) {
         matrixSignatures["DenseMatrix," + scalar] = (x, y) => matAlgo14xDs(x, y, elop, false);
         matrixSignatures[scalar + ", DenseMatrix"] = (x, y) => matAlgo14xDs(y, x, elop, true);
-        matrixSignatures["Array," + scalar] = (x, y) => matAlgo14xDs(matrix2(x), y, elop, false).valueOf();
-        matrixSignatures[scalar + ", Array"] = (x, y) => matAlgo14xDs(matrix2(y), x, elop, true).valueOf();
+        matrixSignatures["Array," + scalar] = (x, y) => matAlgo15xAs(x, y, elop, false);
+        matrixSignatures[scalar + ", Array"] = (x, y) => matAlgo15xAs(y, x, elop, true);
       } else {
         matrixSignatures["DenseMatrix," + scalar] = typed3.referToSelf((self2) => (x, y) => {
           return matAlgo14xDs(x, y, self2, false);
@@ -12424,10 +12710,10 @@ var createMatrixAlgorithmSuite = /* @__PURE__ */ factory(name51, dependencies52,
           return matAlgo14xDs(y, x, self2, true);
         });
         matrixSignatures["Array," + scalar] = typed3.referToSelf((self2) => (x, y) => {
-          return matAlgo14xDs(matrix2(x), y, self2, false).valueOf();
+          return matAlgo15xAs(x, y, self2, false);
         });
         matrixSignatures[scalar + ", Array"] = typed3.referToSelf((self2) => (x, y) => {
-          return matAlgo14xDs(matrix2(y), x, self2, true).valueOf();
+          return matAlgo15xAs(y, x, self2, true);
         });
       }
     }
@@ -12459,42 +12745,30 @@ var createMatrixAlgorithmSuite = /* @__PURE__ */ factory(name51, dependencies52,
 });
 
 // node_modules/mathjs/lib/esm/function/arithmetic/mod.js
-var name52 = "mod";
-var dependencies53 = ["typed", "config", "round", "matrix", "equalScalar", "zeros", "DenseMatrix", "concat"];
-var createMod = /* @__PURE__ */ factory(name52, dependencies53, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    round: round3,
-    matrix: matrix2,
-    equalScalar: equalScalar2,
-    zeros: zeros3,
-    DenseMatrix: DenseMatrix2,
-    concat: concat3
-  } = _ref;
+var name55 = "mod";
+var dependencies56 = ["typed", "config", "round", "matrix", "isZero", "zeros", "DenseMatrix"];
+var createMod = /* @__PURE__ */ factory(name55, dependencies56, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, round3 = _ref.round, matrix2 = _ref.matrix, isZero2 = _ref.isZero, zeros3 = _ref.zeros, DenseMatrix2 = _ref.DenseMatrix;
   var floor3 = createFloor({
     typed: typed3,
     config: config4,
     round: round3,
     matrix: matrix2,
-    equalScalar: equalScalar2,
+    isZero: isZero2,
     zeros: zeros3,
     DenseMatrix: DenseMatrix2
   });
   var matAlgo02xDS0 = createMatAlgo02xDS0({
-    typed: typed3,
-    equalScalar: equalScalar2
+    typed: typed3
   });
   var matAlgo03xDSf = createMatAlgo03xDSf({
     typed: typed3
   });
   var matAlgo05xSfSf = createMatAlgo05xSfSf({
-    typed: typed3,
-    equalScalar: equalScalar2
+    typed: typed3
   });
   var matAlgo11xS0s = createMatAlgo11xS0s({
-    typed: typed3,
-    equalScalar: equalScalar2
+    typed: typed3
   });
   var matAlgo12xSfs = createMatAlgo12xSfs({
     typed: typed3,
@@ -12502,23 +12776,21 @@ var createMod = /* @__PURE__ */ factory(name52, dependencies53, (_ref) => {
   });
   var matrixAlgorithmSuite = createMatrixAlgorithmSuite({
     typed: typed3,
-    matrix: matrix2,
-    concat: concat3
+    matrix: matrix2
   });
-  return typed3(name52, {
+  return typed3(name55, {
     "number, number": _modNumber,
     "BigNumber, BigNumber": function BigNumber_BigNumber(x, y) {
       return y.isZero() ? x : x.sub(y.mul(floor3(x.div(y))));
     },
-    "bigint, bigint": function bigint_bigint(x, y) {
-      if (y === 0n) {
-        return x;
-      }
-      if (x < 0) {
-        var m = x % y;
-        return m === 0n ? m : m + y;
-      }
-      return x % y;
+    "bigint, bigint": _modBigint,
+    "number, bigint": function number_bigint(n, b) {
+      if (isInteger2(n)) return _modBigint(BigInt(n), b);
+      return _modNumber(n, Number(b));
+    },
+    "bigint, number": function bigint_number(b, n) {
+      if (isInteger2(n)) return _modBigint(b, BigInt(n));
+      return _modNumber(Number(b), n);
     },
     "Fraction, Fraction": function Fraction_Fraction(x, y) {
       return y.equals(0) ? x : x.sub(y.mul(floor3(x.div(y))));
@@ -12533,222 +12805,13 @@ var createMod = /* @__PURE__ */ factory(name52, dependencies53, (_ref) => {
   function _modNumber(x, y) {
     return y === 0 ? x : x - y * floor3(x / y);
   }
-});
-
-// node_modules/mathjs/lib/esm/type/matrix/utils/matAlgo01xDSid.js
-var name53 = "matAlgo01xDSid";
-var dependencies54 = ["typed"];
-var createMatAlgo01xDSid = /* @__PURE__ */ factory(name53, dependencies54, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
-  return function algorithm1(denseMatrix, sparseMatrix, callback, inverse) {
-    var adata = denseMatrix._data;
-    var asize = denseMatrix._size;
-    var adt = denseMatrix._datatype || denseMatrix.getDataType();
-    var bvalues = sparseMatrix._values;
-    var bindex = sparseMatrix._index;
-    var bptr = sparseMatrix._ptr;
-    var bsize = sparseMatrix._size;
-    var bdt = sparseMatrix._datatype || sparseMatrix._data === void 0 ? sparseMatrix._datatype : sparseMatrix.getDataType();
-    if (asize.length !== bsize.length) {
-      throw new DimensionError(asize.length, bsize.length);
+  function _modBigint(x, y) {
+    if (y === 0n) {
+      return x;
     }
-    if (asize[0] !== bsize[0] || asize[1] !== bsize[1]) {
-      throw new RangeError("Dimension mismatch. Matrix A (" + asize + ") must match Matrix B (" + bsize + ")");
-    }
-    if (!bvalues) {
-      throw new Error("Cannot perform operation on Dense Matrix and Pattern Sparse Matrix");
-    }
-    var rows = asize[0];
-    var columns = asize[1];
-    var dt = typeof adt === "string" && adt !== "mixed" && adt === bdt ? adt : void 0;
-    var cf = dt ? typed3.find(callback, [dt, dt]) : callback;
-    var i2, j;
-    var cdata = [];
-    for (i2 = 0; i2 < rows; i2++) {
-      cdata[i2] = [];
-    }
-    var x = [];
-    var w = [];
-    for (j = 0; j < columns; j++) {
-      var mark = j + 1;
-      for (var k0 = bptr[j], k1 = bptr[j + 1], k = k0; k < k1; k++) {
-        i2 = bindex[k];
-        x[i2] = inverse ? cf(bvalues[k], adata[i2][j]) : cf(adata[i2][j], bvalues[k]);
-        w[i2] = mark;
-      }
-      for (i2 = 0; i2 < rows; i2++) {
-        if (w[i2] === mark) {
-          cdata[i2][j] = x[i2];
-        } else {
-          cdata[i2][j] = adata[i2][j];
-        }
-      }
-    }
-    return denseMatrix.createDenseMatrix({
-      data: cdata,
-      size: [rows, columns],
-      datatype: adt === denseMatrix._datatype && bdt === sparseMatrix._datatype ? dt : void 0
-    });
-  };
-});
-
-// node_modules/mathjs/lib/esm/type/matrix/utils/matAlgo04xSidSid.js
-var name54 = "matAlgo04xSidSid";
-var dependencies55 = ["typed", "equalScalar"];
-var createMatAlgo04xSidSid = /* @__PURE__ */ factory(name54, dependencies55, (_ref) => {
-  var {
-    typed: typed3,
-    equalScalar: equalScalar2
-  } = _ref;
-  return function matAlgo04xSidSid(a, b, callback) {
-    var avalues = a._values;
-    var aindex = a._index;
-    var aptr = a._ptr;
-    var asize = a._size;
-    var adt = a._datatype || a._data === void 0 ? a._datatype : a.getDataType();
-    var bvalues = b._values;
-    var bindex = b._index;
-    var bptr = b._ptr;
-    var bsize = b._size;
-    var bdt = b._datatype || b._data === void 0 ? b._datatype : b.getDataType();
-    if (asize.length !== bsize.length) {
-      throw new DimensionError(asize.length, bsize.length);
-    }
-    if (asize[0] !== bsize[0] || asize[1] !== bsize[1]) {
-      throw new RangeError("Dimension mismatch. Matrix A (" + asize + ") must match Matrix B (" + bsize + ")");
-    }
-    var rows = asize[0];
-    var columns = asize[1];
-    var dt;
-    var eq = equalScalar2;
-    var zero = 0;
-    var cf = callback;
-    if (typeof adt === "string" && adt === bdt && adt !== "mixed") {
-      dt = adt;
-      eq = typed3.find(equalScalar2, [dt, dt]);
-      zero = typed3.convert(0, dt);
-      cf = typed3.find(callback, [dt, dt]);
-    }
-    var cvalues = avalues && bvalues ? [] : void 0;
-    var cindex = [];
-    var cptr = [];
-    var xa = avalues && bvalues ? [] : void 0;
-    var xb = avalues && bvalues ? [] : void 0;
-    var wa = [];
-    var wb = [];
-    var i2, j, k, k0, k1;
-    for (j = 0; j < columns; j++) {
-      cptr[j] = cindex.length;
-      var mark = j + 1;
-      for (k0 = aptr[j], k1 = aptr[j + 1], k = k0; k < k1; k++) {
-        i2 = aindex[k];
-        cindex.push(i2);
-        wa[i2] = mark;
-        if (xa) {
-          xa[i2] = avalues[k];
-        }
-      }
-      for (k0 = bptr[j], k1 = bptr[j + 1], k = k0; k < k1; k++) {
-        i2 = bindex[k];
-        if (wa[i2] === mark) {
-          if (xa) {
-            var v = cf(xa[i2], bvalues[k]);
-            if (!eq(v, zero)) {
-              xa[i2] = v;
-            } else {
-              wa[i2] = null;
-            }
-          }
-        } else {
-          cindex.push(i2);
-          wb[i2] = mark;
-          if (xb) {
-            xb[i2] = bvalues[k];
-          }
-        }
-      }
-      if (xa && xb) {
-        k = cptr[j];
-        while (k < cindex.length) {
-          i2 = cindex[k];
-          if (wa[i2] === mark) {
-            cvalues[k] = xa[i2];
-            k++;
-          } else if (wb[i2] === mark) {
-            cvalues[k] = xb[i2];
-            k++;
-          } else {
-            cindex.splice(k, 1);
-          }
-        }
-      }
-    }
-    cptr[columns] = cindex.length;
-    return a.createSparseMatrix({
-      values: cvalues,
-      index: cindex,
-      ptr: cptr,
-      size: [rows, columns],
-      datatype: adt === a._datatype && bdt === b._datatype ? dt : void 0
-    });
-  };
-});
-
-// node_modules/mathjs/lib/esm/type/matrix/utils/matAlgo10xSids.js
-var name55 = "matAlgo10xSids";
-var dependencies56 = ["typed", "DenseMatrix"];
-var createMatAlgo10xSids = /* @__PURE__ */ factory(name55, dependencies56, (_ref) => {
-  var {
-    typed: typed3,
-    DenseMatrix: DenseMatrix2
-  } = _ref;
-  return function matAlgo10xSids(s, b, callback, inverse) {
-    var avalues = s._values;
-    var aindex = s._index;
-    var aptr = s._ptr;
-    var asize = s._size;
-    var adt = s._datatype;
-    if (!avalues) {
-      throw new Error("Cannot perform operation on Pattern Sparse Matrix and Scalar value");
-    }
-    var rows = asize[0];
-    var columns = asize[1];
-    var dt;
-    var cf = callback;
-    if (typeof adt === "string") {
-      dt = adt;
-      b = typed3.convert(b, dt);
-      cf = typed3.find(callback, [dt, dt]);
-    }
-    var cdata = [];
-    var x = [];
-    var w = [];
-    for (var j = 0; j < columns; j++) {
-      var mark = j + 1;
-      for (var k0 = aptr[j], k1 = aptr[j + 1], k = k0; k < k1; k++) {
-        var r = aindex[k];
-        x[r] = avalues[k];
-        w[r] = mark;
-      }
-      for (var i2 = 0; i2 < rows; i2++) {
-        if (j === 0) {
-          cdata[i2] = [];
-        }
-        if (w[i2] === mark) {
-          cdata[i2][j] = inverse ? cf(b, x[i2]) : cf(x[i2], b);
-        } else {
-          cdata[i2][j] = b;
-        }
-      }
-    }
-    return new DenseMatrix2({
-      data: cdata,
-      size: [rows, columns],
-      datatype: dt
-    });
-  };
+    var m = x % y;
+    return m !== 0n && m < 0n !== y < 0n ? m + y : m;
+  }
 });
 
 // node_modules/mathjs/lib/esm/error/ArgumentsError.js
@@ -12770,58 +12833,48 @@ ArgumentsError.prototype.isArgumentsError = true;
 
 // node_modules/mathjs/lib/esm/function/arithmetic/gcd.js
 var name56 = "gcd";
-var dependencies57 = ["typed", "config", "round", "matrix", "equalScalar", "zeros", "BigNumber", "DenseMatrix", "concat"];
+var dependencies57 = ["typed", "config", "round", "matrix", "isZero", "zeros", "BigNumber", "DenseMatrix", "concat"];
 var gcdTypes = "number | BigNumber | Fraction | Matrix | Array";
 var gcdManyTypesSignature = "".concat(gcdTypes, ", ").concat(gcdTypes, ", ...").concat(gcdTypes);
 function is1d(array) {
   return !array.some((element) => Array.isArray(element));
 }
 var createGcd = /* @__PURE__ */ factory(name56, dependencies57, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    config: config4,
-    round: round3,
-    equalScalar: equalScalar2,
-    zeros: zeros3,
-    BigNumber: BigNumber2,
-    DenseMatrix: DenseMatrix2,
-    concat: concat3
-  } = _ref;
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, config4 = _ref.config, round3 = _ref.round, isZero2 = _ref.isZero, zeros3 = _ref.zeros, BigNumber2 = _ref.BigNumber, DenseMatrix2 = _ref.DenseMatrix, concat3 = _ref.concat;
   var mod3 = createMod({
     typed: typed3,
     config: config4,
     round: round3,
     matrix: matrix2,
-    equalScalar: equalScalar2,
+    isZero: isZero2,
     zeros: zeros3,
     DenseMatrix: DenseMatrix2,
     concat: concat3
   });
-  var matAlgo01xDSid = createMatAlgo01xDSid({
+  var matAlgo03xDSf = createMatAlgo03xDSf({
     typed: typed3
   });
-  var matAlgo04xSidSid = createMatAlgo04xSidSid({
-    typed: typed3,
-    equalScalar: equalScalar2
+  var matAlgo05xSfSf = createMatAlgo05xSfSf({
+    typed: typed3
   });
-  var matAlgo10xSids = createMatAlgo10xSids({
+  var matAlgo12xSfs = createMatAlgo12xSfs({
     typed: typed3,
     DenseMatrix: DenseMatrix2
   });
   var matrixAlgorithmSuite = createMatrixAlgorithmSuite({
     typed: typed3,
-    matrix: matrix2,
-    concat: concat3
+    matrix: matrix2
   });
   return typed3(name56, {
     "number, number": _gcdNumber,
     "BigNumber, BigNumber": _gcdBigNumber,
     "Fraction, Fraction": (x, y) => x.gcd(y)
   }, matrixAlgorithmSuite({
-    SS: matAlgo04xSidSid,
-    DS: matAlgo01xDSid,
-    Ss: matAlgo10xSids
+    // gcd(x, 0) is abs(x), not x, so the result can differ from both
+    // operands wherever one of them is zero
+    SS: matAlgo05xSfSf,
+    DS: matAlgo03xDSf,
+    Ss: matAlgo12xSfs
   }), {
     [gcdManyTypesSignature]: typed3.referToSelf((self2) => (a, b, args) => {
       var res = self2(a, b);
@@ -12844,7 +12897,7 @@ var createGcd = /* @__PURE__ */ factory(name56, dependencies57, (_ref) => {
     })
   });
   function _gcdNumber(a, b) {
-    if (!isInteger(a) || !isInteger(b)) {
+    if (!isInteger2(a) || !isInteger2(b)) {
       throw new Error("Parameters in function gcd must be integer numbers");
     }
     var r;
@@ -12871,12 +12924,9 @@ var createGcd = /* @__PURE__ */ factory(name56, dependencies57, (_ref) => {
 
 // node_modules/mathjs/lib/esm/type/matrix/utils/matAlgo06xS0S0.js
 var name57 = "matAlgo06xS0S0";
-var dependencies58 = ["typed", "equalScalar"];
+var dependencies58 = ["typed"];
 var createMatAlgo06xS0S0 = /* @__PURE__ */ factory(name57, dependencies58, (_ref) => {
-  var {
-    typed: typed3,
-    equalScalar: equalScalar2
-  } = _ref;
+  var typed3 = _ref.typed;
   return function matAlgo06xS0S0(a, b, callback) {
     var avalues = a._values;
     var asize = a._size;
@@ -12893,14 +12943,18 @@ var createMatAlgo06xS0S0 = /* @__PURE__ */ factory(name57, dependencies58, (_ref
     var rows = asize[0];
     var columns = asize[1];
     var dt;
-    var eq = equalScalar2;
-    var zero = 0;
+    var isZ = a.isZero_Full;
     var cf = callback;
     if (typeof adt === "string" && adt === bdt && adt !== "mixed") {
       dt = adt;
-      eq = typed3.find(equalScalar2, [dt, dt]);
-      zero = typed3.convert(0, dt);
-      cf = typed3.find(callback, [dt, dt]);
+    }
+    if (dt === a._datatype) {
+      isZ = a.isZero;
+    } else if (dt === b._datatype) {
+      isZ = b.isZero;
+    }
+    if (typeof adt === "string" && adt !== "mixed" && typeof bdt === "string" && bdt !== "mixed") {
+      cf = typed3.find(callback, [adt, bdt]);
     }
     var cvalues = avalues && bvalues ? [] : void 0;
     var cindex = [];
@@ -12919,7 +12973,7 @@ var createMatAlgo06xS0S0 = /* @__PURE__ */ factory(name57, dependencies58, (_ref
           var i2 = cindex[k];
           if (u[i2] === mark) {
             var v = x[i2];
-            if (!eq(v, zero)) {
+            if (!isZ(v)) {
               cvalues.push(v);
               k++;
             } else {
@@ -12954,30 +13008,21 @@ var createMatAlgo06xS0S0 = /* @__PURE__ */ factory(name57, dependencies58, (_ref
 
 // node_modules/mathjs/lib/esm/function/arithmetic/lcm.js
 var name58 = "lcm";
-var dependencies59 = ["typed", "matrix", "equalScalar", "concat"];
+var dependencies59 = ["typed", "matrix"];
 var createLcm = /* @__PURE__ */ factory(name58, dependencies59, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    equalScalar: equalScalar2,
-    concat: concat3
-  } = _ref;
+  var typed3 = _ref.typed, matrix2 = _ref.matrix;
   var matAlgo02xDS0 = createMatAlgo02xDS0({
-    typed: typed3,
-    equalScalar: equalScalar2
+    typed: typed3
   });
   var matAlgo06xS0S0 = createMatAlgo06xS0S0({
-    typed: typed3,
-    equalScalar: equalScalar2
+    typed: typed3
   });
   var matAlgo11xS0s = createMatAlgo11xS0s({
-    typed: typed3,
-    equalScalar: equalScalar2
+    typed: typed3
   });
   var matrixAlgorithmSuite = createMatrixAlgorithmSuite({
     typed: typed3,
-    matrix: matrix2,
-    concat: concat3
+    matrix: matrix2
   });
   var lcmTypes = "number | BigNumber | Fraction | Matrix | Array";
   var lcmManySignature = {};
@@ -13017,34 +13062,49 @@ var createLcm = /* @__PURE__ */ factory(name58, dependencies59, (_ref) => {
   }
 });
 
+// node_modules/mathjs/lib/esm/utils/bigint.js
+function promoteLogarithm(log162, numberLog, config4, cplx) {
+  return function(b) {
+    if (b > 0 || config4.predictable) {
+      if (b <= 0) return NaN;
+      var s = b.toString(16);
+      var s15 = s.substring(0, 15);
+      return log162 * (s.length - s15.length) + numberLog(Number("0x" + s15));
+    }
+    return cplx(b.toNumber());
+  };
+}
+
 // node_modules/mathjs/lib/esm/function/arithmetic/log10.js
 var name59 = "log10";
 var dependencies60 = ["typed", "config", "Complex"];
+var log16 = log10Number(16);
 var createLog10 = /* @__PURE__ */ factory(name59, dependencies60, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    Complex: _Complex
-  } = _ref;
+  var typed3 = _ref.typed, config4 = _ref.config, Complex3 = _ref.Complex;
+  function complexLog(c) {
+    return c.log().div(Math.LN10);
+  }
+  function complexLogNumber(x) {
+    return complexLog(new Complex3(x, 0));
+  }
   return typed3(name59, {
     number: function number2(x) {
       if (x >= 0 || config4.predictable) {
         return log10Number(x);
       } else {
-        return new _Complex(x, 0).log().div(Math.LN10);
+        return complexLogNumber(x);
       }
     },
-    Complex: function Complex3(x) {
-      return new _Complex(x).log().div(Math.LN10);
-    },
+    bigint: promoteLogarithm(log16, log10Number, config4, complexLogNumber),
+    Complex: complexLog,
     BigNumber: function BigNumber2(x) {
       if (!x.isNegative() || config4.predictable) {
         return x.log();
       } else {
-        return new _Complex(x.toNumber(), 0).log().div(Math.LN10);
+        return complexLogNumber(x.toNumber());
       }
     },
-    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap(x, self2))
+    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap2(x, self2))
   });
 });
 
@@ -13052,28 +13112,28 @@ var createLog10 = /* @__PURE__ */ factory(name59, dependencies60, (_ref) => {
 var name60 = "log2";
 var dependencies61 = ["typed", "config", "Complex"];
 var createLog2 = /* @__PURE__ */ factory(name60, dependencies61, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    Complex: Complex3
-  } = _ref;
+  var typed3 = _ref.typed, config4 = _ref.config, Complex3 = _ref.Complex;
+  function complexLog2Number(x) {
+    return _log2Complex(new Complex3(x, 0));
+  }
   return typed3(name60, {
     number: function number2(x) {
       if (x >= 0 || config4.predictable) {
         return log2Number(x);
       } else {
-        return _log2Complex(new Complex3(x, 0));
+        return complexLog2Number(x);
       }
     },
+    bigint: promoteLogarithm(4, log2Number, config4, complexLog2Number),
     Complex: _log2Complex,
     BigNumber: function BigNumber2(x) {
       if (!x.isNegative() || config4.predictable) {
         return x.log(2);
       } else {
-        return _log2Complex(new Complex3(x.toNumber(), 0));
+        return complexLog2Number(x.toNumber());
       }
     },
-    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap(x, self2))
+    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap2(x, self2))
   });
   function _log2Complex(x) {
     var newX = Math.sqrt(x.re * x.re + x.im * x.im);
@@ -13085,9 +13145,7 @@ var createLog2 = /* @__PURE__ */ factory(name60, dependencies61, (_ref) => {
 var name61 = "multiplyScalar";
 var dependencies62 = ["typed"];
 var createMultiplyScalar = /* @__PURE__ */ factory(name61, dependencies62, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
+  var typed3 = _ref.typed;
   return typed3("multiplyScalar", {
     "number, number": multiplyNumber,
     "Complex, Complex": function Complex_Complex(x, y) {
@@ -13109,19 +13167,11 @@ var createMultiplyScalar = /* @__PURE__ */ factory(name61, dependencies62, (_ref
 
 // node_modules/mathjs/lib/esm/function/arithmetic/multiply.js
 var name62 = "multiply";
-var dependencies63 = ["typed", "matrix", "addScalar", "multiplyScalar", "equalScalar", "dot"];
+var dependencies63 = ["typed", "matrix", "addScalar", "multiplyScalar", "isZero", "dot"];
 var createMultiply = /* @__PURE__ */ factory(name62, dependencies63, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    addScalar: addScalar2,
-    multiplyScalar: multiplyScalar2,
-    equalScalar: equalScalar2,
-    dot: dot2
-  } = _ref;
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, addScalar2 = _ref.addScalar, multiplyScalar2 = _ref.multiplyScalar, isZero2 = _ref.isZero, dot2 = _ref.dot;
   var matAlgo11xS0s = createMatAlgo11xS0s({
-    typed: typed3,
-    equalScalar: equalScalar2
+    typed: typed3
   });
   var matAlgo14xDs = createMatAlgo14xDs({
     typed: typed3
@@ -13187,17 +13237,27 @@ var createMultiply = /* @__PURE__ */ factory(name62, dependencies63, (_ref) => {
     var bcolumns = bsize[1];
     var dt;
     var af = addScalar2;
+    var focusAddition = false;
     var mf = multiplyScalar2;
-    if (adt && bdt && adt === bdt && typeof adt === "string" && adt !== "mixed") {
-      dt = adt;
-      af = typed3.find(addScalar2, [dt, dt]);
-      mf = typed3.find(multiplyScalar2, [dt, dt]);
+    if (typeof adt === "string" && adt !== "mixed" && typeof bdt === "string" && bdt !== "mixed") {
+      mf = typed3.find(multiplyScalar2, [adt, bdt]);
+      focusAddition = true;
+      if (adt === bdt) {
+        dt = adt;
+        af = typed3.find(addScalar2, [dt, dt]);
+        focusAddition = false;
+      }
     }
     var c = [];
     for (var j = 0; j < bcolumns; j++) {
       var sum3 = mf(adata[0], bdata[0][j]);
       for (var i2 = 1; i2 < alength; i2++) {
-        sum3 = af(sum3, mf(adata[i2], bdata[i2][j]));
+        var prod2 = mf(adata[i2], bdata[i2][j]);
+        if (focusAddition) {
+          af = typed3.resolve(addScalar2, [sum3, prod2]).implementation;
+          focusAddition = false;
+        }
+        sum3 = af(sum3, prod2);
       }
       c[j] = sum3;
     }
@@ -13227,18 +13287,28 @@ var createMultiply = /* @__PURE__ */ factory(name62, dependencies63, (_ref) => {
     var acolumns = asize[1];
     var dt;
     var af = addScalar2;
+    var focusAddition = false;
     var mf = multiplyScalar2;
-    if (adt && bdt && adt === bdt && typeof adt === "string" && adt !== "mixed") {
-      dt = adt;
-      af = typed3.find(addScalar2, [dt, dt]);
-      mf = typed3.find(multiplyScalar2, [dt, dt]);
+    if (typeof adt === "string" && adt !== "mixed" && typeof bdt === "string" && bdt !== "mixed") {
+      mf = typed3.find(multiplyScalar2, [adt, bdt]);
+      focusAddition = true;
+      if (adt === bdt) {
+        dt = adt;
+        af = typed3.find(addScalar2, [dt, dt]);
+        focusAddition = false;
+      }
     }
     var c = [];
     for (var i2 = 0; i2 < arows; i2++) {
       var row2 = adata[i2];
       var sum3 = mf(row2[0], bdata[0]);
       for (var j = 1; j < acolumns; j++) {
-        sum3 = af(sum3, mf(row2[j], bdata[j]));
+        var prod2 = mf(row2[j], bdata[j]);
+        if (focusAddition) {
+          af = typed3.resolve(addScalar2, [sum3, prod2]).implementation;
+          focusAddition = false;
+        }
+        sum3 = af(sum3, prod2);
       }
       c[i2] = sum3;
     }
@@ -13260,11 +13330,16 @@ var createMultiply = /* @__PURE__ */ factory(name62, dependencies63, (_ref) => {
     var bcolumns = bsize[1];
     var dt;
     var af = addScalar2;
+    var focusAddition = false;
     var mf = multiplyScalar2;
-    if (adt && bdt && adt === bdt && typeof adt === "string" && adt !== "mixed" && adt !== "mixed") {
-      dt = adt;
-      af = typed3.find(addScalar2, [dt, dt]);
-      mf = typed3.find(multiplyScalar2, [dt, dt]);
+    if (typeof adt === "string" && adt !== "mixed" && typeof bdt === "string" && bdt !== "mixed") {
+      mf = typed3.find(multiplyScalar2, [adt, bdt]);
+      focusAddition = true;
+      if (adt === bdt) {
+        dt = adt;
+        af = typed3.find(addScalar2, [dt, dt]);
+        focusAddition = false;
+      }
     }
     var c = [];
     for (var i2 = 0; i2 < arows; i2++) {
@@ -13273,7 +13348,12 @@ var createMultiply = /* @__PURE__ */ factory(name62, dependencies63, (_ref) => {
       for (var j = 0; j < bcolumns; j++) {
         var sum3 = mf(row2[0], bdata[0][j]);
         for (var x = 1; x < acolumns; x++) {
-          sum3 = af(sum3, mf(row2[x], bdata[x][j]));
+          var prod2 = mf(row2[x], bdata[x][j]);
+          if (focusAddition) {
+            af = typed3.resolve(addScalar2, [sum3, prod2]).implementation;
+            focusAddition = false;
+          }
+          sum3 = af(sum3, prod2);
         }
         c[i2][j] = sum3;
       }
@@ -13300,15 +13380,18 @@ var createMultiply = /* @__PURE__ */ factory(name62, dependencies63, (_ref) => {
     var bcolumns = bsize[1];
     var dt;
     var af = addScalar2;
+    var focusAddition = false;
     var mf = multiplyScalar2;
-    var eq = equalScalar2;
-    var zero = 0;
-    if (adt && bdt && adt === bdt && typeof adt === "string" && adt !== "mixed") {
-      dt = adt;
-      af = typed3.find(addScalar2, [dt, dt]);
-      mf = typed3.find(multiplyScalar2, [dt, dt]);
-      eq = typed3.find(equalScalar2, [dt, dt]);
-      zero = typed3.convert(0, dt);
+    var isZ = isZero2;
+    if (typeof adt === "string" && adt !== "mixed" && typeof bdt === "string" && bdt !== "mixed") {
+      mf = typed3.find(multiplyScalar2, [adt, bdt]);
+      focusAddition = true;
+      if (adt === bdt) {
+        dt = adt;
+        af = typed3.find(addScalar2, [dt, dt]);
+        isZ = typed3.find(isZero2, [dt]);
+        focusAddition = false;
+      }
     }
     var cvalues = [];
     var cindex = [];
@@ -13335,10 +13418,15 @@ var createMultiply = /* @__PURE__ */ factory(name62, dependencies63, (_ref) => {
               cij = mf(adata[i2][ib], bvalues[kb]);
               last = mark;
             } else {
-              cij = af(cij, mf(adata[i2][ib], bvalues[kb]));
+              var prod2 = mf(adata[i2][ib], bvalues[kb]);
+              if (focusAddition) {
+                af = typed3.resolve(addScalar2, [cij, prod2]).implementation;
+                focusAddition = false;
+              }
+              cij = af(cij, prod2);
             }
           }
-          if (last === mark && !eq(cij, zero)) {
+          if (last === mark && !isZ(cij)) {
             cindex.push(i2);
             cvalues.push(cij);
           }
@@ -13365,22 +13453,25 @@ var createMultiply = /* @__PURE__ */ factory(name62, dependencies63, (_ref) => {
     var cptr = [];
     var dt;
     var af = addScalar2;
+    var focusAddition = false;
     var mf = multiplyScalar2;
-    var eq = equalScalar2;
-    var zero = 0;
-    if (adt && bdt && adt === bdt && typeof adt === "string" && adt !== "mixed") {
-      dt = adt;
-      af = typed3.find(addScalar2, [dt, dt]);
-      mf = typed3.find(multiplyScalar2, [dt, dt]);
-      eq = typed3.find(equalScalar2, [dt, dt]);
-      zero = typed3.convert(0, dt);
+    var isZ = isZero2;
+    if (typeof adt === "string" && adt !== "mixed" && typeof bdt === "string" && bdt !== "mixed") {
+      mf = typed3.find(multiplyScalar2, [bdt, adt]);
+      focusAddition = true;
+      if (adt === bdt) {
+        dt = adt;
+        af = typed3.find(addScalar2, [dt, dt]);
+        isZ = typed3.find(isZero2, [dt]);
+        focusAddition = false;
+      }
     }
     var x = [];
     var w = [];
     cptr[0] = 0;
     for (var ib = 0; ib < brows; ib++) {
       var vbi = bdata[ib];
-      if (!eq(vbi, zero)) {
+      if (!isZ(vbi)) {
         for (var ka0 = aptr[ib], ka1 = aptr[ib + 1], ka = ka0; ka < ka1; ka++) {
           var ia = aindex[ka];
           if (!w[ia]) {
@@ -13388,7 +13479,12 @@ var createMultiply = /* @__PURE__ */ factory(name62, dependencies63, (_ref) => {
             cindex.push(ia);
             x[ia] = mf(vbi, avalues[ka]);
           } else {
-            x[ia] = af(x[ia], mf(vbi, avalues[ka]));
+            var prod2 = mf(vbi, avalues[ka]);
+            if (focusAddition) {
+              af = typed3.resolve(addScalar2, [x[ia], prod2]).implementation;
+              focusAddition = false;
+            }
+            x[ia] = af(x[ia], prod2);
           }
         }
       }
@@ -13421,15 +13517,18 @@ var createMultiply = /* @__PURE__ */ factory(name62, dependencies63, (_ref) => {
     var bcolumns = b._size[1];
     var dt;
     var af = addScalar2;
+    var focusAddition = false;
     var mf = multiplyScalar2;
-    var eq = equalScalar2;
-    var zero = 0;
-    if (adt && bdt && adt === bdt && typeof adt === "string" && adt !== "mixed") {
-      dt = adt;
-      af = typed3.find(addScalar2, [dt, dt]);
+    var isZ = isZero2;
+    if (typeof adt === "string" && adt !== "mixed" && typeof bdt === "string" && bdt !== "mixed") {
       mf = typed3.find(multiplyScalar2, [dt, dt]);
-      eq = typed3.find(equalScalar2, [dt, dt]);
-      zero = typed3.convert(0, dt);
+      focusAddition = true;
+      if (adt === bdt) {
+        dt = adt;
+        af = typed3.find(addScalar2, [dt, dt]);
+        isZ = typed3.find(isZero2, [dt]);
+        focusAddition = false;
+      }
     }
     var cvalues = [];
     var cindex = [];
@@ -13448,7 +13547,7 @@ var createMultiply = /* @__PURE__ */ factory(name62, dependencies63, (_ref) => {
       var mark = jb + 1;
       for (var ib = 0; ib < brows; ib++) {
         var vbij = bdata[ib][jb];
-        if (!eq(vbij, zero)) {
+        if (!isZ(vbij)) {
           for (var ka0 = aptr[ib], ka1 = aptr[ib + 1], ka = ka0; ka < ka1; ka++) {
             var ia = aindex[ka];
             if (w[ia] !== mark) {
@@ -13456,7 +13555,12 @@ var createMultiply = /* @__PURE__ */ factory(name62, dependencies63, (_ref) => {
               cindex.push(ia);
               x[ia] = mf(vbij, avalues[ka]);
             } else {
-              x[ia] = af(x[ia], mf(vbij, avalues[ka]));
+              var prod2 = mf(vbij, avalues[ka]);
+              if (focusAddition) {
+                af = typed3.resolve(addScalar2, [x[ia], prod2]).implementation;
+                focusAddition = false;
+              }
+              x[ia] = af(x[ia], prod2);
             }
           }
         }
@@ -13483,11 +13587,16 @@ var createMultiply = /* @__PURE__ */ factory(name62, dependencies63, (_ref) => {
     var values = avalues && bvalues;
     var dt;
     var af = addScalar2;
+    var focusAddition = false;
     var mf = multiplyScalar2;
-    if (adt && bdt && adt === bdt && typeof adt === "string" && adt !== "mixed") {
-      dt = adt;
-      af = typed3.find(addScalar2, [dt, dt]);
-      mf = typed3.find(multiplyScalar2, [dt, dt]);
+    if (typeof adt === "string" && adt !== "mixed" && typeof bdt === "string" && bdt !== "mixed") {
+      mf = typed3.find(multiplyScalar2, [bdt, adt]);
+      focusAddition = true;
+      if (adt === bdt) {
+        dt = adt;
+        af = typed3.find(addScalar2, [dt, dt]);
+        focusAddition = false;
+      }
     }
     var cvalues = values ? [] : void 0;
     var cindex = [];
@@ -13515,7 +13624,12 @@ var createMultiply = /* @__PURE__ */ factory(name62, dependencies63, (_ref) => {
               cindex.push(ia);
               x[ia] = mf(bvalues[kb], avalues[ka]);
             } else {
-              x[ia] = af(x[ia], mf(bvalues[kb], avalues[ka]));
+              var prod2 = mf(bvalues[kb], avalues[ka]);
+              if (focusAddition) {
+                af = typed3.resolve(addScalar2, [x[ia], prod2]).implementation;
+                focusAddition = false;
+              }
+              x[ia] = af(x[ia], prod2);
             }
           }
         } else {
@@ -13593,41 +13707,88 @@ var createMultiply = /* @__PURE__ */ factory(name62, dependencies63, (_ref) => {
   });
 });
 
+// node_modules/mathjs/lib/esm/type/matrix/utils/matAlgo01xDSid.js
+var name63 = "matAlgo01xDSid";
+var dependencies64 = ["typed"];
+var createMatAlgo01xDSid = /* @__PURE__ */ factory(name63, dependencies64, (_ref) => {
+  var typed3 = _ref.typed;
+  return function algorithm1(denseMatrix, sparseMatrix, callback, inverse) {
+    var adata = denseMatrix._data;
+    var asize = denseMatrix._size;
+    var adt = denseMatrix._datatype || denseMatrix.getDataType();
+    var bvalues = sparseMatrix._values;
+    var bindex = sparseMatrix._index;
+    var bptr = sparseMatrix._ptr;
+    var bsize = sparseMatrix._size;
+    var bdt = sparseMatrix._datatype || sparseMatrix._data === void 0 ? sparseMatrix._datatype : sparseMatrix.getDataType();
+    if (asize.length !== bsize.length) {
+      throw new DimensionError(asize.length, bsize.length);
+    }
+    if (asize[0] !== bsize[0] || asize[1] !== bsize[1]) {
+      throw new RangeError("Dimension mismatch. Matrix A (" + asize + ") must match Matrix B (" + bsize + ")");
+    }
+    if (!bvalues) {
+      throw new Error("Cannot perform operation on Dense Matrix and Pattern Sparse Matrix");
+    }
+    var rows = asize[0];
+    var columns = asize[1];
+    var dt = typeof adt === "string" && adt !== "mixed" && adt === bdt ? adt : void 0;
+    var cf = dt ? typed3.find(callback, [dt, dt]) : callback;
+    var i2, j;
+    var cdata = [];
+    for (i2 = 0; i2 < rows; i2++) {
+      cdata[i2] = [];
+    }
+    var x = [];
+    var w = [];
+    for (j = 0; j < columns; j++) {
+      var mark = j + 1;
+      for (var k0 = bptr[j], k1 = bptr[j + 1], k = k0; k < k1; k++) {
+        i2 = bindex[k];
+        x[i2] = inverse ? cf(bvalues[k], adata[i2][j]) : cf(adata[i2][j], bvalues[k]);
+        w[i2] = mark;
+      }
+      for (i2 = 0; i2 < rows; i2++) {
+        if (w[i2] === mark) {
+          cdata[i2][j] = x[i2];
+        } else {
+          cdata[i2][j] = adata[i2][j];
+        }
+      }
+    }
+    return denseMatrix.createDenseMatrix({
+      data: cdata,
+      size: [rows, columns],
+      datatype: adt === denseMatrix._datatype && bdt === sparseMatrix._datatype ? dt : void 0
+    });
+  };
+});
+
 // node_modules/mathjs/lib/esm/function/arithmetic/nthRoot.js
-var name63 = "nthRoot";
-var dependencies64 = ["typed", "matrix", "equalScalar", "BigNumber", "concat"];
-var createNthRoot = /* @__PURE__ */ factory(name63, dependencies64, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    equalScalar: equalScalar2,
-    BigNumber: _BigNumber,
-    concat: concat3
-  } = _ref;
+var name64 = "nthRoot";
+var dependencies65 = ["typed", "matrix", "BigNumber"];
+var createNthRoot = /* @__PURE__ */ factory(name64, dependencies65, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, _BigNumber = _ref.BigNumber;
   var matAlgo01xDSid = createMatAlgo01xDSid({
     typed: typed3
   });
   var matAlgo02xDS0 = createMatAlgo02xDS0({
-    typed: typed3,
-    equalScalar: equalScalar2
+    typed: typed3
   });
   var matAlgo06xS0S0 = createMatAlgo06xS0S0({
-    typed: typed3,
-    equalScalar: equalScalar2
+    typed: typed3
   });
   var matAlgo11xS0s = createMatAlgo11xS0s({
-    typed: typed3,
-    equalScalar: equalScalar2
+    typed: typed3
   });
   var matrixAlgorithmSuite = createMatrixAlgorithmSuite({
     typed: typed3,
-    matrix: matrix2,
-    concat: concat3
+    matrix: matrix2
   });
   function complexErr() {
     throw new Error("Complex number not supported in function nthRoot. Use nthRoots instead.");
   }
-  return typed3(name63, {
+  return typed3(name64, {
     number: nthRootNumber,
     "number, number": nthRootNumber,
     BigNumber: (x) => _bigNthRoot(x, new _BigNumber(2)),
@@ -13695,16 +13856,11 @@ var createNthRoot = /* @__PURE__ */ factory(name63, dependencies64, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/arithmetic/sign.js
-var name64 = "sign";
-var dependencies65 = ["typed", "BigNumber", "Fraction", "complex"];
-var createSign = /* @__PURE__ */ factory(name64, dependencies65, (_ref) => {
-  var {
-    typed: typed3,
-    BigNumber: _BigNumber,
-    complex: complex2,
-    Fraction: _Fraction
-  } = _ref;
-  return typed3(name64, {
+var name65 = "sign";
+var dependencies66 = ["typed", "BigNumber", "Fraction", "complex"];
+var createSign = /* @__PURE__ */ factory(name65, dependencies66, (_ref) => {
+  var typed3 = _ref.typed, _BigNumber = _ref.BigNumber, complex2 = _ref.complex, _Fraction = _ref.Fraction;
+  return typed3(name65, {
     number: signNumber,
     Complex: function Complex3(x) {
       return x.im === 0 ? complex2(signNumber(x.re)) : x.sign();
@@ -13716,10 +13872,10 @@ var createSign = /* @__PURE__ */ factory(name64, dependencies65, (_ref) => {
       return x > 0n ? 1n : x < 0n ? -1n : 0n;
     },
     Fraction: function Fraction3(x) {
-      return new _Fraction(x.s, 1);
+      return x.n === 0n ? new _Fraction(0) : new _Fraction(x.s);
     },
     // deep map collection, skip zeros since sign(0) = 0
-    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap(x, self2, true)),
+    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap2(x, self2, true)),
     Unit: typed3.referToSelf((self2) => (x) => {
       if (!x._isDerived() && x.units[0].unit.offset !== 0) {
         throw new TypeError("sign is ambiguous for units with offset");
@@ -13730,14 +13886,10 @@ var createSign = /* @__PURE__ */ factory(name64, dependencies65, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/arithmetic/sqrt.js
-var name65 = "sqrt";
-var dependencies66 = ["config", "typed", "Complex"];
-var createSqrt = /* @__PURE__ */ factory(name65, dependencies66, (_ref) => {
-  var {
-    config: config4,
-    typed: typed3,
-    Complex: Complex3
-  } = _ref;
+var name66 = "sqrt";
+var dependencies67 = ["config", "typed", "Complex"];
+var createSqrt = /* @__PURE__ */ factory(name66, dependencies67, (_ref) => {
+  var config4 = _ref.config, typed3 = _ref.typed, Complex3 = _ref.Complex;
   return typed3("sqrt", {
     number: _sqrtNumber,
     Complex: function Complex4(x) {
@@ -13766,13 +13918,11 @@ var createSqrt = /* @__PURE__ */ factory(name65, dependencies66, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/arithmetic/square.js
-var name66 = "square";
-var dependencies67 = ["typed"];
-var createSquare = /* @__PURE__ */ factory(name66, dependencies67, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
-  return typed3(name66, {
+var name67 = "square";
+var dependencies68 = ["typed"];
+var createSquare = /* @__PURE__ */ factory(name67, dependencies68, (_ref) => {
+  var typed3 = _ref.typed;
+  return typed3(name67, {
     number: squareNumber,
     Complex: function Complex3(x) {
       return x.mul(x);
@@ -13792,19 +13942,63 @@ var createSquare = /* @__PURE__ */ factory(name66, dependencies67, (_ref) => {
   });
 });
 
+// node_modules/mathjs/lib/esm/type/matrix/utils/matAlgo10xSids.js
+var name68 = "matAlgo10xSids";
+var dependencies69 = ["typed", "DenseMatrix"];
+var createMatAlgo10xSids = /* @__PURE__ */ factory(name68, dependencies69, (_ref) => {
+  var typed3 = _ref.typed, DenseMatrix2 = _ref.DenseMatrix;
+  return function matAlgo10xSids(s, b, callback, inverse) {
+    var avalues = s._values;
+    var aindex = s._index;
+    var aptr = s._ptr;
+    var asize = s._size;
+    var adt = s._datatype;
+    if (!avalues) {
+      throw new Error("Cannot perform operation on Pattern Sparse Matrix and Scalar value");
+    }
+    var rows = asize[0];
+    var columns = asize[1];
+    var dt;
+    var cf = callback;
+    if (typeof adt === "string") {
+      dt = adt;
+      b = typed3.convert(b, dt);
+      cf = typed3.find(callback, [dt, dt]);
+    }
+    var cdata = [];
+    var x = [];
+    var w = [];
+    for (var j = 0; j < columns; j++) {
+      var mark = j + 1;
+      for (var k0 = aptr[j], k1 = aptr[j + 1], k = k0; k < k1; k++) {
+        var r = aindex[k];
+        x[r] = avalues[k];
+        w[r] = mark;
+      }
+      for (var i2 = 0; i2 < rows; i2++) {
+        if (j === 0) {
+          cdata[i2] = [];
+        }
+        if (w[i2] === mark) {
+          cdata[i2][j] = inverse ? cf(b, x[i2]) : cf(x[i2], b);
+        } else {
+          cdata[i2][j] = b;
+        }
+      }
+    }
+    return new DenseMatrix2({
+      data: cdata,
+      size: [rows, columns],
+      datatype: dt
+    });
+  };
+});
+
 // node_modules/mathjs/lib/esm/function/arithmetic/subtract.js
-var name67 = "subtract";
-var dependencies68 = ["typed", "matrix", "equalScalar", "subtractScalar", "unaryMinus", "DenseMatrix", "concat"];
-var createSubtract = /* @__PURE__ */ factory(name67, dependencies68, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    equalScalar: equalScalar2,
-    subtractScalar: subtractScalar2,
-    unaryMinus: unaryMinus2,
-    DenseMatrix: DenseMatrix2,
-    concat: concat3
-  } = _ref;
+var name69 = "subtract";
+var dependencies70 = ["typed", "matrix", "subtractScalar", "DenseMatrix"];
+var createSubtract = /* @__PURE__ */ factory(name69, dependencies70, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, subtractScalar2 = _ref.subtractScalar, DenseMatrix2 = _ref.DenseMatrix;
   var matAlgo01xDSid = createMatAlgo01xDSid({
     typed: typed3
   });
@@ -13812,8 +14006,7 @@ var createSubtract = /* @__PURE__ */ factory(name67, dependencies68, (_ref) => {
     typed: typed3
   });
   var matAlgo05xSfSf = createMatAlgo05xSfSf({
-    typed: typed3,
-    equalScalar: equalScalar2
+    typed: typed3
   });
   var matAlgo10xSids = createMatAlgo10xSids({
     typed: typed3,
@@ -13825,10 +14018,9 @@ var createSubtract = /* @__PURE__ */ factory(name67, dependencies68, (_ref) => {
   });
   var matrixAlgorithmSuite = createMatrixAlgorithmSuite({
     typed: typed3,
-    matrix: matrix2,
-    concat: concat3
+    matrix: matrix2
   });
-  return typed3(name67, {
+  return typed3(name69, {
     "any, any": subtractScalar2
   }, matrixAlgorithmSuite({
     elop: subtractScalar2,
@@ -13841,19 +14033,27 @@ var createSubtract = /* @__PURE__ */ factory(name67, dependencies68, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/arithmetic/xgcd.js
-var name68 = "xgcd";
-var dependencies69 = ["typed", "config", "matrix", "BigNumber"];
-var createXgcd = /* @__PURE__ */ factory(name68, dependencies69, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    matrix: matrix2,
-    BigNumber: BigNumber2
-  } = _ref;
-  return typed3(name68, {
+var name70 = "xgcd";
+var dependencies71 = ["typed", "config", "matrix", "BigNumber"];
+var createXgcd = /* @__PURE__ */ factory(name70, dependencies71, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, matrix2 = _ref.matrix, BigNumber2 = _ref.BigNumber;
+  return typed3(name70, {
     "number, number": function number_number(a, b) {
       var res = xgcdNumber(a, b);
       return config4.matrix === "Array" ? res : matrix2(res);
+    },
+    "bigint, bigint": _xgcdBigint,
+    "number, bigint": function number_bigint(a, b) {
+      if (!isInteger2(a)) {
+        throw new Error("xgcd: first argument ".concat(a, " not an integer"));
+      }
+      return _xgcdBigint(BigInt(a), b);
+    },
+    "bigint, number": function bigint_number(a, b) {
+      if (!isInteger2(b)) {
+        throw new Error("xgcd: second argument ".concat(b, " not an integer"));
+      }
+      return _xgcdBigint(a, BigInt(b));
     },
     "BigNumber, BigNumber": _xgcdBigNumber
     // TODO: implement support for Fraction
@@ -13891,49 +14091,58 @@ var createXgcd = /* @__PURE__ */ factory(name68, dependencies69, (_ref) => {
     }
     return config4.matrix === "Array" ? res : matrix2(res);
   }
+  function _xgcdBigint(a, b) {
+    var x = 0n;
+    var lastx = 1n;
+    var y = 1n;
+    var lasty = 0n;
+    while (b !== 0n) {
+      var q = a / b;
+      var r = a - q * b;
+      var temp = x;
+      x = lastx - q * x;
+      lastx = temp;
+      temp = y;
+      y = lasty - q * y;
+      lasty = temp;
+      a = b;
+      b = r;
+    }
+    var res = a < 0n ? [-a, -lastx, -lasty] : [a, a !== 0n ? lastx : 0n, lasty];
+    return config4.matrix === "Array" ? res : matrix2(res);
+  }
 });
 
 // node_modules/mathjs/lib/esm/function/arithmetic/invmod.js
-var name69 = "invmod";
-var dependencies70 = ["typed", "config", "BigNumber", "xgcd", "equal", "smaller", "mod", "add", "isInteger"];
-var createInvmod = /* @__PURE__ */ factory(name69, dependencies70, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    BigNumber: BigNumber2,
-    xgcd: xgcd2,
-    equal: equal2,
-    smaller: smaller2,
-    mod: mod3,
-    add: add3,
-    isInteger: isInteger3
-  } = _ref;
-  return typed3(name69, {
-    "number, number": invmod2,
-    "BigNumber, BigNumber": invmod2
+var name71 = "invmod";
+var dependencies72 = ["typed", "config", "BigNumber", "xgcd", "equalScalar", "mod", "isInteger", "isZero"];
+var createInvmod = /* @__PURE__ */ factory(name71, dependencies72, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, BigNumber2 = _ref.BigNumber, xgcd2 = _ref.xgcd, equalScalar2 = _ref.equalScalar, mod3 = _ref.mod, isInteger4 = _ref.isInteger, isZero2 = _ref.isZero;
+  return typed3(name71, {
+    "bigint, bigint": invmodUnchecked,
+    "number | BigNumber, number | BigNumber | bigint": invmod2,
+    "bigint, number | BigNumber": invmod2
   });
   function invmod2(a, b) {
-    if (!isInteger3(a) || !isInteger3(b)) throw new Error("Parameters in function invmod must be integer numbers");
+    if (!isInteger4(a) || !isInteger4(b)) {
+      throw new Error("Arguments of invmod must be integers, not ".concat(a, " and ").concat(b));
+    }
+    return invmodUnchecked(a, b);
+  }
+  function invmodUnchecked(a, b) {
+    if (isZero2(b)) return NaN;
     a = mod3(a, b);
-    if (equal2(b, 0)) throw new Error("Divisor must be non zero");
-    var res = xgcd2(a, b);
-    res = res.valueOf();
-    var [gcd3, inv2] = res;
-    if (!equal2(gcd3, BigNumber2(1))) return NaN;
-    inv2 = mod3(inv2, b);
-    if (smaller2(inv2, BigNumber2(0))) inv2 = add3(inv2, b);
-    return inv2;
+    var _xgcd$valueOf = xgcd2(a, b).valueOf(), _xgcd$valueOf2 = _slicedToArray(_xgcd$valueOf, 2), gcd3 = _xgcd$valueOf2[0], inv2 = _xgcd$valueOf2[1];
+    if (!equalScalar2(gcd3, 1)) return NaN;
+    return mod3(inv2, b);
   }
 });
 
 // node_modules/mathjs/lib/esm/type/matrix/utils/matAlgo09xS0Sf.js
-var name70 = "matAlgo09xS0Sf";
-var dependencies71 = ["typed", "equalScalar"];
-var createMatAlgo09xS0Sf = /* @__PURE__ */ factory(name70, dependencies71, (_ref) => {
-  var {
-    typed: typed3,
-    equalScalar: equalScalar2
-  } = _ref;
+var name72 = "matAlgo09xS0Sf";
+var dependencies73 = ["typed"];
+var createMatAlgo09xS0Sf = /* @__PURE__ */ factory(name72, dependencies73, (_ref) => {
+  var typed3 = _ref.typed;
   return function matAlgo09xS0Sf(a, b, callback) {
     var avalues = a._values;
     var aindex = a._index;
@@ -13954,14 +14163,26 @@ var createMatAlgo09xS0Sf = /* @__PURE__ */ factory(name70, dependencies71, (_ref
     var rows = asize[0];
     var columns = asize[1];
     var dt;
-    var eq = equalScalar2;
+    var isZ = a.isZero_Full;
     var zero = 0;
     var cf = callback;
     if (typeof adt === "string" && adt === bdt && adt !== "mixed") {
       dt = adt;
-      eq = typed3.find(equalScalar2, [dt, dt]);
-      zero = typed3.convert(0, dt);
-      cf = typed3.find(callback, [dt, dt]);
+      if (adt === a._datatype) {
+        zero = a.zero;
+      } else if (adt === b._datatype) {
+        zero = b.zero;
+      } else {
+        zero = typed3.convert(0, adt);
+      }
+    }
+    if (dt === a._datatype) {
+      isZ = a.isZero;
+    } else if (dt === b._datatype) {
+      isZ = b.isZero;
+    }
+    if (typeof adt === "string" && adt !== "mixed" && typeof bdt === "string" && bdt !== "mixed") {
+      cf = typed3.find(callback, [adt, bdt]);
     }
     var cvalues = avalues && bvalues ? [] : void 0;
     var cindex = [];
@@ -13984,7 +14205,7 @@ var createMatAlgo09xS0Sf = /* @__PURE__ */ factory(name70, dependencies71, (_ref
         if (x) {
           var vb = w[i2] === mark ? x[i2] : zero;
           var vc = cf(avalues[k], vb);
-          if (!eq(vc, zero)) {
+          if (!isZ(vc)) {
             cindex.push(i2);
             cvalues.push(vc);
           }
@@ -14005,34 +14226,24 @@ var createMatAlgo09xS0Sf = /* @__PURE__ */ factory(name70, dependencies71, (_ref
 });
 
 // node_modules/mathjs/lib/esm/function/arithmetic/dotMultiply.js
-var name71 = "dotMultiply";
-var dependencies72 = ["typed", "matrix", "equalScalar", "multiplyScalar", "concat"];
-var createDotMultiply = /* @__PURE__ */ factory(name71, dependencies72, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    equalScalar: equalScalar2,
-    multiplyScalar: multiplyScalar2,
-    concat: concat3
-  } = _ref;
+var name73 = "dotMultiply";
+var dependencies74 = ["typed", "matrix", "multiplyScalar"];
+var createDotMultiply = /* @__PURE__ */ factory(name73, dependencies74, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, multiplyScalar2 = _ref.multiplyScalar;
   var matAlgo02xDS0 = createMatAlgo02xDS0({
-    typed: typed3,
-    equalScalar: equalScalar2
+    typed: typed3
   });
   var matAlgo09xS0Sf = createMatAlgo09xS0Sf({
-    typed: typed3,
-    equalScalar: equalScalar2
+    typed: typed3
   });
   var matAlgo11xS0s = createMatAlgo11xS0s({
-    typed: typed3,
-    equalScalar: equalScalar2
+    typed: typed3
   });
   var matrixAlgorithmSuite = createMatrixAlgorithmSuite({
     typed: typed3,
-    matrix: matrix2,
-    concat: concat3
+    matrix: matrix2
   });
-  return typed3(name71, matrixAlgorithmSuite({
+  return typed3(name73, matrixAlgorithmSuite({
     elop: multiplyScalar2,
     SS: matAlgo09xS0Sf,
     DS: matAlgo02xDS0,
@@ -14316,33 +14527,24 @@ function rightArithShiftBigNumber(x, y) {
 }
 
 // node_modules/mathjs/lib/esm/function/bitwise/bitAnd.js
-var name72 = "bitAnd";
-var dependencies73 = ["typed", "matrix", "equalScalar", "concat"];
-var createBitAnd = /* @__PURE__ */ factory(name72, dependencies73, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    equalScalar: equalScalar2,
-    concat: concat3
-  } = _ref;
+var name74 = "bitAnd";
+var dependencies75 = ["typed", "matrix"];
+var createBitAnd = /* @__PURE__ */ factory(name74, dependencies75, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix;
   var matAlgo02xDS0 = createMatAlgo02xDS0({
-    typed: typed3,
-    equalScalar: equalScalar2
+    typed: typed3
   });
   var matAlgo06xS0S0 = createMatAlgo06xS0S0({
-    typed: typed3,
-    equalScalar: equalScalar2
+    typed: typed3
   });
   var matAlgo11xS0s = createMatAlgo11xS0s({
-    typed: typed3,
-    equalScalar: equalScalar2
+    typed: typed3
   });
   var matrixAlgorithmSuite = createMatrixAlgorithmSuite({
     typed: typed3,
-    matrix: matrix2,
-    concat: concat3
+    matrix: matrix2
   });
-  return typed3(name72, {
+  return typed3(name74, {
     "number, number": bitAndNumber,
     "BigNumber, BigNumber": bitAndBigNumber,
     "bigint, bigint": (x, y) => x & y
@@ -14354,37 +14556,131 @@ var createBitAnd = /* @__PURE__ */ factory(name72, dependencies73, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/bitwise/bitNot.js
-var name73 = "bitNot";
-var dependencies74 = ["typed"];
-var createBitNot = /* @__PURE__ */ factory(name73, dependencies74, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
-  return typed3(name73, {
+var name75 = "bitNot";
+var dependencies76 = ["typed"];
+var createBitNot = /* @__PURE__ */ factory(name75, dependencies76, (_ref) => {
+  var typed3 = _ref.typed;
+  return typed3(name75, {
     number: bitNotNumber,
     BigNumber: bitNotBigNumber,
     bigint: (x) => ~x,
-    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap(x, self2))
+    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap2(x, self2))
   });
 });
 
+// node_modules/mathjs/lib/esm/type/matrix/utils/matAlgo04xSidSid.js
+var name76 = "matAlgo04xSidSid";
+var dependencies77 = ["typed"];
+var createMatAlgo04xSidSid = /* @__PURE__ */ factory(name76, dependencies77, (_ref) => {
+  var typed3 = _ref.typed;
+  return function matAlgo04xSidSid(a, b, callback) {
+    var avalues = a._values;
+    var aindex = a._index;
+    var aptr = a._ptr;
+    var asize = a._size;
+    var adt = a._datatype || a._data === void 0 ? a._datatype : a.getDataType();
+    var bvalues = b._values;
+    var bindex = b._index;
+    var bptr = b._ptr;
+    var bsize = b._size;
+    var bdt = b._datatype || b._data === void 0 ? b._datatype : b.getDataType();
+    if (asize.length !== bsize.length) {
+      throw new DimensionError(asize.length, bsize.length);
+    }
+    if (asize[0] !== bsize[0] || asize[1] !== bsize[1]) {
+      throw new RangeError("Dimension mismatch. Matrix A (" + asize + ") must match Matrix B (" + bsize + ")");
+    }
+    var rows = asize[0];
+    var columns = asize[1];
+    var dt;
+    var isZ = a.isZero_Full;
+    var cf = callback;
+    if (typeof adt === "string" && adt === bdt && adt !== "mixed") {
+      dt = adt;
+    }
+    if (dt === a._datatype) {
+      isZ = a.isZero;
+    } else if (dt === b._datatype) {
+      isZ = b.isZero;
+    }
+    if (typeof adt === "string" && adt !== "mixed" && typeof bdt === "string" && bdt !== "mixed") {
+      cf = typed3.find(callback, [adt, bdt]);
+    }
+    var cvalues = avalues && bvalues ? [] : void 0;
+    var cindex = [];
+    var cptr = [];
+    var xa = avalues && bvalues ? [] : void 0;
+    var xb = avalues && bvalues ? [] : void 0;
+    var wa = [];
+    var wb = [];
+    var i2, j, k, k0, k1;
+    for (j = 0; j < columns; j++) {
+      cptr[j] = cindex.length;
+      var mark = j + 1;
+      for (k0 = aptr[j], k1 = aptr[j + 1], k = k0; k < k1; k++) {
+        i2 = aindex[k];
+        cindex.push(i2);
+        wa[i2] = mark;
+        if (xa) {
+          xa[i2] = avalues[k];
+        }
+      }
+      for (k0 = bptr[j], k1 = bptr[j + 1], k = k0; k < k1; k++) {
+        i2 = bindex[k];
+        if (wa[i2] === mark) {
+          if (xa) {
+            var v = cf(xa[i2], bvalues[k]);
+            if (!isZ(v)) {
+              xa[i2] = v;
+            } else {
+              wa[i2] = null;
+            }
+          }
+        } else {
+          cindex.push(i2);
+          wb[i2] = mark;
+          if (xb) {
+            xb[i2] = bvalues[k];
+          }
+        }
+      }
+      if (xa && xb) {
+        k = cptr[j];
+        while (k < cindex.length) {
+          i2 = cindex[k];
+          if (wa[i2] === mark) {
+            cvalues[k] = xa[i2];
+            k++;
+          } else if (wb[i2] === mark) {
+            cvalues[k] = xb[i2];
+            k++;
+          } else {
+            cindex.splice(k, 1);
+          }
+        }
+      }
+    }
+    cptr[columns] = cindex.length;
+    return a.createSparseMatrix({
+      values: cvalues,
+      index: cindex,
+      ptr: cptr,
+      size: [rows, columns],
+      datatype: adt === a._datatype && bdt === b._datatype ? dt : void 0
+    });
+  };
+});
+
 // node_modules/mathjs/lib/esm/function/bitwise/bitOr.js
-var name74 = "bitOr";
-var dependencies75 = ["typed", "matrix", "equalScalar", "DenseMatrix", "concat"];
-var createBitOr = /* @__PURE__ */ factory(name74, dependencies75, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    equalScalar: equalScalar2,
-    DenseMatrix: DenseMatrix2,
-    concat: concat3
-  } = _ref;
+var name77 = "bitOr";
+var dependencies78 = ["typed", "matrix", "DenseMatrix"];
+var createBitOr = /* @__PURE__ */ factory(name77, dependencies78, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, DenseMatrix2 = _ref.DenseMatrix;
   var matAlgo01xDSid = createMatAlgo01xDSid({
     typed: typed3
   });
   var matAlgo04xSidSid = createMatAlgo04xSidSid({
-    typed: typed3,
-    equalScalar: equalScalar2
+    typed: typed3
   });
   var matAlgo10xSids = createMatAlgo10xSids({
     typed: typed3,
@@ -14392,10 +14688,9 @@ var createBitOr = /* @__PURE__ */ factory(name74, dependencies75, (_ref) => {
   });
   var matrixAlgorithmSuite = createMatrixAlgorithmSuite({
     typed: typed3,
-    matrix: matrix2,
-    concat: concat3
+    matrix: matrix2
   });
-  return typed3(name74, {
+  return typed3(name77, {
     "number, number": bitOrNumber,
     "BigNumber, BigNumber": bitOrBigNumber,
     "bigint, bigint": (x, y) => x | y
@@ -14407,13 +14702,10 @@ var createBitOr = /* @__PURE__ */ factory(name74, dependencies75, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/type/matrix/utils/matAlgo07xSSf.js
-var name75 = "matAlgo07xSSf";
-var dependencies76 = ["typed", "DenseMatrix"];
-var createMatAlgo07xSSf = /* @__PURE__ */ factory(name75, dependencies76, (_ref) => {
-  var {
-    typed: typed3,
-    DenseMatrix: DenseMatrix2
-  } = _ref;
+var name78 = "matAlgo07xSSf";
+var dependencies79 = ["typed", "SparseMatrix"];
+var createMatAlgo07xSSf = /* @__PURE__ */ factory(name78, dependencies79, (_ref) => {
+  var typed3 = _ref.typed, SparseMatrix2 = _ref.SparseMatrix;
   return function matAlgo07xSSf(a, b, callback) {
     var asize = a._size;
     var adt = a._datatype || a._data === void 0 ? a._datatype : a.getDataType();
@@ -14432,30 +14724,45 @@ var createMatAlgo07xSSf = /* @__PURE__ */ factory(name75, dependencies76, (_ref)
     var cf = callback;
     if (typeof adt === "string" && adt === bdt && adt !== "mixed") {
       dt = adt;
-      zero = typed3.convert(0, dt);
-      cf = typed3.find(callback, [dt, dt]);
+      if (dt === a._datatype) {
+        zero = a.zero;
+      } else if (dt === b._datatype) {
+        zero = b.zero;
+      } else {
+        zero = typed3.convert(0, dt);
+      }
     }
-    var i2, j;
-    var cdata = [];
-    for (i2 = 0; i2 < rows; i2++) {
-      cdata[i2] = [];
+    if (typeof adt === "string" && adt !== "mixed" && typeof bdt === "string" && bdt !== "mixed") {
+      cf = typed3.find(callback, [adt, bdt]);
     }
+    var cvalues = [];
+    var cindex = [];
+    var cptr = new Array(columns + 1).fill(0);
     var xa = [];
     var xb = [];
     var wa = [];
     var wb = [];
-    for (j = 0; j < columns; j++) {
+    for (var j = 0; j < columns; j++) {
       var mark = j + 1;
+      var nonZeroCount = 0;
       _scatter(a, j, wa, xa, mark);
       _scatter(b, j, wb, xb, mark);
-      for (i2 = 0; i2 < rows; i2++) {
+      for (var i2 = 0; i2 < rows; i2++) {
         var va = wa[i2] === mark ? xa[i2] : zero;
         var vb = wb[i2] === mark ? xb[i2] : zero;
-        cdata[i2][j] = cf(va, vb);
+        var cij = cf(va, vb);
+        if (cij !== 0 && cij !== false) {
+          cindex.push(i2);
+          cvalues.push(cij);
+          nonZeroCount++;
+        }
       }
+      cptr[j + 1] = cptr[j] + nonZeroCount;
     }
-    return new DenseMatrix2({
-      data: cdata,
+    return new SparseMatrix2({
+      values: cvalues,
+      index: cindex,
+      ptr: cptr,
       size: [rows, columns],
       datatype: adt === a._datatype && bdt === b._datatype ? dt : void 0
     });
@@ -14473,21 +14780,16 @@ var createMatAlgo07xSSf = /* @__PURE__ */ factory(name75, dependencies76, (_ref)
 });
 
 // node_modules/mathjs/lib/esm/function/bitwise/bitXor.js
-var name76 = "bitXor";
-var dependencies77 = ["typed", "matrix", "DenseMatrix", "concat"];
-var createBitXor = /* @__PURE__ */ factory(name76, dependencies77, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    DenseMatrix: DenseMatrix2,
-    concat: concat3
-  } = _ref;
+var name79 = "bitXor";
+var dependencies80 = ["typed", "matrix", "DenseMatrix", "SparseMatrix"];
+var createBitXor = /* @__PURE__ */ factory(name79, dependencies80, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, DenseMatrix2 = _ref.DenseMatrix, SparseMatrix2 = _ref.SparseMatrix;
   var matAlgo03xDSf = createMatAlgo03xDSf({
     typed: typed3
   });
   var matAlgo07xSSf = createMatAlgo07xSSf({
     typed: typed3,
-    DenseMatrix: DenseMatrix2
+    SparseMatrix: SparseMatrix2
   });
   var matAlgo12xSfs = createMatAlgo12xSfs({
     typed: typed3,
@@ -14495,10 +14797,9 @@ var createBitXor = /* @__PURE__ */ factory(name76, dependencies77, (_ref) => {
   });
   var matrixAlgorithmSuite = createMatrixAlgorithmSuite({
     typed: typed3,
-    matrix: matrix2,
-    concat: concat3
+    matrix: matrix2
   });
-  return typed3(name76, {
+  return typed3(name79, {
     "number, number": bitXorNumber,
     "BigNumber, BigNumber": bitXor,
     "bigint, bigint": (x, y) => x ^ y
@@ -14510,13 +14811,11 @@ var createBitXor = /* @__PURE__ */ factory(name76, dependencies77, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/complex/arg.js
-var name77 = "arg";
-var dependencies78 = ["typed"];
-var createArg = /* @__PURE__ */ factory(name77, dependencies78, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
-  return typed3(name77, {
+var name80 = "arg";
+var dependencies81 = ["typed"];
+var createArg = /* @__PURE__ */ factory(name80, dependencies81, (_ref) => {
+  var typed3 = _ref.typed;
+  return typed3(name80, {
     number: function number2(x) {
       return Math.atan2(0, x);
     },
@@ -14527,61 +14826,54 @@ var createArg = /* @__PURE__ */ factory(name77, dependencies78, (_ref) => {
       return x.arg();
     },
     // TODO: implement BigNumber support for function arg
-    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap(x, self2))
+    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap2(x, self2))
   });
 });
 
 // node_modules/mathjs/lib/esm/function/complex/conj.js
-var name78 = "conj";
-var dependencies79 = ["typed"];
-var createConj = /* @__PURE__ */ factory(name78, dependencies79, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
-  return typed3(name78, {
+var name81 = "conj";
+var dependencies82 = ["typed"];
+var createConj = /* @__PURE__ */ factory(name81, dependencies82, (_ref) => {
+  var typed3 = _ref.typed;
+  return typed3(name81, {
     "number | BigNumber | Fraction": (x) => x,
     Complex: (x) => x.conjugate(),
-    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap(x, self2))
+    Unit: typed3.referToSelf((self2) => (x) => new x.constructor(self2(x.toNumeric()), x.formatUnits())),
+    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap2(x, self2))
   });
 });
 
 // node_modules/mathjs/lib/esm/function/complex/im.js
-var name79 = "im";
-var dependencies80 = ["typed"];
-var createIm = /* @__PURE__ */ factory(name79, dependencies80, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
-  return typed3(name79, {
+var name82 = "im";
+var dependencies83 = ["typed"];
+var createIm = /* @__PURE__ */ factory(name82, dependencies83, (_ref) => {
+  var typed3 = _ref.typed;
+  return typed3(name82, {
     number: () => 0,
     "BigNumber | Fraction": (x) => x.mul(0),
     Complex: (x) => x.im,
-    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap(x, self2))
+    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap2(x, self2))
   });
 });
 
 // node_modules/mathjs/lib/esm/function/complex/re.js
-var name80 = "re";
-var dependencies81 = ["typed"];
-var createRe = /* @__PURE__ */ factory(name80, dependencies81, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
-  return typed3(name80, {
+var name83 = "re";
+var dependencies84 = ["typed"];
+var createRe = /* @__PURE__ */ factory(name83, dependencies84, (_ref) => {
+  var typed3 = _ref.typed;
+  return typed3(name83, {
     "number | BigNumber | Fraction": (x) => x,
     Complex: (x) => x.re,
-    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap(x, self2))
+    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap2(x, self2))
   });
 });
 
 // node_modules/mathjs/lib/esm/function/logical/not.js
-var name81 = "not";
-var dependencies82 = ["typed"];
-var createNot = /* @__PURE__ */ factory(name81, dependencies82, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
-  return typed3(name81, {
+var name84 = "not";
+var dependencies85 = ["typed"];
+var createNot = /* @__PURE__ */ factory(name84, dependencies85, (_ref) => {
+  var typed3 = _ref.typed;
+  return typed3(name84, {
     "null | undefined": () => true,
     number: notNumber,
     Complex: function Complex3(x) {
@@ -14592,27 +14884,59 @@ var createNot = /* @__PURE__ */ factory(name81, dependencies82, (_ref) => {
     },
     bigint: (x) => !x,
     Unit: typed3.referToSelf((self2) => (x) => typed3.find(self2, x.valueType())(x.value)),
-    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap(x, self2))
+    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap2(x, self2))
+  });
+});
+
+// node_modules/mathjs/lib/esm/function/logical/nullish.js
+var name85 = "nullish";
+var dependencies86 = ["typed", "matrix", "size", "flatten", "deepEqual"];
+var createNullish = /* @__PURE__ */ factory(name85, dependencies86, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, size2 = _ref.size, flatten3 = _ref.flatten, deepEqual2 = _ref.deepEqual;
+  var matAlgo03xDSf = createMatAlgo03xDSf({
+    typed: typed3
+  });
+  var matAlgo14xDs = createMatAlgo14xDs({
+    typed: typed3
+  });
+  var matAlgo13xDD = createMatAlgo13xDD({
+    typed: typed3
+  });
+  return typed3(name85, {
+    // Scalar and SparseMatrix-first short-circuit handlers
+    "number|bigint|Complex|BigNumber|Fraction|Unit|string|boolean|SparseMatrix, any": (x, _y) => x,
+    "null, any": (_x, y) => y,
+    "undefined, any": (_x, y) => y,
+    // SparseMatrix-first with collection RHS: enforce exact shape match
+    "SparseMatrix, Array | Matrix": (x, y) => {
+      var sx = size2(x);
+      var sy = size2(y);
+      if (deepEqual2(sx, sy)) return x;
+      throw new DimensionError(sx, sy);
+    },
+    // DenseMatrix-first handlers (no broadcasting between collections)
+    "DenseMatrix, DenseMatrix": typed3.referToSelf((self2) => (x, y) => matAlgo13xDD(x, y, self2)),
+    "DenseMatrix, SparseMatrix": typed3.referToSelf((self2) => (x, y) => matAlgo03xDSf(x, y, self2, false)),
+    "DenseMatrix, Array": typed3.referToSelf((self2) => (x, y) => matAlgo13xDD(x, matrix2(y), self2)),
+    "DenseMatrix, any": typed3.referToSelf((self2) => (x, y) => matAlgo14xDs(x, y, self2, false)),
+    // Array-first handlers (bridge via matrix() where needed)
+    "Array, Array": typed3.referToSelf((self2) => (x, y) => matAlgo13xDD(matrix2(x), matrix2(y), self2).valueOf()),
+    "Array, DenseMatrix": typed3.referToSelf((self2) => (x, y) => matAlgo13xDD(matrix2(x), y, self2)),
+    "Array, SparseMatrix": typed3.referToSelf((self2) => (x, y) => matAlgo03xDSf(matrix2(x), y, self2, false)),
+    "Array, any": typed3.referToSelf((self2) => (x, y) => matAlgo14xDs(matrix2(x), y, self2, false).valueOf())
   });
 });
 
 // node_modules/mathjs/lib/esm/function/logical/or.js
-var name82 = "or";
-var dependencies83 = ["typed", "matrix", "equalScalar", "DenseMatrix", "concat"];
-var createOr = /* @__PURE__ */ factory(name82, dependencies83, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    equalScalar: equalScalar2,
-    DenseMatrix: DenseMatrix2,
-    concat: concat3
-  } = _ref;
+var name86 = "or";
+var dependencies87 = ["typed", "matrix", "DenseMatrix"];
+var createOr = /* @__PURE__ */ factory(name86, dependencies87, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, DenseMatrix2 = _ref.DenseMatrix;
   var matAlgo03xDSf = createMatAlgo03xDSf({
     typed: typed3
   });
   var matAlgo05xSfSf = createMatAlgo05xSfSf({
-    typed: typed3,
-    equalScalar: equalScalar2
+    typed: typed3
   });
   var matAlgo12xSfs = createMatAlgo12xSfs({
     typed: typed3,
@@ -14620,10 +14944,9 @@ var createOr = /* @__PURE__ */ factory(name82, dependencies83, (_ref) => {
   });
   var matrixAlgorithmSuite = createMatrixAlgorithmSuite({
     typed: typed3,
-    matrix: matrix2,
-    concat: concat3
+    matrix: matrix2
   });
-  return typed3(name82, {
+  return typed3(name86, {
     "number, number": orNumber,
     "Complex, Complex": function Complex_Complex(x, y) {
       return x.re !== 0 || x.im !== 0 || y.re !== 0 || y.im !== 0;
@@ -14641,21 +14964,16 @@ var createOr = /* @__PURE__ */ factory(name82, dependencies83, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/logical/xor.js
-var name83 = "xor";
-var dependencies84 = ["typed", "matrix", "DenseMatrix", "concat"];
-var createXor = /* @__PURE__ */ factory(name83, dependencies84, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    DenseMatrix: DenseMatrix2,
-    concat: concat3
-  } = _ref;
+var name87 = "xor";
+var dependencies88 = ["typed", "matrix", "DenseMatrix", "SparseMatrix"];
+var createXor = /* @__PURE__ */ factory(name87, dependencies88, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, DenseMatrix2 = _ref.DenseMatrix, SparseMatrix2 = _ref.SparseMatrix;
   var matAlgo03xDSf = createMatAlgo03xDSf({
     typed: typed3
   });
   var matAlgo07xSSf = createMatAlgo07xSSf({
     typed: typed3,
-    DenseMatrix: DenseMatrix2
+    SparseMatrix: SparseMatrix2
   });
   var matAlgo12xSfs = createMatAlgo12xSfs({
     typed: typed3,
@@ -14663,10 +14981,9 @@ var createXor = /* @__PURE__ */ factory(name83, dependencies84, (_ref) => {
   });
   var matrixAlgorithmSuite = createMatrixAlgorithmSuite({
     typed: typed3,
-    matrix: matrix2,
-    concat: concat3
+    matrix: matrix2
   });
-  return typed3(name83, {
+  return typed3(name87, {
     "number, number": xorNumber,
     "Complex, Complex": function Complex_Complex(x, y) {
       return (x.re !== 0 || x.im !== 0) !== (y.re !== 0 || y.im !== 0);
@@ -14684,15 +15001,11 @@ var createXor = /* @__PURE__ */ factory(name83, dependencies84, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/concat.js
-var name84 = "concat";
-var dependencies85 = ["typed", "matrix", "isInteger"];
-var createConcat = /* @__PURE__ */ factory(name84, dependencies85, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    isInteger: isInteger3
-  } = _ref;
-  return typed3(name84, {
+var name88 = "concat";
+var dependencies89 = ["typed", "matrix", "isInteger"];
+var createConcat = /* @__PURE__ */ factory(name88, dependencies89, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, isInteger4 = _ref.isInteger;
+  return typed3(name88, {
     // TODO: change signature to '...Array | Matrix, dim?' when supported
     "...Array | Matrix | number | BigNumber": function Array__Matrix__number__BigNumber(args) {
       var i2;
@@ -14712,7 +15025,7 @@ var createConcat = /* @__PURE__ */ factory(name84, dependencies85, (_ref) => {
           }
           prevDim = dim;
           dim = arg2.valueOf();
-          if (!isInteger3(dim)) {
+          if (!isInteger4(dim)) {
             throw new TypeError("Integer number expected for dimension");
           }
           if (dim < 0 || i2 > 0 && dim > prevDim) {
@@ -14745,16 +15058,11 @@ var createConcat = /* @__PURE__ */ factory(name84, dependencies85, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/column.js
-var name85 = "column";
-var dependencies86 = ["typed", "Index", "matrix", "range"];
-var createColumn = /* @__PURE__ */ factory(name85, dependencies86, (_ref) => {
-  var {
-    typed: typed3,
-    Index: Index2,
-    matrix: matrix2,
-    range: range2
-  } = _ref;
-  return typed3(name85, {
+var name89 = "column";
+var dependencies90 = ["typed", "Index", "matrix", "range"];
+var createColumn = /* @__PURE__ */ factory(name89, dependencies90, (_ref) => {
+  var typed3 = _ref.typed, Index2 = _ref.Index, matrix2 = _ref.matrix, range2 = _ref.range;
+  return typed3(name89, {
     "Matrix, number": _column,
     "Array, number": function Array_number(value, column2) {
       return _column(matrix2(clone(value)), column2).valueOf();
@@ -14766,22 +15074,18 @@ var createColumn = /* @__PURE__ */ factory(name85, dependencies86, (_ref) => {
     }
     validateIndex(column2, value.size()[1]);
     var rowRange = range2(0, value.size()[0]);
-    var index2 = new Index2(rowRange, column2);
+    var index2 = new Index2(rowRange, [column2]);
     var result = value.subset(index2);
     return isMatrix(result) ? result : matrix2([[result]]);
   }
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/count.js
-var name86 = "count";
-var dependencies87 = ["typed", "size", "prod"];
-var createCount = /* @__PURE__ */ factory(name86, dependencies87, (_ref) => {
-  var {
-    typed: typed3,
-    size: size2,
-    prod: prod2
-  } = _ref;
-  return typed3(name86, {
+var name90 = "count";
+var dependencies91 = ["typed", "size", "prod"];
+var createCount = /* @__PURE__ */ factory(name90, dependencies91, (_ref) => {
+  var typed3 = _ref.typed, size2 = _ref.size, prod2 = _ref.prod;
+  return typed3(name90, {
     string: function string2(x) {
       return x.length;
     },
@@ -14792,16 +15096,11 @@ var createCount = /* @__PURE__ */ factory(name86, dependencies87, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/cross.js
-var name87 = "cross";
-var dependencies88 = ["typed", "matrix", "subtract", "multiply"];
-var createCross = /* @__PURE__ */ factory(name87, dependencies88, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    subtract: subtract2,
-    multiply: multiply2
-  } = _ref;
-  return typed3(name87, {
+var name91 = "cross";
+var dependencies92 = ["typed", "matrix", "subtract", "multiply"];
+var createCross = /* @__PURE__ */ factory(name91, dependencies92, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, subtract2 = _ref.subtract, multiply2 = _ref.multiply;
+  return typed3(name91, {
     "Matrix, Matrix": function Matrix_Matrix(x, y) {
       return matrix2(_cross(x.toArray(), y.toArray()));
     },
@@ -14832,16 +15131,11 @@ var createCross = /* @__PURE__ */ factory(name87, dependencies88, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/diag.js
-var name88 = "diag";
-var dependencies89 = ["typed", "matrix", "DenseMatrix", "SparseMatrix"];
-var createDiag = /* @__PURE__ */ factory(name88, dependencies89, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    DenseMatrix: DenseMatrix2,
-    SparseMatrix: SparseMatrix2
-  } = _ref;
-  return typed3(name88, {
+var name92 = "diag";
+var dependencies93 = ["typed", "matrix", "DenseMatrix", "SparseMatrix"];
+var createDiag = /* @__PURE__ */ factory(name92, dependencies93, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, DenseMatrix2 = _ref.DenseMatrix, SparseMatrix2 = _ref.SparseMatrix;
+  return typed3(name92, {
     // FIXME: simplify this huge amount of signatures as soon as typed-function supports optional arguments
     Array: function Array2(x) {
       return _diag(x, 0, arraySize(x), null);
@@ -14881,7 +15175,7 @@ var createDiag = /* @__PURE__ */ factory(name88, dependencies89, (_ref) => {
     }
   });
   function _diag(x, k, size2, format5) {
-    if (!isInteger(k)) {
+    if (!isInteger2(k)) {
       throw new TypeError("Second parameter in function diag must be an integer");
     }
     var kSuper = k > 0 ? k : 0;
@@ -14923,12 +15217,10 @@ var createDiag = /* @__PURE__ */ factory(name88, dependencies89, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/filter.js
-var name89 = "filter";
-var dependencies90 = ["typed"];
-var createFilter = /* @__PURE__ */ factory(name89, dependencies90, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
+var name93 = "filter";
+var dependencies94 = ["typed"];
+var createFilter = /* @__PURE__ */ factory(name93, dependencies94, (_ref) => {
+  var typed3 = _ref.typed;
   return typed3("filter", {
     "Array, function": _filterCallback,
     "Matrix, function": function Matrix_function(x, test) {
@@ -14942,36 +15234,38 @@ var createFilter = /* @__PURE__ */ factory(name89, dependencies90, (_ref) => {
 });
 function _filterCallback(x, callback) {
   var fastCallback = optimizeCallback(callback, x, "filter");
+  if (fastCallback.isUnary) {
+    return filter(x, fastCallback.fn);
+  }
   return filter(x, function(value, index2, array) {
-    return fastCallback(value, [index2], array);
+    return fastCallback.fn(value, [index2], array);
   });
 }
 
 // node_modules/mathjs/lib/esm/function/matrix/flatten.js
-var name90 = "flatten";
-var dependencies91 = ["typed"];
-var createFlatten = /* @__PURE__ */ factory(name90, dependencies91, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
-  return typed3(name90, {
+var name94 = "flatten";
+var dependencies95 = ["typed"];
+var createFlatten = /* @__PURE__ */ factory(name94, dependencies95, (_ref) => {
+  var typed3 = _ref.typed;
+  return typed3(name94, {
     Array: function Array2(x) {
       return flatten(x);
     },
-    Matrix: function Matrix2(x) {
-      return x.create(flatten(x.toArray()), x.datatype());
+    DenseMatrix: function DenseMatrix2(x) {
+      return x.create(flatten(x.valueOf(), true), x.datatype());
+    },
+    SparseMatrix: function SparseMatrix2(_x) {
+      throw new TypeError("SparseMatrix is not supported by function flatten because it does not support 1D vectors. Convert to a DenseMatrix or Array first. Example: flatten(x.toArray())");
     }
   });
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/forEach.js
-var name91 = "forEach";
-var dependencies92 = ["typed"];
-var createForEach = /* @__PURE__ */ factory(name91, dependencies92, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
-  return typed3(name91, {
+var name95 = "forEach";
+var dependencies96 = ["typed"];
+var createForEach = /* @__PURE__ */ factory(name95, dependencies96, (_ref) => {
+  var typed3 = _ref.typed;
+  return typed3(name95, {
     "Array, function": _forEach,
     "Matrix, function": function Matrix_function(x, callback) {
       x.forEach(callback);
@@ -14979,17 +15273,16 @@ var createForEach = /* @__PURE__ */ factory(name91, dependencies92, (_ref) => {
   });
 });
 function _forEach(array, callback) {
-  recurse(array, [], array, optimizeCallback(callback, array, name91));
+  var fastCallback = optimizeCallback(callback, array, name95);
+  deepForEach(array, fastCallback.fn, fastCallback.isUnary);
 }
 
 // node_modules/mathjs/lib/esm/function/matrix/getMatrixDataType.js
-var name92 = "getMatrixDataType";
-var dependencies93 = ["typed"];
-var createGetMatrixDataType = /* @__PURE__ */ factory(name92, dependencies93, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
-  return typed3(name92, {
+var name96 = "getMatrixDataType";
+var dependencies97 = ["typed"];
+var createGetMatrixDataType = /* @__PURE__ */ factory(name96, dependencies97, (_ref) => {
+  var typed3 = _ref.typed;
+  return typed3(name96, {
     Array: function Array2(x) {
       return getArrayDataType(x, typeOf);
     },
@@ -15000,18 +15293,11 @@ var createGetMatrixDataType = /* @__PURE__ */ factory(name92, dependencies93, (_
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/identity.js
-var name93 = "identity";
-var dependencies94 = ["typed", "config", "matrix", "BigNumber", "DenseMatrix", "SparseMatrix"];
-var createIdentity = /* @__PURE__ */ factory(name93, dependencies94, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    matrix: matrix2,
-    BigNumber: BigNumber2,
-    DenseMatrix: DenseMatrix2,
-    SparseMatrix: SparseMatrix2
-  } = _ref;
-  return typed3(name93, {
+var name97 = "identity";
+var dependencies98 = ["typed", "config", "matrix", "BigNumber", "DenseMatrix", "SparseMatrix"];
+var createIdentity = /* @__PURE__ */ factory(name97, dependencies98, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, matrix2 = _ref.matrix, BigNumber2 = _ref.BigNumber, DenseMatrix2 = _ref.DenseMatrix, SparseMatrix2 = _ref.SparseMatrix;
+  return typed3(name97, {
     "": function _() {
       return config4.matrix === "Matrix" ? matrix2([]) : [];
     },
@@ -15059,10 +15345,10 @@ var createIdentity = /* @__PURE__ */ factory(name93, dependencies94, (_ref) => {
     var Big = isBigNumber(rows) || isBigNumber(cols) ? BigNumber2 : null;
     if (isBigNumber(rows)) rows = rows.toNumber();
     if (isBigNumber(cols)) cols = cols.toNumber();
-    if (!isInteger(rows) || rows < 1) {
+    if (!isInteger2(rows) || rows < 1) {
       throw new Error("Parameters in function identity must be positive integers");
     }
-    if (!isInteger(cols) || cols < 1) {
+    if (!isInteger2(cols) || cols < 1) {
       throw new Error("Parameters in function identity must be positive integers");
     }
     var one = Big ? new BigNumber2(1) : 1;
@@ -15087,15 +15373,11 @@ var createIdentity = /* @__PURE__ */ factory(name93, dependencies94, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/kron.js
-var name94 = "kron";
-var dependencies95 = ["typed", "matrix", "multiplyScalar"];
-var createKron = /* @__PURE__ */ factory(name94, dependencies95, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    multiplyScalar: multiplyScalar2
-  } = _ref;
-  return typed3(name94, {
+var name98 = "kron";
+var dependencies99 = ["typed", "matrix", "multiplyScalar"];
+var createKron = /* @__PURE__ */ factory(name98, dependencies99, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, multiplyScalar2 = _ref.multiplyScalar;
+  return typed3(name98, {
     "Matrix, Matrix": function Matrix_Matrix(x, y) {
       return matrix2(_kron(x.toArray(), y.toArray()));
     },
@@ -15107,40 +15389,29 @@ var createKron = /* @__PURE__ */ factory(name94, dependencies95, (_ref) => {
     },
     "Array, Array": _kron
   });
+  function _kron1d(a, b) {
+    return a.flatMap((x) => b.map((y) => multiplyScalar2(x, y)));
+  }
   function _kron(a, b) {
-    if (arraySize(a).length === 1) {
-      a = [a];
+    var d = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : -1;
+    if (d < 0) {
+      var adim = arraySize(a).length;
+      var bdim = arraySize(b).length;
+      d = Math.max(adim, bdim);
+      while (adim++ < d) a = [a];
+      while (bdim++ < d) b = [b];
     }
-    if (arraySize(b).length === 1) {
-      b = [b];
-    }
-    if (arraySize(a).length > 2 || arraySize(b).length > 2) {
-      throw new RangeError("Vectors with dimensions greater then 2 are not supported expected (Size x = " + JSON.stringify(a.length) + ", y = " + JSON.stringify(b.length) + ")");
-    }
-    var t = [];
-    var r = [];
-    return a.map(function(a2) {
-      return b.map(function(b2) {
-        r = [];
-        t.push(r);
-        return a2.map(function(y) {
-          return b2.map(function(x) {
-            return r.push(multiplyScalar2(y, x));
-          });
-        });
-      });
-    }) && t;
+    if (d === 1) return _kron1d(a, b);
+    return a.flatMap((aSlice) => b.map((bSlice) => _kron(aSlice, bSlice, d - 1)));
   }
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/map.js
-var name95 = "map";
-var dependencies96 = ["typed"];
-var createMap2 = /* @__PURE__ */ factory(name95, dependencies96, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
-  return typed3(name95, {
+var name99 = "map";
+var dependencies100 = ["typed"];
+var createMap2 = /* @__PURE__ */ factory(name99, dependencies100, (_ref) => {
+  var typed3 = _ref.typed;
+  return typed3(name99, {
     "Array, function": _mapArray,
     "Matrix, function": function Matrix_function(x, callback) {
       return x.map(callback);
@@ -15152,74 +15423,117 @@ var createMap2 = /* @__PURE__ */ factory(name95, dependencies96, (_ref) => {
       throw new Error("Last argument must be a callback function");
     }
     var firstArrayIsMatrix = Arrays[0].isMatrix;
-    var newSize = broadcastSizes(...Arrays.map((M) => M.isMatrix ? M.size() : arraySize(M)));
+    var sizes = Arrays.map((M) => M.isMatrix ? M.size() : arraySize(M));
+    var newSize = broadcastSizes(...sizes);
+    var numberOfArrays = Arrays.length;
     var _get = firstArrayIsMatrix ? (matrix2, idx) => matrix2.get(idx) : get;
-    var broadcastedArrays = firstArrayIsMatrix ? Arrays.map((M) => M.isMatrix ? M.create(broadcastTo(M.toArray(), newSize), M.datatype()) : Arrays[0].create(broadcastTo(M.valueOf(), newSize))) : Arrays.map((M) => M.isMatrix ? broadcastTo(M.toArray(), newSize) : broadcastTo(M, newSize));
-    var callback;
-    if (typed3.isTypedFunction(multiCallback)) {
-      var firstIndex = newSize.map(() => 0);
-      var firstValues = broadcastedArrays.map((array) => _get(array, firstIndex));
-      var callbackCase = _getTypedCallbackCase(multiCallback, firstValues, firstIndex, broadcastedArrays);
-      callback = _getLimitedCallback(callbackCase);
-    } else {
-      var numberOfArrays = Arrays.length;
-      var _callbackCase = _getCallbackCase(multiCallback, numberOfArrays);
-      callback = _getLimitedCallback(_callbackCase);
+    var firstValues = Arrays.map((collection, i2) => {
+      var firstIndex = sizes[i2].map(() => 0);
+      return collection.isMatrix ? collection.get(firstIndex) : get(collection, firstIndex);
+    });
+    var callbackArgCount = typed3.isTypedFunction(multiCallback) ? _getTypedCallbackArgCount(multiCallback, firstValues, newSize.map(() => 0), Arrays) : _getCallbackArgCount(multiCallback, numberOfArrays);
+    if (callbackArgCount < 2) {
+      var _callback = _getLimitedCallback(callbackArgCount, multiCallback, null);
+      return mapMultiple(Arrays, _callback);
     }
-    var broadcastedArraysCallback = (x, idx) => callback([x, ...broadcastedArrays.slice(1).map((Array2) => _get(Array2, idx))], idx);
+    var broadcastedArrays = firstArrayIsMatrix ? Arrays.map((M) => M.isMatrix ? M.create(broadcastTo(M.toArray(), newSize), M.datatype()) : Arrays[0].create(broadcastTo(M.valueOf(), newSize))) : Arrays.map((M) => M.isMatrix ? broadcastTo(M.toArray(), newSize) : broadcastTo(M, newSize));
+    var callback = _getLimitedCallback(callbackArgCount, multiCallback, broadcastedArrays);
+    var broadcastedArraysCallback = (x, idx) => callback([x, ...broadcastedArrays.slice(1).map((array) => _get(array, idx))], idx);
     if (firstArrayIsMatrix) {
       return broadcastedArrays[0].map(broadcastedArraysCallback);
     } else {
       return _mapArray(broadcastedArrays[0], broadcastedArraysCallback);
     }
-    function _getLimitedCallback(callbackCase2) {
-      switch (callbackCase2) {
-        case 0:
-          return (x) => multiCallback(...x);
-        case 1:
-          return (x, idx) => multiCallback(...x, idx);
-        case 2:
-          return (x, idx) => multiCallback(...x, idx, ...broadcastedArrays);
-      }
+  }
+  function mapMultiple(collections, callback) {
+    var firstCollection = collections[0];
+    var arrays = collections.map((collection) => collection.isMatrix ? collection.valueOf() : collection);
+    var sizes = collections.map((collection) => collection.isMatrix ? collection.size() : arraySize(collection));
+    var finalSize = broadcastSizes(...sizes);
+    var offsets = sizes.map((size2) => finalSize.length - size2.length);
+    var maxDepth = finalSize.length - 1;
+    var callbackUsesIndex = callback.length > 1;
+    var index2 = callbackUsesIndex ? [] : null;
+    var resultsArray = iterate(arrays, 0);
+    if (firstCollection.isMatrix) {
+      var resultsMatrix = firstCollection.create();
+      resultsMatrix._data = resultsArray;
+      resultsMatrix._size = finalSize;
+      return resultsMatrix;
+    } else {
+      return resultsArray;
     }
-    function _getCallbackCase(callback2, numberOfArrays2) {
-      if (callback2.length > numberOfArrays2 + 1) {
-        return 2;
+    function iterate(arrays2) {
+      var depth = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : 0;
+      var currentDimensionSize = finalSize[depth];
+      var result = Array(currentDimensionSize);
+      if (depth < maxDepth) {
+        var _loop = function _loop3(i3) {
+          if (index2) index2[depth] = i3;
+          result[i3] = iterate(arrays2.map((array, arrayIndex) => offsets[arrayIndex] > depth ? array : array.length === 1 ? array[0] : array[i3]), depth + 1);
+        };
+        for (var i2 = 0; i2 < currentDimensionSize; i2++) {
+          _loop(i2);
+        }
+      } else {
+        var _loop2 = function _loop22(_i2) {
+          if (index2) index2[depth] = _i2;
+          result[_i2] = callback(arrays2.map((a) => a.length === 1 ? a[0] : a[_i2]), index2 ? index2.slice() : void 0);
+        };
+        for (var _i = 0; _i < currentDimensionSize; _i++) {
+          _loop2(_i);
+        }
       }
-      if (callback2.length === numberOfArrays2 + 1) {
-        return 1;
-      }
-      return 0;
-    }
-    function _getTypedCallbackCase(callback2, values, idx, arrays) {
-      if (typed3.resolve(callback2, [...values, idx, ...arrays]) !== null) {
-        return 2;
-      }
-      if (typed3.resolve(callback2, [...values, idx]) !== null) {
-        return 1;
-      }
-      if (typed3.resolve(callback2, values) !== null) {
-        return 0;
-      }
-      return 0;
+      return result;
     }
   }
+  function _getLimitedCallback(callbackArgCount, multiCallback, broadcastedArrays) {
+    switch (callbackArgCount) {
+      case 0:
+        return (x) => multiCallback(...x);
+      case 1:
+        return (x, idx) => multiCallback(...x, idx);
+      case 2:
+        return (x, idx) => multiCallback(...x, idx, ...broadcastedArrays);
+    }
+  }
+  function _getCallbackArgCount(callback, numberOfArrays) {
+    var callbackStr = callback.toString();
+    if (/arguments/.test(callbackStr)) return 2;
+    var paramsStr = callbackStr.match(/\(.*?\)/);
+    if (/\.\.\./.test(paramsStr)) return 2;
+    if (callback.length > numberOfArrays + 1) {
+      return 2;
+    }
+    if (callback.length === numberOfArrays + 1) {
+      return 1;
+    }
+    return 0;
+  }
+  function _getTypedCallbackArgCount(callback, values, idx, arrays) {
+    if (typed3.resolve(callback, [...values, idx, ...arrays]) !== null) {
+      return 2;
+    }
+    if (typed3.resolve(callback, [...values, idx]) !== null) {
+      return 1;
+    }
+    if (typed3.resolve(callback, values) !== null) {
+      return 0;
+    }
+    return 0;
+  }
   function _mapArray(array, callback) {
-    return recurse(array, [], array, optimizeCallback(callback, array, name95));
+    var fastCallback = optimizeCallback(callback, array, name99);
+    return deepMap(array, fastCallback.fn, fastCallback.isUnary);
   }
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/diff.js
-var name96 = "diff";
-var dependencies97 = ["typed", "matrix", "subtract", "number"];
-var createDiff = /* @__PURE__ */ factory(name96, dependencies97, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    subtract: subtract2,
-    number: number2
-  } = _ref;
-  return typed3(name96, {
+var name100 = "diff";
+var dependencies101 = ["typed", "matrix", "subtract", "number"];
+var createDiff = /* @__PURE__ */ factory(name100, dependencies101, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, subtract2 = _ref.subtract, number2 = _ref.number;
+  return typed3(name100, {
     "Array | Matrix": function Array__Matrix(arr) {
       if (isMatrix(arr)) {
         return matrix2(_diff(arr.toArray()));
@@ -15228,7 +15542,7 @@ var createDiff = /* @__PURE__ */ factory(name96, dependencies97, (_ref) => {
       }
     },
     "Array | Matrix, number": function Array__Matrix_number(arr, dim) {
-      if (!isInteger(dim)) throw new RangeError("Dimension must be a whole number");
+      if (!isInteger2(dim)) throw new RangeError("Dimension must be a whole number");
       if (isMatrix(arr)) {
         return matrix2(_recursive(arr.toArray(), dim));
       } else {
@@ -15292,15 +15606,10 @@ var createDiff = /* @__PURE__ */ factory(name96, dependencies97, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/ones.js
-var name97 = "ones";
-var dependencies98 = ["typed", "config", "matrix", "BigNumber"];
-var createOnes = /* @__PURE__ */ factory(name97, dependencies98, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    matrix: matrix2,
-    BigNumber: BigNumber2
-  } = _ref;
+var name101 = "ones";
+var dependencies102 = ["typed", "config", "matrix", "BigNumber"];
+var createOnes = /* @__PURE__ */ factory(name101, dependencies102, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, matrix2 = _ref.matrix, BigNumber2 = _ref.BigNumber;
   return typed3("ones", {
     "": function _() {
       return config4.matrix === "Array" ? _ones([]) : _ones([], "default");
@@ -15357,7 +15666,7 @@ var createOnes = /* @__PURE__ */ factory(name97, dependencies98, (_ref) => {
   }
   function _validate2(size2) {
     size2.forEach(function(value) {
-      if (typeof value !== "number" || !isInteger(value) || value < 0) {
+      if (typeof value !== "number" || !isInteger2(value) || value < 0) {
         throw new Error("Parameters in function ones must be positive integers");
       }
     });
@@ -15376,26 +15685,20 @@ function noMatrix() {
 }
 
 // node_modules/mathjs/lib/esm/function/matrix/range.js
-var name98 = "range";
-var dependencies99 = ["typed", "config", "?matrix", "?bignumber", "smaller", "smallerEq", "larger", "largerEq", "add", "isPositive"];
-var createRange = /* @__PURE__ */ factory(name98, dependencies99, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    matrix: matrix2,
-    bignumber: bignumber2,
-    smaller: smaller2,
-    smallerEq: smallerEq2,
-    larger: larger2,
-    largerEq: largerEq2,
-    add: add3,
-    isPositive: isPositive2
-  } = _ref;
-  return typed3(name98, {
+var name102 = "range";
+var dependencies103 = ["typed", "config", "?matrix", "?bignumber", "equal", "smaller", "smallerEq", "larger", "largerEq", "add", "isZero", "isPositive"];
+var createRange = /* @__PURE__ */ factory(name102, dependencies103, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, matrix2 = _ref.matrix, bignumber2 = _ref.bignumber, smaller2 = _ref.smaller, smallerEq2 = _ref.smallerEq, larger2 = _ref.larger, largerEq2 = _ref.largerEq, add3 = _ref.add, isZero2 = _ref.isZero, isPositive2 = _ref.isPositive;
+  return typed3(name102, {
     // TODO: simplify signatures when typed-function supports default values and optional arguments
-    // TODO: a number or boolean should not be converted to string here
     string: _strRange,
     "string, boolean": _strRange,
+    number: function number2(oops) {
+      throw new TypeError("Too few arguments to function range(): ".concat(oops));
+    },
+    boolean: function boolean2(oops) {
+      throw new TypeError("Unexpected type of argument 1 to function range(): ".concat(oops, ", number|bigint|BigNumber|Fraction"));
+    },
     "number, number": function number_number(start, end) {
       return _out(_range(start, end, 1, false));
     },
@@ -15407,6 +15710,31 @@ var createRange = /* @__PURE__ */ factory(name98, dependencies99, (_ref) => {
     },
     "number, number, number, boolean": function number_number_number_boolean(start, end, step, includeEnd) {
       return _out(_range(start, end, step, includeEnd));
+    },
+    // Handle bigints; if either limit is bigint, range should be too
+    "bigint, bigint|number": function bigint_bigintNumber(start, end) {
+      return _out(_range(start, end, 1n, false));
+    },
+    "number, bigint": function number_bigint(start, end) {
+      return _out(_range(BigInt(start), end, 1n, false));
+    },
+    "bigint, bigint|number, bigint|number": function bigint_bigintNumber_bigintNumber(start, end, step) {
+      return _out(_range(start, end, BigInt(step), false));
+    },
+    "number, bigint, bigint|number": function number_bigint_bigintNumber(start, end, step) {
+      return _out(_range(BigInt(start), end, BigInt(step), false));
+    },
+    "bigint, bigint|number, boolean": function bigint_bigintNumber_boolean(start, end, includeEnd) {
+      return _out(_range(start, end, 1n, includeEnd));
+    },
+    "number, bigint, boolean": function number_bigint_boolean(start, end, includeEnd) {
+      return _out(_range(BigInt(start), end, 1n, includeEnd));
+    },
+    "bigint, bigint|number, bigint|number, boolean": function bigint_bigintNumber_bigintNumber_boolean(start, end, step, includeEnd) {
+      return _out(_range(start, end, BigInt(step), includeEnd));
+    },
+    "number, bigint, bigint|number, boolean": function number_bigint_bigintNumber_boolean(start, end, step, includeEnd) {
+      return _out(_range(BigInt(start), end, BigInt(step), includeEnd));
     },
     "BigNumber, BigNumber": function BigNumber_BigNumber(start, end) {
       var BigNumber2 = start.constructor;
@@ -15420,6 +15748,18 @@ var createRange = /* @__PURE__ */ factory(name98, dependencies99, (_ref) => {
       return _out(_range(start, end, new BigNumber2(1), includeEnd));
     },
     "BigNumber, BigNumber, BigNumber, boolean": function BigNumber_BigNumber_BigNumber_boolean(start, end, step, includeEnd) {
+      return _out(_range(start, end, step, includeEnd));
+    },
+    "Fraction, Fraction": function Fraction_Fraction(start, end) {
+      return _out(_range(start, end, 1, false));
+    },
+    "Fraction, Fraction, Fraction": function Fraction_Fraction_Fraction(start, end, step) {
+      return _out(_range(start, end, step, false));
+    },
+    "Fraction, Fraction, boolean": function Fraction_Fraction_boolean(start, end, includeEnd) {
+      return _out(_range(start, end, 1, includeEnd));
+    },
+    "Fraction, Fraction, Fraction, boolean": function Fraction_Fraction_Fraction_boolean(start, end, step, includeEnd) {
       return _out(_range(start, end, step, includeEnd));
     },
     "Unit, Unit, Unit": function Unit_Unit_Unit(start, end, step) {
@@ -15451,6 +15791,7 @@ var createRange = /* @__PURE__ */ factory(name98, dependencies99, (_ref) => {
   }
   function _range(start, end, step, includeEnd) {
     var array = [];
+    if (isZero2(step)) throw new Error("Step must be non-zero");
     var ongoing = isPositive2(step) ? includeEnd ? smallerEq2 : smaller2 : includeEnd ? largerEq2 : larger2;
     var x = start;
     while (ongoing(x, end)) {
@@ -15464,8 +15805,8 @@ var createRange = /* @__PURE__ */ factory(name98, dependencies99, (_ref) => {
     var nums = args.map(function(arg2) {
       return Number(arg2);
     });
-    var invalid = nums.some(function(num) {
-      return isNaN(num);
+    var invalid = nums.some(function(num2) {
+      return isNaN(num2);
     });
     if (invalid) {
       return null;
@@ -15490,20 +15831,17 @@ var createRange = /* @__PURE__ */ factory(name98, dependencies99, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/reshape.js
-var name99 = "reshape";
-var dependencies100 = ["typed", "isInteger", "matrix"];
-var createReshape = /* @__PURE__ */ factory(name99, dependencies100, (_ref) => {
-  var {
-    typed: typed3,
-    isInteger: isInteger3
-  } = _ref;
-  return typed3(name99, {
+var name103 = "reshape";
+var dependencies104 = ["typed", "isInteger", "matrix"];
+var createReshape = /* @__PURE__ */ factory(name103, dependencies104, (_ref) => {
+  var typed3 = _ref.typed, isInteger4 = _ref.isInteger;
+  return typed3(name103, {
     "Matrix, Array": function Matrix_Array(x, sizes) {
       return x.reshape(sizes, true);
     },
     "Array, Array": function Array_Array(x, sizes) {
       sizes.forEach(function(size2) {
-        if (!isInteger3(size2)) {
+        if (!isInteger4(size2)) {
           throw new TypeError("Invalid size for dimension: " + size2);
         }
       });
@@ -15513,13 +15851,10 @@ var createReshape = /* @__PURE__ */ factory(name99, dependencies100, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/resize.js
-var name100 = "resize";
-var dependencies101 = ["config", "matrix"];
-var createResize = /* @__PURE__ */ factory(name100, dependencies101, (_ref) => {
-  var {
-    config: config4,
-    matrix: matrix2
-  } = _ref;
+var name104 = "resize";
+var dependencies105 = ["config", "matrix"];
+var createResize = /* @__PURE__ */ factory(name104, dependencies105, (_ref) => {
+  var config4 = _ref.config, matrix2 = _ref.matrix;
   return function resize3(x, size2, defaultValue) {
     if (arguments.length !== 2 && arguments.length !== 3) {
       throw new ArgumentsError("resize", arguments.length, 2, 3);
@@ -15565,7 +15900,7 @@ var createResize = /* @__PURE__ */ factory(name100, dependencies101, (_ref) => {
       throw new DimensionError(size2.length, 1);
     }
     var len = size2[0];
-    if (typeof len !== "number" || !isInteger(len)) {
+    if (typeof len !== "number" || !isInteger2(len)) {
       throw new TypeError("Invalid size, must contain positive integers (size: " + format3(size2) + ")");
     }
     if (str.length > len) {
@@ -15583,15 +15918,11 @@ var createResize = /* @__PURE__ */ factory(name100, dependencies101, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/rotate.js
-var name101 = "rotate";
-var dependencies102 = ["typed", "multiply", "rotationMatrix"];
-var createRotate = /* @__PURE__ */ factory(name101, dependencies102, (_ref) => {
-  var {
-    typed: typed3,
-    multiply: multiply2,
-    rotationMatrix: rotationMatrix2
-  } = _ref;
-  return typed3(name101, {
+var name105 = "rotate";
+var dependencies106 = ["typed", "multiply", "rotationMatrix"];
+var createRotate = /* @__PURE__ */ factory(name105, dependencies106, (_ref) => {
+  var typed3 = _ref.typed, multiply2 = _ref.multiply, rotationMatrix2 = _ref.rotationMatrix;
+  return typed3(name105, {
     "Array , number | BigNumber | Complex | Unit": function Array__number__BigNumber__Complex__Unit(w, theta) {
       _validateSize(w, 2);
       var matrixRes = multiply2(rotationMatrix2(theta), w);
@@ -15626,24 +15957,11 @@ var createRotate = /* @__PURE__ */ factory(name101, dependencies102, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/rotationMatrix.js
-var name102 = "rotationMatrix";
-var dependencies103 = ["typed", "config", "multiplyScalar", "addScalar", "unaryMinus", "norm", "matrix", "BigNumber", "DenseMatrix", "SparseMatrix", "cos", "sin"];
-var createRotationMatrix = /* @__PURE__ */ factory(name102, dependencies103, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    multiplyScalar: multiplyScalar2,
-    addScalar: addScalar2,
-    unaryMinus: unaryMinus2,
-    norm: norm2,
-    BigNumber: BigNumber2,
-    matrix: matrix2,
-    DenseMatrix: DenseMatrix2,
-    SparseMatrix: SparseMatrix2,
-    cos: cos3,
-    sin: sin3
-  } = _ref;
-  return typed3(name102, {
+var name106 = "rotationMatrix";
+var dependencies107 = ["typed", "config", "multiplyScalar", "addScalar", "unaryMinus", "norm", "matrix", "BigNumber", "DenseMatrix", "SparseMatrix", "cos", "sin"];
+var createRotationMatrix = /* @__PURE__ */ factory(name106, dependencies107, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, multiplyScalar2 = _ref.multiplyScalar, addScalar2 = _ref.addScalar, unaryMinus2 = _ref.unaryMinus, norm2 = _ref.norm, BigNumber2 = _ref.BigNumber, matrix2 = _ref.matrix, DenseMatrix2 = _ref.DenseMatrix, SparseMatrix2 = _ref.SparseMatrix, cos3 = _ref.cos, sin3 = _ref.sin;
+  return typed3(name106, {
     "": function _() {
       return config4.matrix === "Matrix" ? matrix2([]) : [];
     },
@@ -15734,16 +16052,11 @@ var createRotationMatrix = /* @__PURE__ */ factory(name102, dependencies103, (_r
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/row.js
-var name103 = "row";
-var dependencies104 = ["typed", "Index", "matrix", "range"];
-var createRow = /* @__PURE__ */ factory(name103, dependencies104, (_ref) => {
-  var {
-    typed: typed3,
-    Index: Index2,
-    matrix: matrix2,
-    range: range2
-  } = _ref;
-  return typed3(name103, {
+var name107 = "row";
+var dependencies108 = ["typed", "Index", "matrix", "range"];
+var createRow = /* @__PURE__ */ factory(name107, dependencies108, (_ref) => {
+  var typed3 = _ref.typed, Index2 = _ref.Index, matrix2 = _ref.matrix, range2 = _ref.range;
+  return typed3(name107, {
     "Matrix, number": _row,
     "Array, number": function Array_number(value, row2) {
       return _row(matrix2(clone(value)), row2).valueOf();
@@ -15755,43 +16068,32 @@ var createRow = /* @__PURE__ */ factory(name103, dependencies104, (_ref) => {
     }
     validateIndex(row2, value.size()[0]);
     var columnRange = range2(0, value.size()[1]);
-    var index2 = new Index2(row2, columnRange);
+    var index2 = new Index2([row2], columnRange);
     var result = value.subset(index2);
     return isMatrix(result) ? result : matrix2([[result]]);
   }
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/size.js
-var name104 = "size";
-var dependencies105 = ["typed", "config", "?matrix"];
-var createSize = /* @__PURE__ */ factory(name104, dependencies105, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    matrix: matrix2
-  } = _ref;
-  return typed3(name104, {
-    Matrix: function Matrix2(x) {
-      return x.create(x.size(), "number");
-    },
+var name108 = "size";
+var dependencies109 = ["typed"];
+var createSize = /* @__PURE__ */ factory(name108, dependencies109, (_ref) => {
+  var typed3 = _ref.typed;
+  return typed3(name108, {
+    Matrix: (x) => x.size(),
     Array: arraySize,
-    string: function string2(x) {
-      return config4.matrix === "Array" ? [x.length] : matrix2([x.length], "dense", "number");
-    },
-    "number | Complex | BigNumber | Unit | boolean | null": function number__Complex__BigNumber__Unit__boolean__null(x) {
-      return config4.matrix === "Array" ? [] : matrix2 ? matrix2([], "dense", "number") : noMatrix();
-    }
+    string: (x) => [x.length],
+    // scalar
+    "number | Complex | BigNumber | Unit | boolean | null": (_x) => []
   });
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/squeeze.js
-var name105 = "squeeze";
-var dependencies106 = ["typed"];
-var createSqueeze = /* @__PURE__ */ factory(name105, dependencies106, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
-  return typed3(name105, {
+var name109 = "squeeze";
+var dependencies110 = ["typed"];
+var createSqueeze = /* @__PURE__ */ factory(name109, dependencies110, (_ref) => {
+  var typed3 = _ref.typed;
+  return typed3(name109, {
     Array: function Array2(x) {
       return squeeze(clone(x));
     },
@@ -15806,16 +16108,11 @@ var createSqueeze = /* @__PURE__ */ factory(name105, dependencies106, (_ref) => 
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/subset.js
-var name106 = "subset";
-var dependencies107 = ["typed", "matrix", "zeros", "add"];
-var createSubset = /* @__PURE__ */ factory(name106, dependencies107, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    zeros: zeros3,
-    add: add3
-  } = _ref;
-  return typed3(name106, {
+var name110 = "subset";
+var dependencies111 = ["typed", "matrix", "zeros", "add"];
+var createSubset = /* @__PURE__ */ factory(name110, dependencies111, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, zeros3 = _ref.zeros, add3 = _ref.add;
+  return typed3(name110, {
     // get subset
     "Matrix, Index": function Matrix_Index(value, index2) {
       if (isEmptyIndex(index2)) {
@@ -15864,7 +16161,7 @@ var createSubset = /* @__PURE__ */ factory(name106, dependencies107, (_ref) => {
     if (typeof replacement === "string") {
       throw new Error("can't boradcast a string");
     }
-    if (index2._isScalar) {
+    if (index2.isScalar()) {
       return replacement;
     }
     var indexSize = index2.size();
@@ -15895,9 +16192,14 @@ function _getSubstring(str, index2) {
   validateIndex(index2.max()[0], strLen);
   var range2 = index2.dimension(0);
   var substr = "";
-  range2.forEach(function(v) {
+  function callback(v) {
     substr += str.charAt(v);
-  });
+  }
+  if (Number.isInteger(range2)) {
+    callback(range2);
+  } else {
+    range2.forEach(callback);
+  }
   return substr;
 }
 function _setSubstring(str, index2, replacement, defaultValue) {
@@ -15919,7 +16221,7 @@ function _setSubstring(str, index2, replacement, defaultValue) {
     defaultValue = " ";
   }
   var range2 = index2.dimension(0);
-  var len = range2.size()[0];
+  var len = Number.isInteger(range2) ? 1 : range2.size()[0];
   if (len !== replacement.length) {
     throw new DimensionError(range2.size()[0], replacement.length);
   }
@@ -15930,9 +16232,14 @@ function _setSubstring(str, index2, replacement, defaultValue) {
   for (var i2 = 0; i2 < strLen; i2++) {
     chars[i2] = str.charAt(i2);
   }
-  range2.forEach(function(v, i3) {
+  function callback(v, i3) {
     chars[v] = replacement.charAt(i3[0]);
-  });
+  }
+  if (Number.isInteger(range2)) {
+    callback(range2, [0]);
+  } else {
+    range2.forEach(callback);
+  }
   if (chars.length > strLen) {
     for (var _i = strLen - 1, _len = chars.length; _i < _len; _i++) {
       if (!chars[_i]) {
@@ -15972,14 +16279,11 @@ function _setObjectProperty(object, index2, replacement) {
 }
 
 // node_modules/mathjs/lib/esm/function/matrix/transpose.js
-var name107 = "transpose";
-var dependencies108 = ["typed", "matrix"];
-var createTranspose = /* @__PURE__ */ factory(name107, dependencies108, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2
-  } = _ref;
-  return typed3(name107, {
+var name111 = "transpose";
+var dependencies112 = ["typed", "matrix"];
+var createTranspose = /* @__PURE__ */ factory(name111, dependencies112, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix;
+  return typed3(name111, {
     Array: (x) => transposeMatrix(matrix2(x)).valueOf(),
     Matrix: transposeMatrix,
     any: clone
@@ -16072,15 +16376,11 @@ var createTranspose = /* @__PURE__ */ factory(name107, dependencies108, (_ref) =
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/ctranspose.js
-var name108 = "ctranspose";
-var dependencies109 = ["typed", "transpose", "conj"];
-var createCtranspose = /* @__PURE__ */ factory(name108, dependencies109, (_ref) => {
-  var {
-    typed: typed3,
-    transpose: transpose2,
-    conj: conj2
-  } = _ref;
-  return typed3(name108, {
+var name112 = "ctranspose";
+var dependencies113 = ["typed", "transpose", "conj"];
+var createCtranspose = /* @__PURE__ */ factory(name112, dependencies113, (_ref) => {
+  var typed3 = _ref.typed, transpose2 = _ref.transpose, conj2 = _ref.conj;
+  return typed3(name112, {
     any: function any(x) {
       return conj2(transpose2(x));
     }
@@ -16088,16 +16388,11 @@ var createCtranspose = /* @__PURE__ */ factory(name108, dependencies109, (_ref) 
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/zeros.js
-var name109 = "zeros";
-var dependencies110 = ["typed", "config", "matrix", "BigNumber"];
-var createZeros = /* @__PURE__ */ factory(name109, dependencies110, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    matrix: matrix2,
-    BigNumber: BigNumber2
-  } = _ref;
-  return typed3(name109, {
+var name113 = "zeros";
+var dependencies114 = ["typed", "config", "matrix", "BigNumber"];
+var createZeros = /* @__PURE__ */ factory(name113, dependencies114, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, matrix2 = _ref.matrix, BigNumber2 = _ref.BigNumber;
+  return typed3(name113, {
     "": function _() {
       return config4.matrix === "Array" ? _zeros([]) : _zeros([], "default");
     },
@@ -16153,7 +16448,7 @@ var createZeros = /* @__PURE__ */ factory(name109, dependencies110, (_ref) => {
   }
   function _validate2(size2) {
     size2.forEach(function(value) {
-      if (typeof value !== "number" || !isInteger(value) || value < 0) {
+      if (typeof value !== "number" || !isInteger2(value) || value < 0) {
         throw new Error("Parameters in function zeros must be positive integers");
       }
     });
@@ -16161,25 +16456,11 @@ var createZeros = /* @__PURE__ */ factory(name109, dependencies110, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/fft.js
-var name110 = "fft";
-var dependencies111 = ["typed", "matrix", "addScalar", "multiplyScalar", "divideScalar", "exp", "tau", "i", "dotDivide", "conj", "pow", "ceil", "log2"];
-var createFft = /* @__PURE__ */ factory(name110, dependencies111, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    addScalar: addScalar2,
-    multiplyScalar: multiplyScalar2,
-    divideScalar: divideScalar2,
-    exp: exp3,
-    tau: tau3,
-    i: I,
-    dotDivide: dotDivide2,
-    conj: conj2,
-    pow: pow3,
-    ceil: ceil3,
-    log2: log25
-  } = _ref;
-  return typed3(name110, {
+var name114 = "fft";
+var dependencies115 = ["typed", "matrix", "addScalar", "multiplyScalar", "divideScalar", "exp", "tau", "i", "dotDivide", "conj", "pow", "ceil", "log2"];
+var createFft = /* @__PURE__ */ factory(name114, dependencies115, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, addScalar2 = _ref.addScalar, multiplyScalar2 = _ref.multiplyScalar, divideScalar2 = _ref.divideScalar, exp3 = _ref.exp, tau3 = _ref.tau, I = _ref.i, dotDivide2 = _ref.dotDivide, conj2 = _ref.conj, pow3 = _ref.pow, ceil3 = _ref.ceil, log25 = _ref.log2;
+  return typed3(name114, {
     Array: _ndFft,
     Matrix: function Matrix2(matrix3) {
       return matrix3.create(_ndFft(matrix3.valueOf()), matrix3.datatype());
@@ -16239,16 +16520,11 @@ var createFft = /* @__PURE__ */ factory(name110, dependencies111, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/ifft.js
-var name111 = "ifft";
-var dependencies112 = ["typed", "fft", "dotDivide", "conj"];
-var createIfft = /* @__PURE__ */ factory(name111, dependencies112, (_ref) => {
-  var {
-    typed: typed3,
-    fft: fft2,
-    dotDivide: dotDivide2,
-    conj: conj2
-  } = _ref;
-  return typed3(name111, {
+var name115 = "ifft";
+var dependencies116 = ["typed", "fft", "dotDivide", "conj"];
+var createIfft = /* @__PURE__ */ factory(name115, dependencies116, (_ref) => {
+  var typed3 = _ref.typed, fft2 = _ref.fft, dotDivide2 = _ref.dotDivide, conj2 = _ref.conj;
+  return typed3(name115, {
     "Array | Matrix": function Array__Matrix(arr) {
       var size2 = isMatrix(arr) ? arr.size() : arraySize(arr);
       return dotDivide2(conj2(fft2(conj2(arr))), size2.reduce((acc, curr) => acc * curr, 1));
@@ -16316,26 +16592,10 @@ function _objectSpread(e3) {
   }
   return e3;
 }
-var name112 = "solveODE";
-var dependencies113 = ["typed", "add", "subtract", "multiply", "divide", "max", "map", "abs", "isPositive", "isNegative", "larger", "smaller", "matrix", "bignumber", "unaryMinus"];
-var createSolveODE = /* @__PURE__ */ factory(name112, dependencies113, (_ref) => {
-  var {
-    typed: typed3,
-    add: add3,
-    subtract: subtract2,
-    multiply: multiply2,
-    divide: divide3,
-    max: max3,
-    map: map3,
-    abs: abs3,
-    isPositive: isPositive2,
-    isNegative: isNegative2,
-    larger: larger2,
-    smaller: smaller2,
-    matrix: matrix2,
-    bignumber: bignumber2,
-    unaryMinus: unaryMinus2
-  } = _ref;
+var name116 = "solveODE";
+var dependencies117 = ["typed", "add", "subtract", "multiply", "divide", "max", "map", "abs", "isPositive", "isNegative", "larger", "smaller", "matrix", "bignumber", "unaryMinus"];
+var createSolveODE = /* @__PURE__ */ factory(name116, dependencies117, (_ref) => {
+  var typed3 = _ref.typed, add3 = _ref.add, subtract2 = _ref.subtract, multiply2 = _ref.multiply, divide3 = _ref.divide, max3 = _ref.max, map3 = _ref.map, abs3 = _ref.abs, isPositive2 = _ref.isPositive, isNegative2 = _ref.isNegative, larger2 = _ref.larger, smaller2 = _ref.smaller, matrix2 = _ref.matrix, bignumber2 = _ref.bignumber, unaryMinus2 = _ref.unaryMinus;
   function _rk(butcherTableau) {
     return function(f, tspan, y0, options) {
       var wrongTSpan = !(tspan.length === 2 && (tspan.every(isNumOrBig) || tspan.every(isUnit)));
@@ -16367,7 +16627,7 @@ var createSolveODE = /* @__PURE__ */ factory(name112, dependencies113, (_ref) =>
       var maxDelta = options.maxDelta ? options.maxDelta : 5;
       var maxIter = options.maxIter ? options.maxIter : 1e4;
       var hasBigNumbers = [t0, tf, ...y0, maxStep, minStep].some(isBigNumber);
-      var [a, c, b, bp] = hasBigNumbers ? [bignumber2(butcherTableau.a), bignumber2(butcherTableau.c), bignumber2(butcherTableau.b), bignumber2(butcherTableau.bp)] : [butcherTableau.a, butcherTableau.c, butcherTableau.b, butcherTableau.bp];
+      var _ref2 = hasBigNumbers ? [bignumber2(butcherTableau.a), bignumber2(butcherTableau.c), bignumber2(butcherTableau.b), bignumber2(butcherTableau.bp)] : [butcherTableau.a, butcherTableau.c, butcherTableau.b, butcherTableau.bp], _ref3 = _slicedToArray(_ref2, 4), a = _ref3[0], c = _ref3[1], b = _ref3[2], bp = _ref3[3];
       var h = firstStep ? isForwards ? firstStep : unaryMinus2(firstStep) : divide3(subtract2(tf, t0), steps);
       var t = [t0];
       var y = [y0];
@@ -16512,12 +16772,10 @@ var createSolveODE = /* @__PURE__ */ factory(name112, dependencies113, (_ref) =>
 });
 
 // node_modules/mathjs/lib/esm/function/special/erf.js
-var name113 = "erf";
-var dependencies114 = ["typed"];
-var createErf = /* @__PURE__ */ factory(name113, dependencies114, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
+var name117 = "erf";
+var dependencies118 = ["typed"];
+var createErf = /* @__PURE__ */ factory(name117, dependencies118, (_ref) => {
+  var typed3 = _ref.typed;
   return typed3("name", {
     number: function number2(x) {
       var y = Math.abs(x);
@@ -16532,7 +16790,7 @@ var createErf = /* @__PURE__ */ factory(name113, dependencies114, (_ref) => {
       }
       return sign(x) * (1 - erfc3(y));
     },
-    "Array | Matrix": typed3.referToSelf((self2) => (n) => deepMap(n, self2))
+    "Array | Matrix": typed3.referToSelf((self2) => (n) => deepMap2(n, self2))
     // TODO: For complex numbers, use the approximation for the Faddeeva function
     //  from "More Efficient Computation of the Complex Error Function" (AMS)
   });
@@ -16583,28 +16841,11 @@ var Q = [[23.601290952344122, 244.02463793444417, 1282.6165260773723, 2844.23683
 var MAX_NUM = Math.pow(2, 53);
 
 // node_modules/mathjs/lib/esm/function/special/zeta.js
-var name114 = "zeta";
-var dependencies115 = ["typed", "config", "multiply", "pow", "divide", "factorial", "equal", "smallerEq", "isNegative", "gamma", "sin", "subtract", "add", "?Complex", "?BigNumber", "pi"];
-var createZeta = /* @__PURE__ */ factory(name114, dependencies115, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    multiply: multiply2,
-    pow: pow3,
-    divide: divide3,
-    factorial: factorial2,
-    equal: equal2,
-    smallerEq: smallerEq2,
-    isNegative: isNegative2,
-    gamma: gamma2,
-    sin: sin3,
-    subtract: subtract2,
-    add: add3,
-    Complex: Complex3,
-    BigNumber: _BigNumber,
-    pi: pi3
-  } = _ref;
-  return typed3(name114, {
+var name118 = "zeta";
+var dependencies119 = ["typed", "config", "multiply", "pow", "divide", "factorial", "equal", "smallerEq", "isBounded", "isNegative", "gamma", "sin", "subtract", "add", "?Complex", "?BigNumber", "pi"];
+var createZeta = /* @__PURE__ */ factory(name118, dependencies119, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, multiply2 = _ref.multiply, pow3 = _ref.pow, divide3 = _ref.divide, factorial2 = _ref.factorial, equal2 = _ref.equal, smallerEq2 = _ref.smallerEq, isBounded2 = _ref.isBounded, isNegative2 = _ref.isNegative, gamma2 = _ref.gamma, sin3 = _ref.sin, subtract2 = _ref.subtract, add3 = _ref.add, Complex3 = _ref.Complex, _BigNumber = _ref.BigNumber, pi3 = _ref.pi;
+  return typed3(name118, {
     number: (s) => zetaNumeric(s, (value) => value, () => 20),
     BigNumber: (s) => zetaNumeric(s, (value) => new _BigNumber(value), () => {
       return Math.abs(Math.log10(config4.relTol));
@@ -16618,7 +16859,7 @@ var createZeta = /* @__PURE__ */ factory(name114, dependencies115, (_ref) => {
     if (equal2(s, 1)) {
       return createValue(NaN);
     }
-    if (!isFinite(s)) {
+    if (!isBounded2(s)) {
       return isNegative2(s) ? createValue(NaN) : createValue(1);
     }
     return zeta2(s, createValue, determineDigits, (s2) => s2);
@@ -16668,15 +16909,11 @@ var createZeta = /* @__PURE__ */ factory(name114, dependencies115, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/statistics/mode.js
-var name115 = "mode";
-var dependencies116 = ["typed", "isNaN", "isNumeric"];
-var createMode = /* @__PURE__ */ factory(name115, dependencies116, (_ref) => {
-  var {
-    typed: typed3,
-    isNaN: isNaN3,
-    isNumeric: isNumeric2
-  } = _ref;
-  return typed3(name115, {
+var name119 = "mode";
+var dependencies120 = ["typed", "isNaN", "isNumeric"];
+var createMode = /* @__PURE__ */ factory(name119, dependencies120, (_ref) => {
+  var typed3 = _ref.typed, mathIsNaN = _ref.isNaN, isNumeric2 = _ref.isNumeric;
+  return typed3(name119, {
     "Array | Matrix": _mode,
     "...": function _(args) {
       return _mode(args);
@@ -16684,8 +16921,8 @@ var createMode = /* @__PURE__ */ factory(name115, dependencies116, (_ref) => {
   });
   function _mode(values) {
     values = flatten(values.valueOf());
-    var num = values.length;
-    if (num === 0) {
+    var num2 = values.length;
+    if (num2 === 0) {
       throw new Error("Cannot calculate mode of an empty array");
     }
     var count2 = {};
@@ -16693,7 +16930,7 @@ var createMode = /* @__PURE__ */ factory(name115, dependencies116, (_ref) => {
     var max3 = 0;
     for (var i2 = 0; i2 < values.length; i2++) {
       var value = values[i2];
-      if (isNumeric2(value) && isNaN3(value)) {
+      if (isNumeric2(value) && mathIsNaN(value)) {
         throw new Error("Cannot calculate mode of an array containing NaN values");
       }
       if (!(value in count2)) {
@@ -16726,16 +16963,11 @@ function improveErrorMessage(err, fnName, value) {
 }
 
 // node_modules/mathjs/lib/esm/function/statistics/prod.js
-var name116 = "prod";
-var dependencies117 = ["typed", "config", "multiplyScalar", "numeric"];
-var createProd = /* @__PURE__ */ factory(name116, dependencies117, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    multiplyScalar: multiplyScalar2,
-    numeric: numeric3
-  } = _ref;
-  return typed3(name116, {
+var name120 = "prod";
+var dependencies121 = ["typed", "config", "multiplyScalar", "numeric"];
+var createProd = /* @__PURE__ */ factory(name120, dependencies121, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, multiplyScalar2 = _ref.multiplyScalar, numeric3 = _ref.numeric;
+  return typed3(name120, {
     // prod([a, b, c, d, ...])
     "Array | Matrix": _prod,
     // prod([a, b, c, d, ...], dim)
@@ -16749,7 +16981,7 @@ var createProd = /* @__PURE__ */ factory(name116, dependencies117, (_ref) => {
   });
   function _prod(array) {
     var prod2;
-    deepForEach(array, function(value) {
+    deepForEach2(array, function(value) {
       try {
         prod2 = prod2 === void 0 ? value : multiplyScalar2(prod2, value);
       } catch (err) {
@@ -16767,27 +16999,22 @@ var createProd = /* @__PURE__ */ factory(name116, dependencies117, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/string/format.js
-var name117 = "format";
-var dependencies118 = ["typed"];
-var createFormat = /* @__PURE__ */ factory(name117, dependencies118, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
-  return typed3(name117, {
+var name121 = "format";
+var dependencies122 = ["typed"];
+var createFormat = /* @__PURE__ */ factory(name121, dependencies122, (_ref) => {
+  var typed3 = _ref.typed;
+  return typed3(name121, {
     any: format3,
     "any, Object | function | number | BigNumber": format3
   });
 });
 
 // node_modules/mathjs/lib/esm/function/string/bin.js
-var name118 = "bin";
-var dependencies119 = ["typed", "format"];
-var createBin = factory(name118, dependencies119, (_ref) => {
-  var {
-    typed: typed3,
-    format: format5
-  } = _ref;
-  return typed3(name118, {
+var name122 = "bin";
+var dependencies123 = ["typed", "format"];
+var createBin = factory(name122, dependencies123, (_ref) => {
+  var typed3 = _ref.typed, format5 = _ref.format;
+  return typed3(name122, {
     "number | BigNumber": function number__BigNumber(n) {
       return format5(n, {
         notation: "bin"
@@ -16803,14 +17030,11 @@ var createBin = factory(name118, dependencies119, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/string/oct.js
-var name119 = "oct";
-var dependencies120 = ["typed", "format"];
-var createOct = factory(name119, dependencies120, (_ref) => {
-  var {
-    typed: typed3,
-    format: format5
-  } = _ref;
-  return typed3(name119, {
+var name123 = "oct";
+var dependencies124 = ["typed", "format"];
+var createOct = factory(name123, dependencies124, (_ref) => {
+  var typed3 = _ref.typed, format5 = _ref.format;
+  return typed3(name123, {
     "number | BigNumber": function number__BigNumber(n) {
       return format5(n, {
         notation: "oct"
@@ -16826,14 +17050,11 @@ var createOct = factory(name119, dependencies120, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/string/hex.js
-var name120 = "hex";
-var dependencies121 = ["typed", "format"];
-var createHex = factory(name120, dependencies121, (_ref) => {
-  var {
-    typed: typed3,
-    format: format5
-  } = _ref;
-  return typed3(name120, {
+var name124 = "hex";
+var dependencies125 = ["typed", "format"];
+var createHex = factory(name124, dependencies125, (_ref) => {
+  var typed3 = _ref.typed, format5 = _ref.format;
+  return typed3(name124, {
     "number | BigNumber": function number__BigNumber(n) {
       return format5(n, {
         notation: "hex"
@@ -16852,13 +17073,11 @@ var createHex = factory(name120, dependencies121, (_ref) => {
 var printTemplate = /\$([\w.]+)/g;
 
 // node_modules/mathjs/lib/esm/function/string/print.js
-var name121 = "print";
-var dependencies122 = ["typed"];
-var createPrint = /* @__PURE__ */ factory(name121, dependencies122, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
-  return typed3(name121, {
+var name125 = "print";
+var dependencies126 = ["typed"];
+var createPrint = /* @__PURE__ */ factory(name125, dependencies126, (_ref) => {
+  var typed3 = _ref.typed;
+  return typed3(name125, {
     // note: Matrix will be converted automatically to an Array
     "string, Object | Array": _print,
     "string, Object | Array, number | Object": _print
@@ -16887,34 +17106,41 @@ function _print(template, values, options) {
 }
 
 // node_modules/mathjs/lib/esm/function/unit/to.js
-var name122 = "to";
-var dependencies123 = ["typed", "matrix", "concat"];
-var createTo = /* @__PURE__ */ factory(name122, dependencies123, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    concat: concat3
-  } = _ref;
+var name126 = "to";
+var dependencies127 = ["typed", "matrix"];
+var createTo = /* @__PURE__ */ factory(name126, dependencies127, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix;
   var matrixAlgorithmSuite = createMatrixAlgorithmSuite({
     typed: typed3,
-    matrix: matrix2,
-    concat: concat3
+    matrix: matrix2
   });
-  return typed3(name122, {
+  return typed3(name126, {
     "Unit, Unit | string": (x, unit2) => x.to(unit2)
   }, matrixAlgorithmSuite({
     Ds: true
   }));
 });
 
+// node_modules/mathjs/lib/esm/function/unit/toBest.js
+var name127 = "toBest";
+var dependencies128 = ["typed"];
+var createToBest = /* @__PURE__ */ factory(name127, dependencies128, (_ref) => {
+  var typed3 = _ref.typed;
+  return typed3(name127, {
+    Unit: (x) => x.toBest(),
+    "Unit, string": (x, unitList) => x.toBest(unitList.split(",")),
+    "Unit, string, Object": (x, unitList, options) => x.toBest(unitList.split(","), options),
+    "Unit, Array": (x, unitList) => x.toBest(unitList),
+    "Unit, Array, Object": (x, unitList, options) => x.toBest(unitList, options)
+  });
+});
+
 // node_modules/mathjs/lib/esm/function/utils/isPrime.js
-var name123 = "isPrime";
-var dependencies124 = ["typed"];
-var createIsPrime = /* @__PURE__ */ factory(name123, dependencies124, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
-  return typed3(name123, {
+var name128 = "isPrime";
+var dependencies129 = ["typed"];
+var createIsPrime = /* @__PURE__ */ factory(name128, dependencies129, (_ref) => {
+  var typed3 = _ref.typed;
+  return typed3(name128, {
     number: function number2(x) {
       if (x <= 3) {
         return x > 1;
@@ -17001,19 +17227,15 @@ var createIsPrime = /* @__PURE__ */ factory(name123, dependencies124, (_ref) => 
       }
       return true;
     },
-    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap(x, self2))
+    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap2(x, self2))
   });
 });
 
 // node_modules/mathjs/lib/esm/function/utils/numeric.js
-var name124 = "numeric";
-var dependencies125 = ["number", "?bignumber", "?fraction"];
-var createNumeric = /* @__PURE__ */ factory(name124, dependencies125, (_ref) => {
-  var {
-    number: _number,
-    bignumber: bignumber2,
-    fraction: fraction2
-  } = _ref;
+var name129 = "numeric";
+var dependencies130 = ["number", "?bignumber", "?fraction"];
+var createNumeric = /* @__PURE__ */ factory(name129, dependencies130, (_ref) => {
+  var _number = _ref.number, bignumber2 = _ref.bignumber, fraction2 = _ref.fraction;
   var validInputTypes = {
     string: true,
     number: true,
@@ -17048,14 +17270,11 @@ var createNumeric = /* @__PURE__ */ factory(name124, dependencies125, (_ref) => 
 });
 
 // node_modules/mathjs/lib/esm/function/arithmetic/divideScalar.js
-var name125 = "divideScalar";
-var dependencies126 = ["typed", "numeric"];
-var createDivideScalar = /* @__PURE__ */ factory(name125, dependencies126, (_ref) => {
-  var {
-    typed: typed3,
-    numeric: numeric3
-  } = _ref;
-  return typed3(name125, {
+var name130 = "divideScalar";
+var dependencies131 = ["typed", "numeric"];
+var createDivideScalar = /* @__PURE__ */ factory(name130, dependencies131, (_ref) => {
+  var typed3 = _ref.typed, numeric3 = _ref.numeric;
+  return typed3(name130, {
     "number, number": function number_number(x, y) {
       return x / y;
     },
@@ -17077,21 +17296,11 @@ var createDivideScalar = /* @__PURE__ */ factory(name125, dependencies126, (_ref
 });
 
 // node_modules/mathjs/lib/esm/function/arithmetic/pow.js
-var name126 = "pow";
-var dependencies127 = ["typed", "config", "identity", "multiply", "matrix", "inv", "fraction", "number", "Complex"];
-var createPow = /* @__PURE__ */ factory(name126, dependencies127, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    identity: identity2,
-    multiply: multiply2,
-    matrix: matrix2,
-    inv: inv2,
-    number: number2,
-    fraction: fraction2,
-    Complex: Complex3
-  } = _ref;
-  return typed3(name126, {
+var name131 = "pow";
+var dependencies132 = ["typed", "config", "identity", "multiply", "matrix", "inv", "fraction", "number", "Complex"];
+var createPow = /* @__PURE__ */ factory(name131, dependencies132, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, identity2 = _ref.identity, multiply2 = _ref.multiply, matrix2 = _ref.matrix, inv2 = _ref.inv, number2 = _ref.number, fraction2 = _ref.fraction, Complex3 = _ref.Complex;
+  return typed3(name131, {
     "number, number": _pow,
     "Complex, Complex": function Complex_Complex(x, y) {
       return x.pow(y);
@@ -17128,13 +17337,13 @@ var createPow = /* @__PURE__ */ factory(name126, dependencies127, (_ref) => {
     }
   });
   function _pow(x, y) {
-    if (config4.predictable && !isInteger(y) && x < 0) {
+    if (config4.predictable && !isInteger2(y) && x < 0) {
       try {
         var yFrac = fraction2(y);
         var yNum = number2(yFrac);
         if (y === yNum || Math.abs((y - yNum) / y) < 1e-14) {
-          if (yFrac.d % 2 === 1) {
-            return (yFrac.n % 2 === 0 ? 1 : -1) * Math.pow(-x, y);
+          if (yFrac.d % 2n === 1n) {
+            return (yFrac.n % 2n === 0n ? 1 : -1) * Math.pow(-x, y);
           }
         }
       } catch (ex) {
@@ -17143,7 +17352,7 @@ var createPow = /* @__PURE__ */ factory(name126, dependencies127, (_ref) => {
     if (config4.predictable && (x < -1 && y === Infinity || x > -1 && x < 0 && y === -Infinity)) {
       return NaN;
     }
-    if (isInteger(y) || x >= 0 || config4.predictable) {
+    if (isInteger2(y) || x >= 0 || config4.predictable) {
       return powNumber(x, y);
     } else {
       if (x * x < 1 && y === Infinity || x * x > 1 && y === -Infinity) {
@@ -17153,7 +17362,7 @@ var createPow = /* @__PURE__ */ factory(name126, dependencies127, (_ref) => {
     }
   }
   function _powArray(x, y) {
-    if (!isInteger(y)) {
+    if (!isInteger2(y)) {
       throw new TypeError("For A^b, b must be an integer (value is " + y + ")");
     }
     var s = arraySize(x);
@@ -17191,21 +17400,12 @@ var createPow = /* @__PURE__ */ factory(name126, dependencies127, (_ref) => {
 
 // node_modules/mathjs/lib/esm/function/arithmetic/round.js
 var NO_INT = "Number of decimals in function round must be an integer";
-var name127 = "round";
-var dependencies128 = ["typed", "config", "matrix", "equalScalar", "zeros", "BigNumber", "DenseMatrix"];
-var createRound = /* @__PURE__ */ factory(name127, dependencies128, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    matrix: matrix2,
-    equalScalar: equalScalar2,
-    zeros: zeros3,
-    BigNumber: _BigNumber,
-    DenseMatrix: DenseMatrix2
-  } = _ref;
+var name132 = "round";
+var dependencies133 = ["typed", "config", "matrix", "isZero", "zeros", "BigNumber", "DenseMatrix"];
+var createRound = /* @__PURE__ */ factory(name132, dependencies133, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, matrix2 = _ref.matrix, isZero2 = _ref.isZero, zeros3 = _ref.zeros, _BigNumber = _ref.BigNumber, DenseMatrix2 = _ref.DenseMatrix;
   var matAlgo11xS0s = createMatAlgo11xS0s({
-    typed: typed3,
-    equalScalar: equalScalar2
+    typed: typed3
   });
   var matAlgo12xSfs = createMatAlgo12xSfs({
     typed: typed3,
@@ -17217,7 +17417,7 @@ var createRound = /* @__PURE__ */ factory(name127, dependencies128, (_ref) => {
   function toExponent(epsilon) {
     return Math.abs(splitNumber(epsilon).exponent);
   }
-  return typed3(name127, {
+  return typed3(name132, {
     number: function number2(x) {
       var xEpsilon = roundNumber(x, toExponent(config4.relTol));
       var xSelected = nearlyEqual(x, xEpsilon, config4.relTol, config4.absTol) ? xEpsilon : x;
@@ -17271,6 +17471,10 @@ var createRound = /* @__PURE__ */ factory(name127, dependencies128, (_ref) => {
       var xSelected = nearlyEqual2(x, xEpsilon, config4.relTol, config4.absTol) ? xEpsilon : x;
       return xSelected.toDecimalPlaces(n.toNumber());
     },
+    // bigints can't be rounded
+    bigint: (b) => b,
+    "bigint, number": (b, _dummy) => b,
+    "bigint, BigNumber": (b, _dummy) => b,
     Fraction: function Fraction3(x) {
       return x.round();
     },
@@ -17291,14 +17495,12 @@ var createRound = /* @__PURE__ */ factory(name127, dependencies128, (_ref) => {
       return unit2.multiply(self2(valueless, n));
     }),
     "Unit, BigNumber, Unit": typed3.referToSelf((self2) => (x, n, unit2) => self2(x, n.toNumber(), unit2)),
-    "Unit, Unit": typed3.referToSelf((self2) => (x, unit2) => self2(x, 0, unit2)),
-    "Array | Matrix, number, Unit": typed3.referToSelf((self2) => (x, n, unit2) => {
-      return deepMap(x, (value) => self2(value, n, unit2), true);
+    "Array | Matrix, number | BigNumber, Unit": typed3.referToSelf((self2) => (x, n, unit2) => {
+      return deepMap2(x, (value) => self2(value, n, unit2), true);
     }),
-    "Array | Matrix, BigNumber, Unit": typed3.referToSelf((self2) => (x, n, unit2) => self2(x, n.toNumber(), unit2)),
-    "Array | Matrix, Unit": typed3.referToSelf((self2) => (x, unit2) => self2(x, 0, unit2)),
+    "Array | Matrix | Unit, Unit": typed3.referToSelf((self2) => (x, unit2) => self2(x, 0, unit2)),
     "Array | Matrix": typed3.referToSelf((self2) => (x) => {
-      return deepMap(x, self2, true);
+      return deepMap2(x, self2, true);
     }),
     "SparseMatrix, number | BigNumber": typed3.referToSelf((self2) => (x, n) => {
       return matAlgo11xS0s(x, n, self2, false);
@@ -17310,13 +17512,13 @@ var createRound = /* @__PURE__ */ factory(name127, dependencies128, (_ref) => {
       return matAlgo14xDs(matrix2(x), n, self2, false).valueOf();
     }),
     "number | Complex | BigNumber | Fraction, SparseMatrix": typed3.referToSelf((self2) => (x, n) => {
-      if (equalScalar2(x, 0)) {
+      if (isZero2(x)) {
         return zeros3(n.size(), n.storage());
       }
       return matAlgo12xSfs(n, x, self2, true);
     }),
     "number | Complex | BigNumber | Fraction, DenseMatrix": typed3.referToSelf((self2) => (x, n) => {
-      if (equalScalar2(x, 0)) {
+      if (isZero2(x)) {
         return zeros3(n.size(), n.storage());
       }
       return matAlgo14xDs(n, x, self2, true);
@@ -17328,51 +17530,52 @@ var createRound = /* @__PURE__ */ factory(name127, dependencies128, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/arithmetic/log.js
-var name128 = "log";
-var dependencies129 = ["config", "typed", "divideScalar", "Complex"];
-var createLog = /* @__PURE__ */ factory(name128, dependencies129, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    divideScalar: divideScalar2,
-    Complex: Complex3
-  } = _ref;
-  return typed3(name128, {
+var name133 = "log";
+var dependencies134 = ["config", "typed", "typeOf", "divideScalar", "Complex"];
+var nlg16 = Math.log(16);
+var createLog = /* @__PURE__ */ factory(name133, dependencies134, (_ref) => {
+  var typed3 = _ref.typed, typeOf3 = _ref.typeOf, config4 = _ref.config, divideScalar2 = _ref.divideScalar, Complex3 = _ref.Complex;
+  function complexLog(c) {
+    return c.log();
+  }
+  function complexLogNumber(x) {
+    return complexLog(new Complex3(x, 0));
+  }
+  return typed3(name133, {
     number: function number2(x) {
       if (x >= 0 || config4.predictable) {
         return logNumber(x);
       } else {
-        return new Complex3(x, 0).log();
+        return complexLogNumber(x);
       }
     },
-    Complex: function Complex4(x) {
-      return x.log();
-    },
+    bigint: promoteLogarithm(nlg16, logNumber, config4, complexLogNumber),
+    Complex: complexLog,
     BigNumber: function BigNumber2(x) {
       if (!x.isNegative() || config4.predictable) {
         return x.ln();
       } else {
-        return new Complex3(x.toNumber(), 0).log();
+        return complexLogNumber(x.toNumber());
       }
     },
     "any, any": typed3.referToSelf((self2) => (x, base) => {
+      if (typeOf3(x) === "Fraction" && typeOf3(base) === "Fraction") {
+        var result = x.log(base);
+        if (result !== null) {
+          return result;
+        }
+      }
       return divideScalar2(self2(x), self2(base));
     })
   });
 });
 
 // node_modules/mathjs/lib/esm/function/arithmetic/log1p.js
-var name129 = "log1p";
-var dependencies130 = ["typed", "config", "divideScalar", "log", "Complex"];
-var createLog1p = /* @__PURE__ */ factory(name129, dependencies130, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    divideScalar: divideScalar2,
-    log: log4,
-    Complex: Complex3
-  } = _ref;
-  return typed3(name129, {
+var name134 = "log1p";
+var dependencies135 = ["typed", "config", "divideScalar", "log", "Complex"];
+var createLog1p = /* @__PURE__ */ factory(name134, dependencies135, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, divideScalar2 = _ref.divideScalar, log4 = _ref.log, Complex3 = _ref.Complex;
+  return typed3(name134, {
     number: function number2(x) {
       if (x >= -1 || config4.predictable) {
         return log1p(x);
@@ -17389,7 +17592,7 @@ var createLog1p = /* @__PURE__ */ factory(name129, dependencies130, (_ref) => {
         return _log1pComplex(new Complex3(x.toNumber(), 0));
       }
     },
-    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap(x, self2)),
+    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap2(x, self2)),
     "any, any": typed3.referToSelf((self2) => (x, base) => {
       return divideScalar2(self2(x), log4(base));
     })
@@ -17401,15 +17604,10 @@ var createLog1p = /* @__PURE__ */ factory(name129, dependencies130, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/arithmetic/nthRoots.js
-var name130 = "nthRoots";
-var dependencies131 = ["config", "typed", "divideScalar", "Complex"];
-var createNthRoots = /* @__PURE__ */ factory(name130, dependencies131, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    divideScalar: divideScalar2,
-    Complex: Complex3
-  } = _ref;
+var name135 = "nthRoots";
+var dependencies136 = ["config", "typed", "divideScalar", "Complex"];
+var createNthRoots = /* @__PURE__ */ factory(name135, dependencies136, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, divideScalar2 = _ref.divideScalar, Complex3 = _ref.Complex;
   var _calculateExactResult = [function realPos(val) {
     return new Complex3(val, 0);
   }, function imagPos(val) {
@@ -17452,7 +17650,7 @@ var createNthRoots = /* @__PURE__ */ factory(name130, dependencies131, (_ref) =>
     }
     return roots;
   }
-  return typed3(name130, {
+  return typed3(name135, {
     Complex: function Complex4(x) {
       return _nthComplexRoots(x, 2);
     },
@@ -17461,27 +17659,16 @@ var createNthRoots = /* @__PURE__ */ factory(name130, dependencies131, (_ref) =>
 });
 
 // node_modules/mathjs/lib/esm/function/arithmetic/dotPow.js
-var name131 = "dotPow";
-var dependencies132 = ["typed", "equalScalar", "matrix", "pow", "DenseMatrix", "concat"];
-var createDotPow = /* @__PURE__ */ factory(name131, dependencies132, (_ref) => {
-  var {
-    typed: typed3,
-    equalScalar: equalScalar2,
-    matrix: matrix2,
-    pow: pow3,
-    DenseMatrix: DenseMatrix2,
-    concat: concat3
-  } = _ref;
+var name136 = "dotPow";
+var dependencies137 = ["typed", "matrix", "pow", "DenseMatrix", "SparseMatrix"];
+var createDotPow = /* @__PURE__ */ factory(name136, dependencies137, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, pow3 = _ref.pow, DenseMatrix2 = _ref.DenseMatrix, SparseMatrix2 = _ref.SparseMatrix;
   var matAlgo03xDSf = createMatAlgo03xDSf({
     typed: typed3
   });
   var matAlgo07xSSf = createMatAlgo07xSSf({
     typed: typed3,
-    DenseMatrix: DenseMatrix2
-  });
-  var matAlgo11xS0s = createMatAlgo11xS0s({
-    typed: typed3,
-    equalScalar: equalScalar2
+    SparseMatrix: SparseMatrix2
   });
   var matAlgo12xSfs = createMatAlgo12xSfs({
     typed: typed3,
@@ -17489,8 +17676,7 @@ var createDotPow = /* @__PURE__ */ factory(name131, dependencies132, (_ref) => {
   });
   var matrixAlgorithmSuite = createMatrixAlgorithmSuite({
     typed: typed3,
-    matrix: matrix2,
-    concat: concat3
+    matrix: matrix2
   });
   var powScalarSignatures = {};
   for (var signature in pow3.signatures) {
@@ -17501,41 +17687,29 @@ var createDotPow = /* @__PURE__ */ factory(name131, dependencies132, (_ref) => {
     }
   }
   var powScalar = typed3(powScalarSignatures);
-  return typed3(name131, matrixAlgorithmSuite({
+  return typed3(name136, matrixAlgorithmSuite({
     elop: powScalar,
     SS: matAlgo07xSSf,
     DS: matAlgo03xDSf,
-    Ss: matAlgo11xS0s,
+    Ss: matAlgo12xSfs,
     sS: matAlgo12xSfs
   }));
 });
 
 // node_modules/mathjs/lib/esm/function/arithmetic/dotDivide.js
-var name132 = "dotDivide";
-var dependencies133 = ["typed", "matrix", "equalScalar", "divideScalar", "DenseMatrix", "concat"];
-var createDotDivide = /* @__PURE__ */ factory(name132, dependencies133, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    equalScalar: equalScalar2,
-    divideScalar: divideScalar2,
-    DenseMatrix: DenseMatrix2,
-    concat: concat3
-  } = _ref;
+var name137 = "dotDivide";
+var dependencies138 = ["typed", "matrix", "divideScalar", "DenseMatrix", "SparseMatrix"];
+var createDotDivide = /* @__PURE__ */ factory(name137, dependencies138, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, divideScalar2 = _ref.divideScalar, DenseMatrix2 = _ref.DenseMatrix, SparseMatrix2 = _ref.SparseMatrix;
   var matAlgo02xDS0 = createMatAlgo02xDS0({
-    typed: typed3,
-    equalScalar: equalScalar2
+    typed: typed3
   });
   var matAlgo03xDSf = createMatAlgo03xDSf({
     typed: typed3
   });
   var matAlgo07xSSf = createMatAlgo07xSSf({
     typed: typed3,
-    DenseMatrix: DenseMatrix2
-  });
-  var matAlgo11xS0s = createMatAlgo11xS0s({
-    typed: typed3,
-    equalScalar: equalScalar2
+    SparseMatrix: SparseMatrix2
   });
   var matAlgo12xSfs = createMatAlgo12xSfs({
     typed: typed3,
@@ -17543,24 +17717,21 @@ var createDotDivide = /* @__PURE__ */ factory(name132, dependencies133, (_ref) =
   });
   var matrixAlgorithmSuite = createMatrixAlgorithmSuite({
     typed: typed3,
-    matrix: matrix2,
-    concat: concat3
+    matrix: matrix2
   });
-  return typed3(name132, matrixAlgorithmSuite({
+  return typed3(name137, matrixAlgorithmSuite({
     elop: divideScalar2,
     SS: matAlgo07xSSf,
     DS: matAlgo03xDSf,
     SD: matAlgo02xDS0,
-    Ss: matAlgo11xS0s,
+    Ss: matAlgo12xSfs,
     sS: matAlgo12xSfs
   }));
 });
 
 // node_modules/mathjs/lib/esm/function/algebra/solver/utils/solveValidation.js
 function createSolveValidation(_ref) {
-  var {
-    DenseMatrix: DenseMatrix2
-  } = _ref;
+  var DenseMatrix2 = _ref.DenseMatrix;
   return function solveValidation(m, b, copy) {
     var mSize = m.size();
     if (mSize.length !== 2) {
@@ -17658,22 +17829,14 @@ function createSolveValidation(_ref) {
 }
 
 // node_modules/mathjs/lib/esm/function/algebra/solver/lsolve.js
-var name133 = "lsolve";
-var dependencies134 = ["typed", "matrix", "divideScalar", "multiplyScalar", "subtractScalar", "equalScalar", "DenseMatrix"];
-var createLsolve = /* @__PURE__ */ factory(name133, dependencies134, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    divideScalar: divideScalar2,
-    multiplyScalar: multiplyScalar2,
-    subtractScalar: subtractScalar2,
-    equalScalar: equalScalar2,
-    DenseMatrix: DenseMatrix2
-  } = _ref;
+var name138 = "lsolve";
+var dependencies139 = ["typed", "matrix", "divideScalar", "multiplyScalar", "subtractScalar", "isZero", "DenseMatrix"];
+var createLsolve = /* @__PURE__ */ factory(name138, dependencies139, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, divideScalar2 = _ref.divideScalar, multiplyScalar2 = _ref.multiplyScalar, subtractScalar2 = _ref.subtractScalar, isZero2 = _ref.isZero, DenseMatrix2 = _ref.DenseMatrix;
   var solveValidation = createSolveValidation({
     DenseMatrix: DenseMatrix2
   });
-  return typed3(name133, {
+  return typed3(name138, {
     "SparseMatrix, Array | Matrix": function SparseMatrix_Array__Matrix(m, b) {
       return _sparseForwardSubstitution(m, b);
     },
@@ -17696,9 +17859,9 @@ var createLsolve = /* @__PURE__ */ factory(name133, dependencies134, (_ref) => {
     for (var j = 0; j < columns; j++) {
       var bj = bdata[j][0] || 0;
       var xj = void 0;
-      if (!equalScalar2(bj, 0)) {
+      if (!isZero2(bj)) {
         var vjj = mdata[j][j];
-        if (equalScalar2(vjj, 0)) {
+        if (isZero2(vjj)) {
           throw new Error("Linear system cannot be solved since matrix is singular");
         }
         xj = divideScalar2(bj, vjj);
@@ -17726,7 +17889,7 @@ var createLsolve = /* @__PURE__ */ factory(name133, dependencies134, (_ref) => {
     var x = [];
     for (var j = 0; j < columns; j++) {
       var bj = bdata[j][0] || 0;
-      if (!equalScalar2(bj, 0)) {
+      if (!isZero2(bj)) {
         var vjj = 0;
         var jValues = [];
         var jIndices = [];
@@ -17741,7 +17904,7 @@ var createLsolve = /* @__PURE__ */ factory(name133, dependencies134, (_ref) => {
             jIndices.push(i2);
           }
         }
-        if (equalScalar2(vjj, 0)) {
+        if (isZero2(vjj)) {
           throw new Error("Linear system cannot be solved since matrix is singular");
         }
         var xj = divideScalar2(bj, vjj);
@@ -17762,22 +17925,14 @@ var createLsolve = /* @__PURE__ */ factory(name133, dependencies134, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/algebra/solver/usolve.js
-var name134 = "usolve";
-var dependencies135 = ["typed", "matrix", "divideScalar", "multiplyScalar", "subtractScalar", "equalScalar", "DenseMatrix"];
-var createUsolve = /* @__PURE__ */ factory(name134, dependencies135, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    divideScalar: divideScalar2,
-    multiplyScalar: multiplyScalar2,
-    subtractScalar: subtractScalar2,
-    equalScalar: equalScalar2,
-    DenseMatrix: DenseMatrix2
-  } = _ref;
+var name139 = "usolve";
+var dependencies140 = ["typed", "matrix", "divideScalar", "multiplyScalar", "subtractScalar", "isZero", "DenseMatrix"];
+var createUsolve = /* @__PURE__ */ factory(name139, dependencies140, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, divideScalar2 = _ref.divideScalar, multiplyScalar2 = _ref.multiplyScalar, subtractScalar2 = _ref.subtractScalar, isZero2 = _ref.isZero, DenseMatrix2 = _ref.DenseMatrix;
   var solveValidation = createSolveValidation({
     DenseMatrix: DenseMatrix2
   });
-  return typed3(name134, {
+  return typed3(name139, {
     "SparseMatrix, Array | Matrix": function SparseMatrix_Array__Matrix(m, b) {
       return _sparseBackwardSubstitution(m, b);
     },
@@ -17800,9 +17955,9 @@ var createUsolve = /* @__PURE__ */ factory(name134, dependencies135, (_ref) => {
     for (var j = columns - 1; j >= 0; j--) {
       var bj = bdata[j][0] || 0;
       var xj = void 0;
-      if (!equalScalar2(bj, 0)) {
+      if (!isZero2(bj)) {
         var vjj = mdata[j][j];
-        if (equalScalar2(vjj, 0)) {
+        if (isZero2(vjj)) {
           throw new Error("Linear system cannot be solved since matrix is singular");
         }
         xj = divideScalar2(bj, vjj);
@@ -17830,7 +17985,7 @@ var createUsolve = /* @__PURE__ */ factory(name134, dependencies135, (_ref) => {
     var x = [];
     for (var j = columns - 1; j >= 0; j--) {
       var bj = bdata[j][0] || 0;
-      if (!equalScalar2(bj, 0)) {
+      if (!isZero2(bj)) {
         var vjj = 0;
         var jValues = [];
         var jIndices = [];
@@ -17845,7 +18000,7 @@ var createUsolve = /* @__PURE__ */ factory(name134, dependencies135, (_ref) => {
             jIndices.push(i2);
           }
         }
-        if (equalScalar2(vjj, 0)) {
+        if (isZero2(vjj)) {
           throw new Error("Linear system cannot be solved since matrix is singular");
         }
         var xj = divideScalar2(bj, vjj);
@@ -17866,22 +18021,14 @@ var createUsolve = /* @__PURE__ */ factory(name134, dependencies135, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/algebra/solver/lsolveAll.js
-var name135 = "lsolveAll";
-var dependencies136 = ["typed", "matrix", "divideScalar", "multiplyScalar", "subtractScalar", "equalScalar", "DenseMatrix"];
-var createLsolveAll = /* @__PURE__ */ factory(name135, dependencies136, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    divideScalar: divideScalar2,
-    multiplyScalar: multiplyScalar2,
-    subtractScalar: subtractScalar2,
-    equalScalar: equalScalar2,
-    DenseMatrix: DenseMatrix2
-  } = _ref;
+var name140 = "lsolveAll";
+var dependencies141 = ["typed", "matrix", "divideScalar", "multiplyScalar", "subtractScalar", "isZero", "DenseMatrix"];
+var createLsolveAll = /* @__PURE__ */ factory(name140, dependencies141, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, divideScalar2 = _ref.divideScalar, multiplyScalar2 = _ref.multiplyScalar, subtractScalar2 = _ref.subtractScalar, isZero2 = _ref.isZero, DenseMatrix2 = _ref.DenseMatrix;
   var solveValidation = createSolveValidation({
     DenseMatrix: DenseMatrix2
   });
-  return typed3(name135, {
+  return typed3(name140, {
     "SparseMatrix, Array | Matrix": function SparseMatrix_Array__Matrix(m, b) {
       return _sparseForwardSubstitution(m, b);
     },
@@ -17903,12 +18050,12 @@ var createLsolveAll = /* @__PURE__ */ factory(name135, dependencies136, (_ref) =
       var L = B.length;
       for (var k = 0; k < L; k++) {
         var b = B[k];
-        if (!equalScalar2(M[i2][i2], 0)) {
+        if (!isZero2(M[i2][i2])) {
           b[i2] = divideScalar2(b[i2], M[i2][i2]);
           for (var j = i2 + 1; j < columns; j++) {
             b[j] = subtractScalar2(b[j], multiplyScalar2(b[i2], M[j][i2]));
           }
-        } else if (!equalScalar2(b[i2], 0)) {
+        } else if (!isZero2(b[i2])) {
           if (k === 0) {
             return [];
           } else {
@@ -17956,13 +18103,13 @@ var createLsolveAll = /* @__PURE__ */ factory(name135, dependencies136, (_ref) =
             iIndices.push(J);
           }
         }
-        if (!equalScalar2(Mii, 0)) {
+        if (!isZero2(Mii)) {
           b[i2] = divideScalar2(b[i2], Mii);
           for (var _j2 = 0, _lastIndex = iIndices.length; _j2 < _lastIndex; _j2++) {
             var _J = iIndices[_j2];
             b[_J] = subtractScalar2(b[_J], multiplyScalar2(b[i2], iValues[_j2]));
           }
-        } else if (!equalScalar2(b[i2], 0)) {
+        } else if (!isZero2(b[i2])) {
           if (k === 0) {
             return [];
           } else {
@@ -17989,22 +18136,14 @@ var createLsolveAll = /* @__PURE__ */ factory(name135, dependencies136, (_ref) =
 });
 
 // node_modules/mathjs/lib/esm/function/algebra/solver/usolveAll.js
-var name136 = "usolveAll";
-var dependencies137 = ["typed", "matrix", "divideScalar", "multiplyScalar", "subtractScalar", "equalScalar", "DenseMatrix"];
-var createUsolveAll = /* @__PURE__ */ factory(name136, dependencies137, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    divideScalar: divideScalar2,
-    multiplyScalar: multiplyScalar2,
-    subtractScalar: subtractScalar2,
-    equalScalar: equalScalar2,
-    DenseMatrix: DenseMatrix2
-  } = _ref;
+var name141 = "usolveAll";
+var dependencies142 = ["typed", "matrix", "divideScalar", "multiplyScalar", "subtractScalar", "isZero", "DenseMatrix"];
+var createUsolveAll = /* @__PURE__ */ factory(name141, dependencies142, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, divideScalar2 = _ref.divideScalar, multiplyScalar2 = _ref.multiplyScalar, subtractScalar2 = _ref.subtractScalar, isZero2 = _ref.isZero, DenseMatrix2 = _ref.DenseMatrix;
   var solveValidation = createSolveValidation({
     DenseMatrix: DenseMatrix2
   });
-  return typed3(name136, {
+  return typed3(name141, {
     "SparseMatrix, Array | Matrix": function SparseMatrix_Array__Matrix(m, b) {
       return _sparseBackwardSubstitution(m, b);
     },
@@ -18026,12 +18165,12 @@ var createUsolveAll = /* @__PURE__ */ factory(name136, dependencies137, (_ref) =
       var L = B.length;
       for (var k = 0; k < L; k++) {
         var b = B[k];
-        if (!equalScalar2(M[i2][i2], 0)) {
+        if (!isZero2(M[i2][i2])) {
           b[i2] = divideScalar2(b[i2], M[i2][i2]);
           for (var j = i2 - 1; j >= 0; j--) {
             b[j] = subtractScalar2(b[j], multiplyScalar2(b[i2], M[j][i2]));
           }
-        } else if (!equalScalar2(b[i2], 0)) {
+        } else if (!isZero2(b[i2])) {
           if (k === 0) {
             return [];
           } else {
@@ -18079,13 +18218,13 @@ var createUsolveAll = /* @__PURE__ */ factory(name136, dependencies137, (_ref) =
             iIndices.push(J);
           }
         }
-        if (!equalScalar2(Mii, 0)) {
+        if (!isZero2(Mii)) {
           b[i2] = divideScalar2(b[i2], Mii);
           for (var _j2 = 0, _lastIndex = iIndices.length; _j2 < _lastIndex; _j2++) {
             var _J = iIndices[_j2];
             b[_J] = subtractScalar2(b[_J], multiplyScalar2(b[i2], iValues[_j2]));
           }
-        } else if (!equalScalar2(b[i2], 0)) {
+        } else if (!isZero2(b[i2])) {
           if (k === 0) {
             return [];
           } else {
@@ -18112,13 +18251,10 @@ var createUsolveAll = /* @__PURE__ */ factory(name136, dependencies137, (_ref) =
 });
 
 // node_modules/mathjs/lib/esm/type/matrix/utils/matAlgo08xS0Sid.js
-var name137 = "matAlgo08xS0Sid";
-var dependencies138 = ["typed", "equalScalar"];
-var createMatAlgo08xS0Sid = /* @__PURE__ */ factory(name137, dependencies138, (_ref) => {
-  var {
-    typed: typed3,
-    equalScalar: equalScalar2
-  } = _ref;
+var name142 = "matAlgo08xS0Sid";
+var dependencies143 = ["typed"];
+var createMatAlgo08xS0Sid = /* @__PURE__ */ factory(name142, dependencies143, (_ref) => {
+  var typed3 = _ref.typed;
   return function matAlgo08xS0Sid(a, b, callback) {
     var avalues = a._values;
     var aindex = a._index;
@@ -18142,14 +18278,18 @@ var createMatAlgo08xS0Sid = /* @__PURE__ */ factory(name137, dependencies138, (_
     var rows = asize[0];
     var columns = asize[1];
     var dt;
-    var eq = equalScalar2;
-    var zero = 0;
+    var isZ = a.isZero_Full;
     var cf = callback;
     if (typeof adt === "string" && adt === bdt && adt !== "mixed") {
       dt = adt;
-      eq = typed3.find(equalScalar2, [dt, dt]);
-      zero = typed3.convert(0, dt);
-      cf = typed3.find(callback, [dt, dt]);
+    }
+    if (dt === a._datatype) {
+      isZ = a.isZero;
+    } else if (dt === b._datatype) {
+      isZ = b.isZero;
+    }
+    if (typeof adt === "string" && adt !== "mixed" && typeof bdt === "string" && bdt !== "mixed") {
+      cf = typed3.find(callback, [adt, bdt]);
     }
     var cvalues = [];
     var cindex = [];
@@ -18176,7 +18316,7 @@ var createMatAlgo08xS0Sid = /* @__PURE__ */ factory(name137, dependencies138, (_
       while (k < cindex.length) {
         i2 = cindex[k];
         var v = x[i2];
-        if (!eq(v, zero)) {
+        if (!isZ(v)) {
           cvalues.push(v);
           k++;
         } else {
@@ -18195,92 +18335,76 @@ var createMatAlgo08xS0Sid = /* @__PURE__ */ factory(name137, dependencies138, (_
   };
 });
 
-// node_modules/mathjs/lib/esm/function/bitwise/useMatrixForArrayScalar.js
-var createUseMatrixForArrayScalar = /* @__PURE__ */ factory("useMatrixForArrayScalar", ["typed", "matrix"], (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2
-  } = _ref;
-  return {
-    "Array, number": typed3.referTo("DenseMatrix, number", (selfDn) => (x, y) => selfDn(matrix2(x), y).valueOf()),
-    "Array, BigNumber": typed3.referTo("DenseMatrix, BigNumber", (selfDB) => (x, y) => selfDB(matrix2(x), y).valueOf()),
-    "number, Array": typed3.referTo("number, DenseMatrix", (selfnD) => (x, y) => selfnD(x, matrix2(y)).valueOf()),
-    "BigNumber, Array": typed3.referTo("BigNumber, DenseMatrix", (selfBD) => (x, y) => selfBD(x, matrix2(y)).valueOf())
-  };
-});
-
 // node_modules/mathjs/lib/esm/function/bitwise/leftShift.js
-var name138 = "leftShift";
-var dependencies139 = ["typed", "matrix", "equalScalar", "zeros", "DenseMatrix", "concat"];
-var createLeftShift = /* @__PURE__ */ factory(name138, dependencies139, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    equalScalar: equalScalar2,
-    zeros: zeros3,
-    DenseMatrix: DenseMatrix2,
-    concat: concat3
-  } = _ref;
+var name143 = "leftShift";
+var dependencies144 = ["typed", "matrix", "isZero", "zeros", "DenseMatrix"];
+var createLeftShift = /* @__PURE__ */ factory(name143, dependencies144, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, isZero2 = _ref.isZero, zeros3 = _ref.zeros, DenseMatrix2 = _ref.DenseMatrix;
   var matAlgo01xDSid = createMatAlgo01xDSid({
     typed: typed3
   });
   var matAlgo02xDS0 = createMatAlgo02xDS0({
-    typed: typed3,
-    equalScalar: equalScalar2
+    typed: typed3
   });
   var matAlgo08xS0Sid = createMatAlgo08xS0Sid({
-    typed: typed3,
-    equalScalar: equalScalar2
+    typed: typed3
   });
   var matAlgo10xSids = createMatAlgo10xSids({
     typed: typed3,
     DenseMatrix: DenseMatrix2
   });
   var matAlgo11xS0s = createMatAlgo11xS0s({
-    typed: typed3,
-    equalScalar: equalScalar2
+    typed: typed3
   });
   var matAlgo14xDs = createMatAlgo14xDs({
     typed: typed3
   });
+  var matAlgo15xAs = createMatAlgo15xAs();
   var matrixAlgorithmSuite = createMatrixAlgorithmSuite({
-    typed: typed3,
-    matrix: matrix2,
-    concat: concat3
-  });
-  var useMatrixForArrayScalar = createUseMatrixForArrayScalar({
     typed: typed3,
     matrix: matrix2
   });
-  return typed3(name138, {
+  return typed3(name143, {
     "number, number": leftShiftNumber,
     "BigNumber, BigNumber": leftShiftBigNumber,
     "bigint, bigint": (x, y) => x << y,
     "SparseMatrix, number | BigNumber": typed3.referToSelf((self2) => (x, y) => {
-      if (equalScalar2(y, 0)) {
+      if (isZero2(y)) {
         return x.clone();
       }
       return matAlgo11xS0s(x, y, self2, false);
     }),
     "DenseMatrix, number | BigNumber": typed3.referToSelf((self2) => (x, y) => {
-      if (equalScalar2(y, 0)) {
+      if (isZero2(y)) {
         return x.clone();
       }
       return matAlgo14xDs(x, y, self2, false);
     }),
+    "Array, number | BigNumber": typed3.referToSelf((self2) => (x, y) => {
+      if (isZero2(y)) {
+        return clone3(x);
+      }
+      return matAlgo15xAs(x, y, self2, false);
+    }),
     "number | BigNumber, SparseMatrix": typed3.referToSelf((self2) => (x, y) => {
-      if (equalScalar2(x, 0)) {
+      if (isZero2(x)) {
         return zeros3(y.size(), y.storage());
       }
       return matAlgo10xSids(y, x, self2, true);
     }),
     "number | BigNumber, DenseMatrix": typed3.referToSelf((self2) => (x, y) => {
-      if (equalScalar2(x, 0)) {
+      if (isZero2(x)) {
         return zeros3(y.size(), y.storage());
       }
       return matAlgo14xDs(y, x, self2, true);
+    }),
+    "number | BigNumber, Array": typed3.referToSelf((self2) => (x, y) => {
+      if (isZero2(x)) {
+        return deepMap(y, () => x);
+      }
+      return matAlgo15xAs(y, x, self2, true);
     })
-  }, useMatrixForArrayScalar, matrixAlgorithmSuite({
+  }, matrixAlgorithmSuite({
     SS: matAlgo08xS0Sid,
     DS: matAlgo01xDSid,
     SD: matAlgo02xDS0
@@ -18288,77 +18412,75 @@ var createLeftShift = /* @__PURE__ */ factory(name138, dependencies139, (_ref) =
 });
 
 // node_modules/mathjs/lib/esm/function/bitwise/rightArithShift.js
-var name139 = "rightArithShift";
-var dependencies140 = ["typed", "matrix", "equalScalar", "zeros", "DenseMatrix", "concat"];
-var createRightArithShift = /* @__PURE__ */ factory(name139, dependencies140, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    equalScalar: equalScalar2,
-    zeros: zeros3,
-    DenseMatrix: DenseMatrix2,
-    concat: concat3
-  } = _ref;
+var name144 = "rightArithShift";
+var dependencies145 = ["typed", "matrix", "isZero", "zeros", "DenseMatrix"];
+var createRightArithShift = /* @__PURE__ */ factory(name144, dependencies145, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, isZero2 = _ref.isZero, zeros3 = _ref.zeros, DenseMatrix2 = _ref.DenseMatrix;
   var matAlgo01xDSid = createMatAlgo01xDSid({
     typed: typed3
   });
   var matAlgo02xDS0 = createMatAlgo02xDS0({
-    typed: typed3,
-    equalScalar: equalScalar2
+    typed: typed3
   });
   var matAlgo08xS0Sid = createMatAlgo08xS0Sid({
-    typed: typed3,
-    equalScalar: equalScalar2
+    typed: typed3
   });
   var matAlgo10xSids = createMatAlgo10xSids({
     typed: typed3,
     DenseMatrix: DenseMatrix2
   });
   var matAlgo11xS0s = createMatAlgo11xS0s({
-    typed: typed3,
-    equalScalar: equalScalar2
+    typed: typed3
   });
   var matAlgo14xDs = createMatAlgo14xDs({
     typed: typed3
   });
+  var matAlgo15xAs = createMatAlgo15xAs();
   var matrixAlgorithmSuite = createMatrixAlgorithmSuite({
-    typed: typed3,
-    matrix: matrix2,
-    concat: concat3
-  });
-  var useMatrixForArrayScalar = createUseMatrixForArrayScalar({
     typed: typed3,
     matrix: matrix2
   });
-  return typed3(name139, {
+  return typed3(name144, {
     "number, number": rightArithShiftNumber,
     "BigNumber, BigNumber": rightArithShiftBigNumber,
     "bigint, bigint": (x, y) => x >> y,
     "SparseMatrix, number | BigNumber": typed3.referToSelf((self2) => (x, y) => {
-      if (equalScalar2(y, 0)) {
+      if (isZero2(y)) {
         return x.clone();
       }
       return matAlgo11xS0s(x, y, self2, false);
     }),
     "DenseMatrix, number | BigNumber": typed3.referToSelf((self2) => (x, y) => {
-      if (equalScalar2(y, 0)) {
+      if (isZero2(y)) {
         return x.clone();
       }
       return matAlgo14xDs(x, y, self2, false);
     }),
+    "Array, number | BigNumber": typed3.referToSelf((self2) => (x, y) => {
+      if (isZero2(y)) {
+        return clone3(x);
+      }
+      return matAlgo15xAs(x, y, self2, false);
+    }),
     "number | BigNumber, SparseMatrix": typed3.referToSelf((self2) => (x, y) => {
-      if (equalScalar2(x, 0)) {
+      if (isZero2(x)) {
         return zeros3(y.size(), y.storage());
       }
       return matAlgo10xSids(y, x, self2, true);
     }),
     "number | BigNumber, DenseMatrix": typed3.referToSelf((self2) => (x, y) => {
-      if (equalScalar2(x, 0)) {
+      if (isZero2(x)) {
         return zeros3(y.size(), y.storage());
       }
       return matAlgo14xDs(y, x, self2, true);
+    }),
+    "number | BigNumber, Array": typed3.referToSelf((self2) => (x, y) => {
+      if (isZero2(x)) {
+        return deepMap(y, () => x);
+      }
+      return matAlgo15xAs(y, x, self2, true);
     })
-  }, useMatrixForArrayScalar, matrixAlgorithmSuite({
+  }, matrixAlgorithmSuite({
     SS: matAlgo08xS0Sid,
     DS: matAlgo01xDSid,
     SD: matAlgo02xDS0
@@ -18366,115 +18488,96 @@ var createRightArithShift = /* @__PURE__ */ factory(name139, dependencies140, (_
 });
 
 // node_modules/mathjs/lib/esm/function/bitwise/rightLogShift.js
-var name140 = "rightLogShift";
-var dependencies141 = ["typed", "matrix", "equalScalar", "zeros", "DenseMatrix", "concat"];
-var createRightLogShift = /* @__PURE__ */ factory(name140, dependencies141, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    equalScalar: equalScalar2,
-    zeros: zeros3,
-    DenseMatrix: DenseMatrix2,
-    concat: concat3
-  } = _ref;
-  var matAlgo01xDSid = createMatAlgo01xDSid({
+var name145 = "rightLogShift";
+var dependencies146 = ["typed", "matrix", "isZero", "zeros", "DenseMatrix"];
+var createRightLogShift = /* @__PURE__ */ factory(name145, dependencies146, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, isZero2 = _ref.isZero, zeros3 = _ref.zeros, DenseMatrix2 = _ref.DenseMatrix;
+  var matAlgo02xDS0 = createMatAlgo02xDS0({
     typed: typed3
   });
-  var matAlgo02xDS0 = createMatAlgo02xDS0({
-    typed: typed3,
-    equalScalar: equalScalar2
+  var matAlgo03xDSf = createMatAlgo03xDSf({
+    typed: typed3
   });
-  var matAlgo08xS0Sid = createMatAlgo08xS0Sid({
-    typed: typed3,
-    equalScalar: equalScalar2
+  var matAlgo09xS0Sf = createMatAlgo09xS0Sf({
+    typed: typed3
   });
   var matAlgo10xSids = createMatAlgo10xSids({
     typed: typed3,
     DenseMatrix: DenseMatrix2
   });
   var matAlgo11xS0s = createMatAlgo11xS0s({
-    typed: typed3,
-    equalScalar: equalScalar2
+    typed: typed3
   });
   var matAlgo14xDs = createMatAlgo14xDs({
     typed: typed3
   });
+  var matAlgo15xAs = createMatAlgo15xAs();
   var matrixAlgorithmSuite = createMatrixAlgorithmSuite({
-    typed: typed3,
-    matrix: matrix2,
-    concat: concat3
-  });
-  var useMatrixForArrayScalar = createUseMatrixForArrayScalar({
     typed: typed3,
     matrix: matrix2
   });
-  return typed3(name140, {
+  return typed3(name145, {
     "number, number": rightLogShiftNumber,
     // 'BigNumber, BigNumber': ..., // TODO: implement BigNumber support for rightLogShift
+    // note that x >>> 0 is not x for a negative x, so there is no shortcut
+    // for shifting a matrix by zero
     "SparseMatrix, number | BigNumber": typed3.referToSelf((self2) => (x, y) => {
-      if (equalScalar2(y, 0)) {
-        return x.clone();
-      }
       return matAlgo11xS0s(x, y, self2, false);
     }),
     "DenseMatrix, number | BigNumber": typed3.referToSelf((self2) => (x, y) => {
-      if (equalScalar2(y, 0)) {
-        return x.clone();
-      }
       return matAlgo14xDs(x, y, self2, false);
     }),
+    "Array, number | BigNumber": typed3.referToSelf((self2) => (x, y) => {
+      return matAlgo15xAs(x, y, self2, false);
+    }),
     "number | BigNumber, SparseMatrix": typed3.referToSelf((self2) => (x, y) => {
-      if (equalScalar2(x, 0)) {
+      if (isZero2(x)) {
         return zeros3(y.size(), y.storage());
       }
       return matAlgo10xSids(y, x, self2, true);
     }),
     "number | BigNumber, DenseMatrix": typed3.referToSelf((self2) => (x, y) => {
-      if (equalScalar2(x, 0)) {
+      if (isZero2(x)) {
         return zeros3(y.size(), y.storage());
       }
       return matAlgo14xDs(y, x, self2, true);
+    }),
+    "number | BigNumber, Array": typed3.referToSelf((self2) => (x, y) => {
+      if (isZero2(x)) {
+        return deepMap(y, () => x);
+      }
+      return matAlgo15xAs(y, x, self2, true);
     })
-  }, useMatrixForArrayScalar, matrixAlgorithmSuite({
-    SS: matAlgo08xS0Sid,
-    DS: matAlgo01xDSid,
+  }, matrixAlgorithmSuite({
+    // a zero shift still has to be evaluated: x >>> 0 is not x for x < 0
+    SS: matAlgo09xS0Sf,
+    DS: matAlgo03xDSf,
     SD: matAlgo02xDS0
   }));
 });
 
 // node_modules/mathjs/lib/esm/function/logical/and.js
-var name141 = "and";
-var dependencies142 = ["typed", "matrix", "equalScalar", "zeros", "not", "concat"];
-var createAnd = /* @__PURE__ */ factory(name141, dependencies142, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    equalScalar: equalScalar2,
-    zeros: zeros3,
-    not: not2,
-    concat: concat3
-  } = _ref;
+var name146 = "and";
+var dependencies147 = ["typed", "matrix", "zeros", "not"];
+var createAnd = /* @__PURE__ */ factory(name146, dependencies147, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, isZero2 = _ref.isZero, zeros3 = _ref.zeros, not2 = _ref.not;
   var matAlgo02xDS0 = createMatAlgo02xDS0({
-    typed: typed3,
-    equalScalar: equalScalar2
+    typed: typed3
   });
   var matAlgo06xS0S0 = createMatAlgo06xS0S0({
-    typed: typed3,
-    equalScalar: equalScalar2
+    typed: typed3
   });
   var matAlgo11xS0s = createMatAlgo11xS0s({
-    typed: typed3,
-    equalScalar: equalScalar2
+    typed: typed3
   });
   var matAlgo14xDs = createMatAlgo14xDs({
     typed: typed3
   });
   var matrixAlgorithmSuite = createMatrixAlgorithmSuite({
     typed: typed3,
-    matrix: matrix2,
-    concat: concat3
+    matrix: matrix2
   });
-  return typed3(name141, {
+  return typed3(name146, {
     "number, number": andNumber,
     "Complex, Complex": function Complex_Complex(x, y) {
       return (x.re !== 0 || x.im !== 0) && (y.re !== 0 || y.im !== 0);
@@ -18521,25 +18624,15 @@ var createAnd = /* @__PURE__ */ factory(name141, dependencies142, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/relational/compare.js
-var name142 = "compare";
-var dependencies143 = ["typed", "config", "matrix", "equalScalar", "BigNumber", "Fraction", "DenseMatrix", "concat"];
-var createCompare = /* @__PURE__ */ factory(name142, dependencies143, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    equalScalar: equalScalar2,
-    matrix: matrix2,
-    BigNumber: BigNumber2,
-    Fraction: Fraction3,
-    DenseMatrix: DenseMatrix2,
-    concat: concat3
-  } = _ref;
+var name147 = "compare";
+var dependencies148 = ["typed", "config", "matrix", "BigNumber", "Fraction", "DenseMatrix"];
+var createCompare = /* @__PURE__ */ factory(name147, dependencies148, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, matrix2 = _ref.matrix, BigNumber2 = _ref.BigNumber, Fraction3 = _ref.Fraction, DenseMatrix2 = _ref.DenseMatrix;
   var matAlgo03xDSf = createMatAlgo03xDSf({
     typed: typed3
   });
   var matAlgo05xSfSf = createMatAlgo05xSfSf({
-    typed: typed3,
-    equalScalar: equalScalar2
+    typed: typed3
   });
   var matAlgo12xSfs = createMatAlgo12xSfs({
     typed: typed3,
@@ -18547,13 +18640,12 @@ var createCompare = /* @__PURE__ */ factory(name142, dependencies143, (_ref) => 
   });
   var matrixAlgorithmSuite = createMatrixAlgorithmSuite({
     typed: typed3,
-    matrix: matrix2,
-    concat: concat3
+    matrix: matrix2
   });
   var compareUnits = createCompareUnits({
     typed: typed3
   });
-  return typed3(name142, createCompareNumber({
+  return typed3(name147, createCompareNumber({
     typed: typed3,
     config: config4
   }), {
@@ -18578,12 +18670,9 @@ var createCompare = /* @__PURE__ */ factory(name142, dependencies143, (_ref) => 
     Ss: matAlgo12xSfs
   }));
 });
-var createCompareNumber = /* @__PURE__ */ factory(name142, ["typed", "config"], (_ref2) => {
-  var {
-    typed: typed3,
-    config: config4
-  } = _ref2;
-  return typed3(name142, {
+var createCompareNumber = /* @__PURE__ */ factory(name147, ["typed", "config"], (_ref2) => {
+  var typed3 = _ref2.typed, config4 = _ref2.config;
+  return typed3(name147, {
     "number, number": function number_number(x, y) {
       return nearlyEqual(x, y, config4.relTol, config4.absTol) ? 0 : x > y ? 1 : -1;
     }
@@ -18592,22 +18681,19 @@ var createCompareNumber = /* @__PURE__ */ factory(name142, ["typed", "config"], 
 
 // node_modules/mathjs/lib/esm/function/relational/compareNatural.js
 var import_javascript_natural_sort = __toESM(require_naturalSort(), 1);
-var name143 = "compareNatural";
-var dependencies144 = ["typed", "compare"];
-var createCompareNatural = /* @__PURE__ */ factory(name143, dependencies144, (_ref) => {
-  var {
-    typed: typed3,
-    compare: compare2
-  } = _ref;
+var name148 = "compareNatural";
+var dependencies149 = ["typed", "compare"];
+var createCompareNatural = /* @__PURE__ */ factory(name148, dependencies149, (_ref) => {
+  var typed3 = _ref.typed, compare2 = _ref.compare;
   var compareBooleans = compare2.signatures["boolean,boolean"];
-  return typed3(name143, {
+  return typed3(name148, {
     "any, any": _compareNatural
   });
   function _compareNatural(x, y) {
     var typeX = typeOf(x);
     var typeY = typeOf(y);
     var c;
-    if ((typeX === "number" || typeX === "BigNumber" || typeX === "Fraction") && (typeY === "number" || typeY === "BigNumber" || typeY === "Fraction")) {
+    if ((typeX === "number" || typeX === "BigNumber" || typeX === "Fraction" || typeX === "bigint") && (typeY === "number" || typeY === "BigNumber" || typeY === "Fraction" || typeY === "bigint")) {
       c = compare2(x, y);
       if (c.toString() !== "0") {
         return c > 0 ? 1 : -1;
@@ -18727,43 +18813,32 @@ function compareComplexNumbers(x, y) {
 }
 
 // node_modules/mathjs/lib/esm/function/relational/compareText.js
-var name144 = "compareText";
-var dependencies145 = ["typed", "matrix", "concat"];
+var name149 = "compareText";
+var dependencies150 = ["typed", "matrix"];
 compareText.signature = "any, any";
-var createCompareText = /* @__PURE__ */ factory(name144, dependencies145, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    concat: concat3
-  } = _ref;
+var createCompareText = /* @__PURE__ */ factory(name149, dependencies150, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix;
   var matrixAlgorithmSuite = createMatrixAlgorithmSuite({
     typed: typed3,
-    matrix: matrix2,
-    concat: concat3
+    matrix: matrix2
   });
-  return typed3(name144, compareText, matrixAlgorithmSuite({
+  return typed3(name149, compareText, matrixAlgorithmSuite({
     elop: compareText,
     Ds: true
   }));
 });
 
 // node_modules/mathjs/lib/esm/function/relational/equal.js
-var name145 = "equal";
-var dependencies146 = ["typed", "matrix", "equalScalar", "DenseMatrix", "concat"];
-var createEqual = /* @__PURE__ */ factory(name145, dependencies146, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    equalScalar: equalScalar2,
-    DenseMatrix: DenseMatrix2,
-    concat: concat3
-  } = _ref;
+var name150 = "equal";
+var dependencies151 = ["typed", "matrix", "equalScalar", "DenseMatrix", "SparseMatrix"];
+var createEqual = /* @__PURE__ */ factory(name150, dependencies151, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, equalScalar2 = _ref.equalScalar, DenseMatrix2 = _ref.DenseMatrix, SparseMatrix2 = _ref.SparseMatrix;
   var matAlgo03xDSf = createMatAlgo03xDSf({
     typed: typed3
   });
   var matAlgo07xSSf = createMatAlgo07xSSf({
     typed: typed3,
-    DenseMatrix: DenseMatrix2
+    SparseMatrix: SparseMatrix2
   });
   var matAlgo12xSfs = createMatAlgo12xSfs({
     typed: typed3,
@@ -18771,10 +18846,9 @@ var createEqual = /* @__PURE__ */ factory(name145, dependencies146, (_ref) => {
   });
   var matrixAlgorithmSuite = createMatrixAlgorithmSuite({
     typed: typed3,
-    matrix: matrix2,
-    concat: concat3
+    matrix: matrix2
   });
-  return typed3(name145, createEqualNumber({
+  return typed3(name150, createEqualNumber({
     typed: typed3,
     equalScalar: equalScalar2
   }), matrixAlgorithmSuite({
@@ -18784,12 +18858,9 @@ var createEqual = /* @__PURE__ */ factory(name145, dependencies146, (_ref) => {
     Ss: matAlgo12xSfs
   }));
 });
-var createEqualNumber = factory(name145, ["typed", "equalScalar"], (_ref2) => {
-  var {
-    typed: typed3,
-    equalScalar: equalScalar2
-  } = _ref2;
-  return typed3(name145, {
+var createEqualNumber = factory(name150, ["typed", "equalScalar"], (_ref2) => {
+  var typed3 = _ref2.typed, equalScalar2 = _ref2.equalScalar;
+  return typed3(name150, {
     "any, any": function any_any(x, y) {
       if (x === null) {
         return y === null;
@@ -18809,15 +18880,11 @@ var createEqualNumber = factory(name145, ["typed", "equalScalar"], (_ref2) => {
 });
 
 // node_modules/mathjs/lib/esm/function/relational/equalText.js
-var name146 = "equalText";
-var dependencies147 = ["typed", "compareText", "isZero"];
-var createEqualText = /* @__PURE__ */ factory(name146, dependencies147, (_ref) => {
-  var {
-    typed: typed3,
-    compareText: compareText3,
-    isZero: isZero2
-  } = _ref;
-  return typed3(name146, {
+var name151 = "equalText";
+var dependencies152 = ["typed", "compareText", "isZero"];
+var createEqualText = /* @__PURE__ */ factory(name151, dependencies152, (_ref) => {
+  var typed3 = _ref.typed, compareText3 = _ref.compareText, isZero2 = _ref.isZero;
+  return typed3(name151, {
     "any, any": function any_any(x, y) {
       return isZero2(compareText3(x, y));
     }
@@ -18825,22 +18892,16 @@ var createEqualText = /* @__PURE__ */ factory(name146, dependencies147, (_ref) =
 });
 
 // node_modules/mathjs/lib/esm/function/relational/smaller.js
-var name147 = "smaller";
-var dependencies148 = ["typed", "config", "matrix", "DenseMatrix", "concat"];
-var createSmaller = /* @__PURE__ */ factory(name147, dependencies148, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    matrix: matrix2,
-    DenseMatrix: DenseMatrix2,
-    concat: concat3
-  } = _ref;
+var name152 = "smaller";
+var dependencies153 = ["typed", "config", "bignumber", "matrix", "DenseMatrix", "SparseMatrix"];
+var createSmaller = /* @__PURE__ */ factory(name152, dependencies153, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, bignumber2 = _ref.bignumber, matrix2 = _ref.matrix, DenseMatrix2 = _ref.DenseMatrix, SparseMatrix2 = _ref.SparseMatrix;
   var matAlgo03xDSf = createMatAlgo03xDSf({
     typed: typed3
   });
   var matAlgo07xSSf = createMatAlgo07xSSf({
     typed: typed3,
-    DenseMatrix: DenseMatrix2
+    SparseMatrix: SparseMatrix2
   });
   var matAlgo12xSfs = createMatAlgo12xSfs({
     typed: typed3,
@@ -18848,22 +18909,28 @@ var createSmaller = /* @__PURE__ */ factory(name147, dependencies148, (_ref) => 
   });
   var matrixAlgorithmSuite = createMatrixAlgorithmSuite({
     typed: typed3,
-    matrix: matrix2,
-    concat: concat3
+    matrix: matrix2
   });
   var compareUnits = createCompareUnits({
     typed: typed3
   });
-  return typed3(name147, createSmallerNumber({
+  function bignumSmaller(x, y) {
+    return x.lt(y) && !nearlyEqual2(x, y, config4.relTol, config4.absTol);
+  }
+  return typed3(name152, createSmallerNumber({
     typed: typed3,
     config: config4
   }), {
     "boolean, boolean": (x, y) => x < y,
-    "BigNumber, BigNumber": function BigNumber_BigNumber(x, y) {
-      return x.lt(y) && !nearlyEqual2(x, y, config4.relTol, config4.absTol);
-    },
+    "BigNumber, BigNumber": bignumSmaller,
     "bigint, bigint": (x, y) => x < y,
     "Fraction, Fraction": (x, y) => x.compare(y) === -1,
+    "Fraction, BigNumber": function Fraction_BigNumber(x, y) {
+      return bignumSmaller(bignumber2(x), y);
+    },
+    "BigNumber, Fraction": function BigNumber_Fraction(x, y) {
+      return bignumSmaller(x, bignumber2(y));
+    },
     "Complex, Complex": function Complex_Complex(x, y) {
       throw new TypeError("No ordering relation is defined for complex numbers");
     }
@@ -18873,12 +18940,9 @@ var createSmaller = /* @__PURE__ */ factory(name147, dependencies148, (_ref) => 
     Ss: matAlgo12xSfs
   }));
 });
-var createSmallerNumber = /* @__PURE__ */ factory(name147, ["typed", "config"], (_ref2) => {
-  var {
-    typed: typed3,
-    config: config4
-  } = _ref2;
-  return typed3(name147, {
+var createSmallerNumber = /* @__PURE__ */ factory(name152, ["typed", "config"], (_ref2) => {
+  var typed3 = _ref2.typed, config4 = _ref2.config;
+  return typed3(name152, {
     "number, number": function number_number(x, y) {
       return x < y && !nearlyEqual(x, y, config4.relTol, config4.absTol);
     }
@@ -18886,22 +18950,16 @@ var createSmallerNumber = /* @__PURE__ */ factory(name147, ["typed", "config"], 
 });
 
 // node_modules/mathjs/lib/esm/function/relational/smallerEq.js
-var name148 = "smallerEq";
-var dependencies149 = ["typed", "config", "matrix", "DenseMatrix", "concat"];
-var createSmallerEq = /* @__PURE__ */ factory(name148, dependencies149, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    matrix: matrix2,
-    DenseMatrix: DenseMatrix2,
-    concat: concat3
-  } = _ref;
+var name153 = "smallerEq";
+var dependencies154 = ["typed", "config", "matrix", "DenseMatrix", "SparseMatrix"];
+var createSmallerEq = /* @__PURE__ */ factory(name153, dependencies154, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, matrix2 = _ref.matrix, DenseMatrix2 = _ref.DenseMatrix, SparseMatrix2 = _ref.SparseMatrix;
   var matAlgo03xDSf = createMatAlgo03xDSf({
     typed: typed3
   });
   var matAlgo07xSSf = createMatAlgo07xSSf({
     typed: typed3,
-    DenseMatrix: DenseMatrix2
+    SparseMatrix: SparseMatrix2
   });
   var matAlgo12xSfs = createMatAlgo12xSfs({
     typed: typed3,
@@ -18909,13 +18967,12 @@ var createSmallerEq = /* @__PURE__ */ factory(name148, dependencies149, (_ref) =
   });
   var matrixAlgorithmSuite = createMatrixAlgorithmSuite({
     typed: typed3,
-    matrix: matrix2,
-    concat: concat3
+    matrix: matrix2
   });
   var compareUnits = createCompareUnits({
     typed: typed3
   });
-  return typed3(name148, createSmallerEqNumber({
+  return typed3(name153, createSmallerEqNumber({
     typed: typed3,
     config: config4
   }), {
@@ -18934,12 +18991,9 @@ var createSmallerEq = /* @__PURE__ */ factory(name148, dependencies149, (_ref) =
     Ss: matAlgo12xSfs
   }));
 });
-var createSmallerEqNumber = /* @__PURE__ */ factory(name148, ["typed", "config"], (_ref2) => {
-  var {
-    typed: typed3,
-    config: config4
-  } = _ref2;
-  return typed3(name148, {
+var createSmallerEqNumber = /* @__PURE__ */ factory(name153, ["typed", "config"], (_ref2) => {
+  var typed3 = _ref2.typed, config4 = _ref2.config;
+  return typed3(name153, {
     "number, number": function number_number(x, y) {
       return x <= y || nearlyEqual(x, y, config4.relTol, config4.absTol);
     }
@@ -18947,22 +19001,16 @@ var createSmallerEqNumber = /* @__PURE__ */ factory(name148, ["typed", "config"]
 });
 
 // node_modules/mathjs/lib/esm/function/relational/larger.js
-var name149 = "larger";
-var dependencies150 = ["typed", "config", "matrix", "DenseMatrix", "concat"];
-var createLarger = /* @__PURE__ */ factory(name149, dependencies150, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    matrix: matrix2,
-    DenseMatrix: DenseMatrix2,
-    concat: concat3
-  } = _ref;
+var name154 = "larger";
+var dependencies155 = ["typed", "config", "bignumber", "matrix", "DenseMatrix", "SparseMatrix"];
+var createLarger = /* @__PURE__ */ factory(name154, dependencies155, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, bignumber2 = _ref.bignumber, matrix2 = _ref.matrix, DenseMatrix2 = _ref.DenseMatrix, SparseMatrix2 = _ref.SparseMatrix;
   var matAlgo03xDSf = createMatAlgo03xDSf({
     typed: typed3
   });
   var matAlgo07xSSf = createMatAlgo07xSSf({
     typed: typed3,
-    DenseMatrix: DenseMatrix2
+    SparseMatrix: SparseMatrix2
   });
   var matAlgo12xSfs = createMatAlgo12xSfs({
     typed: typed3,
@@ -18970,22 +19018,28 @@ var createLarger = /* @__PURE__ */ factory(name149, dependencies150, (_ref) => {
   });
   var matrixAlgorithmSuite = createMatrixAlgorithmSuite({
     typed: typed3,
-    matrix: matrix2,
-    concat: concat3
+    matrix: matrix2
   });
   var compareUnits = createCompareUnits({
     typed: typed3
   });
-  return typed3(name149, createLargerNumber({
+  function bignumLarger(x, y) {
+    return x.gt(y) && !nearlyEqual2(x, y, config4.relTol, config4.absTol);
+  }
+  return typed3(name154, createLargerNumber({
     typed: typed3,
     config: config4
   }), {
     "boolean, boolean": (x, y) => x > y,
-    "BigNumber, BigNumber": function BigNumber_BigNumber(x, y) {
-      return x.gt(y) && !nearlyEqual2(x, y, config4.relTol, config4.absTol);
-    },
+    "BigNumber, BigNumber": bignumLarger,
     "bigint, bigint": (x, y) => x > y,
     "Fraction, Fraction": (x, y) => x.compare(y) === 1,
+    "Fraction, BigNumber": function Fraction_BigNumber(x, y) {
+      return bignumLarger(bignumber2(x), y);
+    },
+    "BigNumber, Fraction": function BigNumber_Fraction(x, y) {
+      return bignumLarger(x, bignumber2(y));
+    },
     "Complex, Complex": function Complex_Complex() {
       throw new TypeError("No ordering relation is defined for complex numbers");
     }
@@ -18995,12 +19049,9 @@ var createLarger = /* @__PURE__ */ factory(name149, dependencies150, (_ref) => {
     Ss: matAlgo12xSfs
   }));
 });
-var createLargerNumber = /* @__PURE__ */ factory(name149, ["typed", "config"], (_ref2) => {
-  var {
-    typed: typed3,
-    config: config4
-  } = _ref2;
-  return typed3(name149, {
+var createLargerNumber = /* @__PURE__ */ factory(name154, ["typed", "config"], (_ref2) => {
+  var typed3 = _ref2.typed, config4 = _ref2.config;
+  return typed3(name154, {
     "number, number": function number_number(x, y) {
       return x > y && !nearlyEqual(x, y, config4.relTol, config4.absTol);
     }
@@ -19008,22 +19059,16 @@ var createLargerNumber = /* @__PURE__ */ factory(name149, ["typed", "config"], (
 });
 
 // node_modules/mathjs/lib/esm/function/relational/largerEq.js
-var name150 = "largerEq";
-var dependencies151 = ["typed", "config", "matrix", "DenseMatrix", "concat"];
-var createLargerEq = /* @__PURE__ */ factory(name150, dependencies151, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    matrix: matrix2,
-    DenseMatrix: DenseMatrix2,
-    concat: concat3
-  } = _ref;
+var name155 = "largerEq";
+var dependencies156 = ["typed", "config", "matrix", "DenseMatrix", "SparseMatrix"];
+var createLargerEq = /* @__PURE__ */ factory(name155, dependencies156, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, matrix2 = _ref.matrix, DenseMatrix2 = _ref.DenseMatrix, SparseMatrix2 = _ref.SparseMatrix;
   var matAlgo03xDSf = createMatAlgo03xDSf({
     typed: typed3
   });
   var matAlgo07xSSf = createMatAlgo07xSSf({
     typed: typed3,
-    DenseMatrix: DenseMatrix2
+    SparseMatrix: SparseMatrix2
   });
   var matAlgo12xSfs = createMatAlgo12xSfs({
     typed: typed3,
@@ -19031,13 +19076,12 @@ var createLargerEq = /* @__PURE__ */ factory(name150, dependencies151, (_ref) =>
   });
   var matrixAlgorithmSuite = createMatrixAlgorithmSuite({
     typed: typed3,
-    matrix: matrix2,
-    concat: concat3
+    matrix: matrix2
   });
   var compareUnits = createCompareUnits({
     typed: typed3
   });
-  return typed3(name150, createLargerEqNumber({
+  return typed3(name155, createLargerEqNumber({
     typed: typed3,
     config: config4
   }), {
@@ -19058,12 +19102,9 @@ var createLargerEq = /* @__PURE__ */ factory(name150, dependencies151, (_ref) =>
     Ss: matAlgo12xSfs
   }));
 });
-var createLargerEqNumber = /* @__PURE__ */ factory(name150, ["typed", "config"], (_ref2) => {
-  var {
-    typed: typed3,
-    config: config4
-  } = _ref2;
-  return typed3(name150, {
+var createLargerEqNumber = /* @__PURE__ */ factory(name155, ["typed", "config"], (_ref2) => {
+  var typed3 = _ref2.typed, config4 = _ref2.config;
+  return typed3(name155, {
     "number, number": function number_number(x, y) {
       return x >= y || nearlyEqual(x, y, config4.relTol, config4.absTol);
     }
@@ -19071,14 +19112,11 @@ var createLargerEqNumber = /* @__PURE__ */ factory(name150, ["typed", "config"],
 });
 
 // node_modules/mathjs/lib/esm/function/relational/deepEqual.js
-var name151 = "deepEqual";
-var dependencies152 = ["typed", "equal"];
-var createDeepEqual = /* @__PURE__ */ factory(name151, dependencies152, (_ref) => {
-  var {
-    typed: typed3,
-    equal: equal2
-  } = _ref;
-  return typed3(name151, {
+var name156 = "deepEqual";
+var dependencies157 = ["typed", "equal"];
+var createDeepEqual = /* @__PURE__ */ factory(name156, dependencies157, (_ref) => {
+  var typed3 = _ref.typed, equal2 = _ref.equal;
+  return typed3(name156, {
     "any, any": function any_any(x, y) {
       return _deepEqual(x.valueOf(), y.valueOf());
     }
@@ -19110,23 +19148,16 @@ var createDeepEqual = /* @__PURE__ */ factory(name151, dependencies152, (_ref) =
 });
 
 // node_modules/mathjs/lib/esm/function/relational/unequal.js
-var name152 = "unequal";
-var dependencies153 = ["typed", "config", "equalScalar", "matrix", "DenseMatrix", "concat"];
-var createUnequal = /* @__PURE__ */ factory(name152, dependencies153, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    equalScalar: equalScalar2,
-    matrix: matrix2,
-    DenseMatrix: DenseMatrix2,
-    concat: concat3
-  } = _ref;
+var name157 = "unequal";
+var dependencies158 = ["typed", "equalScalar", "matrix", "DenseMatrix", "SparseMatrix"];
+var createUnequal = /* @__PURE__ */ factory(name157, dependencies158, (_ref) => {
+  var typed3 = _ref.typed, equalScalar2 = _ref.equalScalar, matrix2 = _ref.matrix, DenseMatrix2 = _ref.DenseMatrix, SparseMatrix2 = _ref.SparseMatrix;
   var matAlgo03xDSf = createMatAlgo03xDSf({
     typed: typed3
   });
   var matAlgo07xSSf = createMatAlgo07xSSf({
     typed: typed3,
-    DenseMatrix: DenseMatrix2
+    SparseMatrix: SparseMatrix2
   });
   var matAlgo12xSfs = createMatAlgo12xSfs({
     typed: typed3,
@@ -19134,10 +19165,9 @@ var createUnequal = /* @__PURE__ */ factory(name152, dependencies153, (_ref) => 
   });
   var matrixAlgorithmSuite = createMatrixAlgorithmSuite({
     typed: typed3,
-    matrix: matrix2,
-    concat: concat3
+    matrix: matrix2
   });
-  return typed3(name152, createUnequalNumber({
+  return typed3(name157, createUnequalNumber({
     typed: typed3,
     equalScalar: equalScalar2
   }), matrixAlgorithmSuite({
@@ -19150,12 +19180,9 @@ var createUnequal = /* @__PURE__ */ factory(name152, dependencies153, (_ref) => 
     return !equalScalar2(x, y);
   }
 });
-var createUnequalNumber = factory(name152, ["typed", "equalScalar"], (_ref2) => {
-  var {
-    typed: typed3,
-    equalScalar: equalScalar2
-  } = _ref2;
-  return typed3(name152, {
+var createUnequalNumber = factory(name157, ["typed", "equalScalar"], (_ref2) => {
+  var typed3 = _ref2.typed, equalScalar2 = _ref2.equalScalar;
+  return typed3(name157, {
     "any, any": function any_any(x, y) {
       if (x === null) {
         return y !== null;
@@ -19175,18 +19202,13 @@ var createUnequalNumber = factory(name152, ["typed", "equalScalar"], (_ref2) => 
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/partitionSelect.js
-var name153 = "partitionSelect";
-var dependencies154 = ["typed", "isNumeric", "isNaN", "compare"];
-var createPartitionSelect = /* @__PURE__ */ factory(name153, dependencies154, (_ref) => {
-  var {
-    typed: typed3,
-    isNumeric: isNumeric2,
-    isNaN: isNaN3,
-    compare: compare2
-  } = _ref;
+var name158 = "partitionSelect";
+var dependencies159 = ["typed", "isNumeric", "isNaN", "compare"];
+var createPartitionSelect = /* @__PURE__ */ factory(name158, dependencies159, (_ref) => {
+  var typed3 = _ref.typed, isNumeric2 = _ref.isNumeric, mathIsNaN = _ref.isNaN, compare2 = _ref.compare;
   var asc = compare2;
   var desc = (a, b) => -compare2(a, b);
-  return typed3(name153, {
+  return typed3(name158, {
     "Array | Matrix, number": function Array__Matrix_number(x, k) {
       return _partitionSelect(x, k, asc);
     },
@@ -19202,7 +19224,7 @@ var createPartitionSelect = /* @__PURE__ */ factory(name153, dependencies154, (_
     "Array | Matrix, number, function": _partitionSelect
   });
   function _partitionSelect(x, k, compare3) {
-    if (!isInteger(k) || k < 0) {
+    if (!isInteger2(k) || k < 0) {
       throw new Error("k must be a non-negative integer");
     }
     if (isMatrix(x)) {
@@ -19221,7 +19243,7 @@ var createPartitionSelect = /* @__PURE__ */ factory(name153, dependencies154, (_
       throw new Error("k out of bounds");
     }
     for (var i2 = 0; i2 < arr.length; i2++) {
-      if (isNumeric2(arr[i2]) && isNaN3(arr[i2])) {
+      if (isNumeric2(arr[i2]) && mathIsNaN(arr[i2])) {
         return arr[i2];
       }
     }
@@ -19255,18 +19277,13 @@ var createPartitionSelect = /* @__PURE__ */ factory(name153, dependencies154, (_
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/sort.js
-var name154 = "sort";
-var dependencies155 = ["typed", "matrix", "compare", "compareNatural"];
-var createSort = /* @__PURE__ */ factory(name154, dependencies155, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    compare: compare2,
-    compareNatural: compareNatural2
-  } = _ref;
+var name159 = "sort";
+var dependencies160 = ["typed", "matrix", "compare", "compareNatural"];
+var createSort = /* @__PURE__ */ factory(name159, dependencies160, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, compare2 = _ref.compare, compareNatural2 = _ref.compareNatural;
   var compareAsc = compare2;
   var compareDesc = (a, b) => -compare2(a, b);
-  return typed3(name154, {
+  return typed3(name159, {
     Array: function Array2(x) {
       _arrayIsVector(x);
       return x.sort(compareAsc);
@@ -19316,16 +19333,11 @@ var createSort = /* @__PURE__ */ factory(name154, dependencies155, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/statistics/max.js
-var name155 = "max";
-var dependencies156 = ["typed", "config", "numeric", "larger"];
-var createMax = /* @__PURE__ */ factory(name155, dependencies156, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    numeric: numeric3,
-    larger: larger2
-  } = _ref;
-  return typed3(name155, {
+var name160 = "max";
+var dependencies161 = ["typed", "config", "numeric", "larger", "isNaN"];
+var createMax = /* @__PURE__ */ factory(name160, dependencies161, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, numeric3 = _ref.numeric, larger2 = _ref.larger, mathIsNaN = _ref.isNaN;
+  return typed3(name160, {
     // max([a, b, c, d, ...])
     "Array | Matrix": _max,
     // max([a, b, c, d, ...], dim)
@@ -19349,10 +19361,10 @@ var createMax = /* @__PURE__ */ factory(name155, dependencies156, (_ref) => {
   }
   function _max(array) {
     var res;
-    deepForEach(array, function(value) {
+    deepForEach2(array, function(value) {
       try {
-        if (isNaN(value) && typeof value === "number") {
-          res = NaN;
+        if (mathIsNaN(value)) {
+          res = value;
         } else if (res === void 0 || larger2(value, res)) {
           res = value;
         }
@@ -19371,16 +19383,11 @@ var createMax = /* @__PURE__ */ factory(name155, dependencies156, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/statistics/min.js
-var name156 = "min";
-var dependencies157 = ["typed", "config", "numeric", "smaller"];
-var createMin = /* @__PURE__ */ factory(name156, dependencies157, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    numeric: numeric3,
-    smaller: smaller2
-  } = _ref;
-  return typed3(name156, {
+var name161 = "min";
+var dependencies162 = ["typed", "config", "numeric", "smaller", "isNaN"];
+var createMin = /* @__PURE__ */ factory(name161, dependencies162, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, numeric3 = _ref.numeric, smaller2 = _ref.smaller, mathIsNaN = _ref.isNaN;
+  return typed3(name161, {
     // min([a, b, c, d, ...])
     "Array | Matrix": _min,
     // min([a, b, c, d, ...], dim)
@@ -19404,10 +19411,10 @@ var createMin = /* @__PURE__ */ factory(name156, dependencies157, (_ref) => {
   }
   function _min(array) {
     var min3;
-    deepForEach(array, function(value) {
+    deepForEach2(array, function(value) {
       try {
-        if (isNaN(value) && typeof value === "number") {
-          min3 = NaN;
+        if (mathIsNaN(value)) {
+          min3 = value;
         } else if (min3 === void 0 || smaller2(value, min3)) {
           min3 = value;
         }
@@ -19426,13 +19433,10 @@ var createMin = /* @__PURE__ */ factory(name156, dependencies157, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/type/matrix/ImmutableDenseMatrix.js
-var name157 = "ImmutableDenseMatrix";
-var dependencies158 = ["smaller", "DenseMatrix"];
-var createImmutableDenseMatrixClass = /* @__PURE__ */ factory(name157, dependencies158, (_ref) => {
-  var {
-    smaller: smaller2,
-    DenseMatrix: DenseMatrix2
-  } = _ref;
+var name162 = "ImmutableDenseMatrix";
+var dependencies163 = ["smaller", "DenseMatrix"];
+var createImmutableDenseMatrixClass = /* @__PURE__ */ factory(name162, dependencies163, (_ref) => {
+  var smaller2 = _ref.smaller, DenseMatrix2 = _ref.DenseMatrix;
   function ImmutableDenseMatrix2(data, datatype) {
     if (!(this instanceof ImmutableDenseMatrix2)) {
       throw new SyntaxError("Constructor must be called with the new operator");
@@ -19547,14 +19551,11 @@ var createImmutableDenseMatrixClass = /* @__PURE__ */ factory(name157, dependenc
 });
 
 // node_modules/mathjs/lib/esm/type/matrix/MatrixIndex.js
-var name158 = "Index";
-var dependencies159 = ["ImmutableDenseMatrix", "getMatrixDataType"];
-var createIndexClass = /* @__PURE__ */ factory(name158, dependencies159, (_ref) => {
-  var {
-    ImmutableDenseMatrix: ImmutableDenseMatrix2,
-    getMatrixDataType: getMatrixDataType2
-  } = _ref;
-  function Index2(ranges) {
+var name163 = "Index";
+var dependencies164 = ["ImmutableDenseMatrix", "getMatrixDataType"];
+var createIndexClass = /* @__PURE__ */ factory(name163, dependencies164, (_ref) => {
+  var ImmutableDenseMatrix2 = _ref.ImmutableDenseMatrix, getMatrixDataType2 = _ref.getMatrixDataType;
+  function Index2() {
     if (!(this instanceof Index2)) {
       throw new SyntaxError("Constructor must be called with the new operator");
     }
@@ -19562,15 +19563,17 @@ var createIndexClass = /* @__PURE__ */ factory(name158, dependencies159, (_ref) 
     this._sourceSize = [];
     this._isScalar = true;
     for (var i2 = 0, ii = arguments.length; i2 < ii; i2++) {
-      var arg2 = arguments[i2];
+      var arg2 = i2 < 0 || arguments.length <= i2 ? void 0 : arguments[i2];
       var argIsArray = isArray(arg2);
       var argIsMatrix = isMatrix(arg2);
+      var argType = typeof arg2;
       var sourceSize = null;
       if (isRange(arg2)) {
         this._dimensions.push(arg2);
         this._isScalar = false;
       } else if (argIsArray || argIsMatrix) {
         var m = void 0;
+        this._isScalar = false;
         if (getMatrixDataType2(arg2) === "boolean") {
           if (argIsArray) m = _createImmutableMatrix(_booleansArrayToNumbersForIndex(arg2).valueOf());
           if (argIsMatrix) m = _createImmutableMatrix(_booleansArrayToNumbersForIndex(arg2._data).valueOf());
@@ -19579,16 +19582,14 @@ var createIndexClass = /* @__PURE__ */ factory(name158, dependencies159, (_ref) 
           m = _createImmutableMatrix(arg2.valueOf());
         }
         this._dimensions.push(m);
-        var size2 = m.size();
-        if (size2.length !== 1 || size2[0] !== 1 || sourceSize !== null) {
-          this._isScalar = false;
-        }
-      } else if (typeof arg2 === "number") {
-        this._dimensions.push(_createImmutableMatrix([arg2]));
-      } else if (typeof arg2 === "string") {
+      } else if (argType === "number") {
+        this._dimensions.push(arg2);
+      } else if (argType === "bigint") {
+        this._dimensions.push(Number(arg2));
+      } else if (argType === "string") {
         this._dimensions.push(arg2);
       } else {
-        throw new TypeError("Dimension must be an Array, Matrix, number, string, or Range");
+        throw new TypeError("Dimension must be an Array, Matrix, number, bigint, string, or Range");
       }
       this._sourceSize.push(sourceSize);
     }
@@ -19597,11 +19598,14 @@ var createIndexClass = /* @__PURE__ */ factory(name158, dependencies159, (_ref) 
   Index2.prototype.isIndex = true;
   function _createImmutableMatrix(arg2) {
     for (var i2 = 0, l = arg2.length; i2 < l; i2++) {
-      if (typeof arg2[i2] !== "number" || !isInteger(arg2[i2])) {
+      if (!isNumber(arg2[i2]) || !isInteger2(arg2[i2])) {
         throw new TypeError("Index parameters must be positive integer numbers");
       }
     }
-    return new ImmutableDenseMatrix2(arg2);
+    var matrix2 = new ImmutableDenseMatrix2();
+    matrix2._data = arg2;
+    matrix2._size = [arg2.length];
+    return matrix2;
   }
   Index2.prototype.clone = function() {
     var index2 = new Index2();
@@ -19619,7 +19623,7 @@ var createIndexClass = /* @__PURE__ */ factory(name158, dependencies159, (_ref) 
     var size2 = [];
     for (var i2 = 0, ii = this._dimensions.length; i2 < ii; i2++) {
       var d = this._dimensions[i2];
-      size2[i2] = typeof d === "string" ? 1 : d.size()[0];
+      size2[i2] = isString(d) || isNumber(d) ? 1 : d.size()[0];
     }
     return size2;
   };
@@ -19627,7 +19631,7 @@ var createIndexClass = /* @__PURE__ */ factory(name158, dependencies159, (_ref) 
     var values = [];
     for (var i2 = 0, ii = this._dimensions.length; i2 < ii; i2++) {
       var range2 = this._dimensions[i2];
-      values[i2] = typeof range2 === "string" ? range2 : range2.max();
+      values[i2] = isString(range2) || isNumber(range2) ? range2 : range2.max();
     }
     return values;
   };
@@ -19635,7 +19639,7 @@ var createIndexClass = /* @__PURE__ */ factory(name158, dependencies159, (_ref) 
     var values = [];
     for (var i2 = 0, ii = this._dimensions.length; i2 < ii; i2++) {
       var range2 = this._dimensions[i2];
-      values[i2] = typeof range2 === "string" ? range2 : range2.min();
+      values[i2] = isString(range2) || isNumber(range2) ? range2 : range2.min();
     }
     return values;
   };
@@ -19645,13 +19649,14 @@ var createIndexClass = /* @__PURE__ */ factory(name158, dependencies159, (_ref) 
     }
   };
   Index2.prototype.dimension = function(dim) {
-    if (typeof dim !== "number") {
+    var _this$_dimensions$dim;
+    if (!isNumber(dim)) {
       return null;
     }
-    return this._dimensions[dim] || null;
+    return (_this$_dimensions$dim = this._dimensions[dim]) !== null && _this$_dimensions$dim !== void 0 ? _this$_dimensions$dim : null;
   };
   Index2.prototype.isObjectProperty = function() {
-    return this._dimensions.length === 1 && typeof this._dimensions[0] === "string";
+    return this._dimensions.length === 1 && isString(this._dimensions[0]);
   };
   Index2.prototype.getObjectProperty = function() {
     return this.isObjectProperty() ? this._dimensions[0] : null;
@@ -19663,7 +19668,7 @@ var createIndexClass = /* @__PURE__ */ factory(name158, dependencies159, (_ref) 
     var array = [];
     for (var i2 = 0, ii = this._dimensions.length; i2 < ii; i2++) {
       var dimension = this._dimensions[i2];
-      array.push(typeof dimension === "string" ? dimension : dimension.toArray());
+      array.push(isString(dimension) || isNumber(dimension) ? dimension : dimension.toArray());
     }
     return array;
   };
@@ -19672,7 +19677,7 @@ var createIndexClass = /* @__PURE__ */ factory(name158, dependencies159, (_ref) 
     var strings = [];
     for (var i2 = 0, ii = this._dimensions.length; i2 < ii; i2++) {
       var dimension = this._dimensions[i2];
-      if (typeof dimension === "string") {
+      if (isString(dimension)) {
         strings.push(JSON.stringify(dimension));
       } else {
         strings.push(dimension.toString());
@@ -19704,13 +19709,10 @@ function _booleansArrayToNumbersForIndex(booleanArrayIndex) {
 }
 
 // node_modules/mathjs/lib/esm/type/matrix/FibonacciHeap.js
-var name159 = "FibonacciHeap";
-var dependencies160 = ["smaller", "larger"];
-var createFibonacciHeapClass = /* @__PURE__ */ factory(name159, dependencies160, (_ref) => {
-  var {
-    smaller: smaller2,
-    larger: larger2
-  } = _ref;
+var name164 = "FibonacciHeap";
+var dependencies165 = ["smaller", "larger"];
+var createFibonacciHeapClass = /* @__PURE__ */ factory(name164, dependencies165, (_ref) => {
+  var smaller2 = _ref.smaller, larger2 = _ref.larger;
   var oneOverLogPhi = 1 / Math.log((1 + Math.sqrt(5)) / 2);
   function FibonacciHeap2() {
     if (!(this instanceof FibonacciHeap2)) {
@@ -19911,14 +19913,10 @@ var createFibonacciHeapClass = /* @__PURE__ */ factory(name159, dependencies160,
 });
 
 // node_modules/mathjs/lib/esm/type/matrix/Spa.js
-var name160 = "Spa";
-var dependencies161 = ["addScalar", "equalScalar", "FibonacciHeap"];
-var createSpaClass = /* @__PURE__ */ factory(name160, dependencies161, (_ref) => {
-  var {
-    addScalar: addScalar2,
-    equalScalar: equalScalar2,
-    FibonacciHeap: FibonacciHeap2
-  } = _ref;
+var name165 = "Spa";
+var dependencies166 = ["addScalar", "isZero", "FibonacciHeap"];
+var createSpaClass = /* @__PURE__ */ factory(name165, dependencies166, (_ref) => {
+  var addScalar2 = _ref.addScalar, isZero2 = _ref.isZero, FibonacciHeap2 = _ref.FibonacciHeap;
   function Spa2() {
     if (!(this instanceof Spa2)) {
       throw new SyntaxError("Constructor must be called with the new operator");
@@ -19962,7 +19960,7 @@ var createSpaClass = /* @__PURE__ */ factory(name160, dependencies161, (_ref) =>
     }
     while (node && node.key <= to2) {
       if (node.key >= from) {
-        if (!equalScalar2(node.value, 0)) {
+        if (!isZero2(node.value)) {
           callback(node.key, node.value, this);
         }
       }
@@ -20055,10 +20053,7 @@ function lruQueue(limit) {
 
 // node_modules/mathjs/lib/esm/utils/function.js
 function memoize(fn) {
-  var {
-    hasher: hasher2,
-    limit
-  } = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {};
+  var _ref = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {}, hasher2 = _ref.hasher, limit = _ref.limit;
   limit = limit == null ? Number.POSITIVE_INFINITY : limit;
   hasher2 = hasher2 == null ? JSON.stringify : hasher2;
   return function memoize2() {
@@ -20131,29 +20126,13 @@ function _objectSpread2(e3) {
   }
   return e3;
 }
-var name161 = "Unit";
-var dependencies162 = ["?on", "config", "addScalar", "subtractScalar", "multiplyScalar", "divideScalar", "pow", "abs", "fix", "round", "equal", "isNumeric", "format", "number", "Complex", "BigNumber", "Fraction"];
-var createUnitClass = /* @__PURE__ */ factory(name161, dependencies162, (_ref) => {
-  var {
-    on,
-    config: config4,
-    addScalar: addScalar2,
-    subtractScalar: subtractScalar2,
-    multiplyScalar: multiplyScalar2,
-    divideScalar: divideScalar2,
-    pow: pow3,
-    abs: abs3,
-    fix: fix2,
-    round: round3,
-    equal: equal2,
-    isNumeric: isNumeric2,
-    format: format5,
-    number: _number,
-    Complex: Complex3,
-    BigNumber: _BigNumber,
-    Fraction: _Fraction
-  } = _ref;
+var name166 = "Unit";
+var dependencies167 = ["?on", "config", "addScalar", "subtractScalar", "multiplyScalar", "divideScalar", "pow", "abs", "fix", "round", "equal", "isNumeric", "format", "number", "Complex", "BigNumber", "Fraction"];
+var createUnitClass = /* @__PURE__ */ factory(name166, dependencies167, (_ref) => {
+  var on = _ref.on, config4 = _ref.config, addScalar2 = _ref.addScalar, subtractScalar2 = _ref.subtractScalar, multiplyScalar2 = _ref.multiplyScalar, divideScalar2 = _ref.divideScalar, pow3 = _ref.pow, abs3 = _ref.abs, fix2 = _ref.fix, round3 = _ref.round, equal2 = _ref.equal, isNumeric2 = _ref.isNumeric, format5 = _ref.format, _number = _ref.number, Complex3 = _ref.Complex, _BigNumber = _ref.BigNumber, _Fraction = _ref.Fraction;
   var toNumber = _number;
+  var fixPrefixDefault = false;
+  var skipAutomaticSimplificationDefault = true;
   function Unit2(value, valuelessUnit) {
     if (!(this instanceof Unit2)) {
       throw new Error("Constructor must be called with the new operator");
@@ -20161,8 +20140,8 @@ var createUnitClass = /* @__PURE__ */ factory(name161, dependencies162, (_ref) =
     if (!(value === null || value === void 0 || isNumeric2(value) || isComplex(value))) {
       throw new TypeError("First parameter in Unit constructor must be number, BigNumber, Fraction, Complex, or undefined");
     }
-    this.fixPrefix = false;
-    this.skipAutomaticSimplification = true;
+    this.fixPrefix = fixPrefixDefault;
+    this.skipAutomaticSimplification = skipAutomaticSimplificationDefault;
     if (valuelessUnit === void 0) {
       this.units = [];
       this.dimensions = BASE_DIMENSIONS.map((x) => 0);
@@ -20489,8 +20468,8 @@ var createUnitClass = /* @__PURE__ */ factory(name161, dependencies162, (_ref) =
     hasher: (args) => args[0],
     limit: 100
   });
-  Unit2.isValuelessUnit = function(name315) {
-    return _findUnit(name315) !== null;
+  Unit2.isValuelessUnit = function(name324) {
+    return _findUnit(name324) !== null;
   };
   Unit2.prototype.hasBase = function(base) {
     if (typeof base === "string") {
@@ -20528,8 +20507,8 @@ var createUnitClass = /* @__PURE__ */ factory(name161, dependencies162, (_ref) =
       res.units.push(inverted);
     }
     if (this.value !== null || other.value !== null) {
-      var valThis = this.value === null ? this._normalize(1) : this.value;
-      var valOther = other.value === null ? other._normalize(1) : other.value;
+      var valThis = this.value === null ? this._normalize(one(other.value)) : this.value;
+      var valOther = other.value === null ? other._normalize(one(this.value)) : other.value;
       res.value = multiplyScalar2(valThis, valOther);
     } else {
       res.value = null;
@@ -20555,8 +20534,8 @@ var createUnitClass = /* @__PURE__ */ factory(name161, dependencies162, (_ref) =
       res.units.push(inverted);
     }
     if (this.value !== null || other.value !== null) {
-      var valThis = this.value === null ? this._normalize(1) : this.value;
-      var valOther = other.value === null ? other._normalize(1) : other.value;
+      var valThis = this.value === null ? this._normalize(one(other.value)) : this.value;
+      var valOther = other.value === null ? other._normalize(one(this.value)) : other.value;
       res.value = divideScalar2(valThis, valOther);
     } else {
       res.value = null;
@@ -20588,6 +20567,10 @@ var createUnitClass = /* @__PURE__ */ factory(name161, dependencies162, (_ref) =
     } else {
       return unit3;
     }
+  }
+  function one(typeOfValue) {
+    var convert = Unit2._getNumberConverter(typeOf(typeOfValue));
+    return convert(1);
   }
   Unit2.prototype.abs = function() {
     var ret = this.clone();
@@ -20665,13 +20648,15 @@ var createUnitClass = /* @__PURE__ */ factory(name161, dependencies162, (_ref) =
       mathjs: "Unit",
       value: this._denormalize(this.value),
       unit: this.units.length > 0 ? this.formatUnits() : null,
-      fixPrefix: this.fixPrefix
+      fixPrefix: this.fixPrefix,
+      skipSimp: this.skipAutomaticSimplification
     };
   };
   Unit2.fromJSON = function(json) {
-    var _json$unit;
+    var _json$unit, _json$fixPrefix, _json$skipSimp;
     var unit3 = new Unit2(json.value, (_json$unit = json.unit) !== null && _json$unit !== void 0 ? _json$unit : void 0);
-    unit3.fixPrefix = json.fixPrefix || false;
+    unit3.fixPrefix = (_json$fixPrefix = json.fixPrefix) !== null && _json$fixPrefix !== void 0 ? _json$fixPrefix : fixPrefixDefault;
+    unit3.skipAutomaticSimplification = (_json$skipSimp = json.skipSimp) !== null && _json$skipSimp !== void 0 ? _json$skipSimp : skipAutomaticSimplificationDefault;
     return unit3;
   };
   Unit2.prototype.valueOf = Unit2.prototype.toString;
@@ -20797,8 +20782,73 @@ var createUnitClass = /* @__PURE__ */ factory(name161, dependencies162, (_ref) =
     str += strDen;
     return str;
   };
+  Unit2.prototype.toBest = function() {
+    var unitList = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : [];
+    var options = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {};
+    if (unitList && !Array.isArray(unitList)) {
+      throw new Error("Invalid unit type. Expected string or Unit.");
+    }
+    var startPrefixes = this.units[0].unit.prefixes;
+    if (unitList && unitList.length > 0) {
+      var unitObjects = unitList.map((u) => {
+        var unit3 = null;
+        if (typeof u === "string") {
+          unit3 = Unit2.parse(u);
+          if (!unit3) {
+            throw new Error("Invalid unit type. Expected compatible string or Unit.");
+          }
+        } else if (!isUnit(u)) {
+          throw new Error("Invalid unit type. Expected compatible string or Unit.");
+        }
+        if (unit3 === null) {
+          unit3 = u.clone();
+        }
+        try {
+          this.to(unit3.formatUnits());
+          return unit3;
+        } catch (e3) {
+          throw new Error("Invalid unit type. Expected compatible string or Unit.");
+        }
+      });
+      var prefixes = unitObjects.map((el) => el.units[0].prefix);
+      this.units[0].unit.prefixes = prefixes.reduce((acc, prefix) => {
+        acc[prefix.name] = prefix;
+        return acc;
+      }, {});
+      this.units[0].prefix = prefixes[0];
+    }
+    var result = formatBest(this, options).simp;
+    this.units[0].unit.prefixes = startPrefixes;
+    result.fixPrefix = true;
+    return result;
+  };
   Unit2.prototype.format = function(options) {
-    var simp = this.skipAutomaticSimplification || this.value === null ? this.clone() : this.simplify();
+    var _formatBest = formatBest(this, options), simp = _formatBest.simp, valueStr = _formatBest.valueStr, unitStr = _formatBest.unitStr;
+    var str = valueStr;
+    if (simp.value && isComplex(simp.value)) {
+      str = "(" + str + ")";
+    }
+    if (unitStr.length > 0 && str.length > 0) {
+      str += " ";
+    }
+    str += unitStr;
+    return str;
+  };
+  function formatBest(unit3) {
+    var options = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {};
+    var simp = unit3.skipAutomaticSimplification || unit3.value === null ? unit3.clone() : unit3.simplify();
+    handleVAandVARUnits(simp);
+    applyBestPrefixIfNeeded(simp, options.offset);
+    var value = simp._denormalize(simp.value);
+    var valueStr = simp.value !== null ? format5(value, options || {}) : "";
+    var unitStr = simp.formatUnits();
+    return {
+      simp,
+      valueStr,
+      unitStr
+    };
+  }
+  function handleVAandVARUnits(simp) {
     var isImaginary = false;
     if (typeof simp.value !== "undefined" && simp.value !== null && isComplex(simp.value)) {
       isImaginary = Math.abs(simp.value.re) < 1e-14;
@@ -20814,24 +20864,16 @@ var createUnitClass = /* @__PURE__ */ factory(name161, dependencies162, (_ref) =
         }
       }
     }
+  }
+  function applyBestPrefixIfNeeded(simp, offset) {
     if (simp.units.length === 1 && !simp.fixPrefix) {
       if (Math.abs(simp.units[0].power - Math.round(simp.units[0].power)) < 1e-14) {
-        simp.units[0].prefix = simp._bestPrefix();
+        simp.units[0].prefix = simp._bestPrefix(offset);
       }
     }
-    var value = simp._denormalize(simp.value);
-    var str = simp.value !== null ? format5(value, options || {}) : "";
-    var unitStr = simp.formatUnits();
-    if (simp.value && isComplex(simp.value)) {
-      str = "(" + str + ")";
-    }
-    if (unitStr.length > 0 && str.length > 0) {
-      str += " ";
-    }
-    str += unitStr;
-    return str;
-  };
+  }
   Unit2.prototype._bestPrefix = function() {
+    var offset = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : 1.2;
     if (this.units.length !== 1) {
       throw new Error("Can only compute the best prefix for single units with integer powers, like kg, s^2, N^-1, and so forth!");
     }
@@ -20845,7 +20887,7 @@ var createUnitClass = /* @__PURE__ */ factory(name161, dependencies162, (_ref) =
       return bestPrefix;
     }
     var power = this.units[0].power;
-    var bestDiff = Math.log(absValue / Math.pow(bestPrefix.value * absUnitValue, power)) / Math.LN10 - 1.2;
+    var bestDiff = Math.log(absValue / Math.pow(bestPrefix.value * absUnitValue, power)) / Math.LN10 - offset;
     if (bestDiff > -2.200001 && bestDiff < 1.800001) return bestPrefix;
     bestDiff = Math.abs(bestDiff);
     var prefixes = this.units[0].unit.prefixes;
@@ -20853,7 +20895,7 @@ var createUnitClass = /* @__PURE__ */ factory(name161, dependencies162, (_ref) =
       if (hasOwnProperty(prefixes, p)) {
         var prefix = prefixes[p];
         if (prefix.scientific) {
-          var diff2 = Math.abs(Math.log(absValue / Math.pow(prefix.value * absUnitValue, power)) / Math.LN10 - 1.2);
+          var diff2 = Math.abs(Math.log(absValue / Math.pow(prefix.value * absUnitValue, power)) / Math.LN10 - offset);
           if (diff2 < bestDiff || diff2 === bestDiff && prefix.name.length < bestPrefix.name.length) {
             bestPrefix = prefix;
             bestDiff = diff2;
@@ -21810,13 +21852,6 @@ var createUnitClass = /* @__PURE__ */ factory(name161, dependencies162, (_ref) =
       value: 0.201168,
       offset: 0
     },
-    rd: {
-      name: "rd",
-      base: BASE_UNITS.LENGTH,
-      prefixes: PREFIXES.NONE,
-      value: 5.02921,
-      offset: 0
-    },
     ch: {
       name: "ch",
       base: BASE_UNITS.LENGTH,
@@ -21876,18 +21911,18 @@ var createUnitClass = /* @__PURE__ */ factory(name161, dependencies162, (_ref) =
       name: "sqrd",
       base: BASE_UNITS.SURFACE,
       prefixes: PREFIXES.NONE,
-      value: 25.29295,
+      value: 25.29285264,
       offset: 0
     },
-    // 25.29295 m2
+    // 25.29285264 m2 (1 rod^2)
     sqch: {
       name: "sqch",
       base: BASE_UNITS.SURFACE,
       prefixes: PREFIXES.NONE,
-      value: 404.6873,
+      value: 404.68564224,
       offset: 0
     },
-    // 404.6873 m2
+    // 404.68564224 m2 (1 chain^2)
     sqmil: {
       name: "sqmil",
       base: BASE_UNITS.SURFACE,
@@ -21900,10 +21935,10 @@ var createUnitClass = /* @__PURE__ */ factory(name161, dependencies162, (_ref) =
       name: "acre",
       base: BASE_UNITS.SURFACE,
       prefixes: PREFIXES.NONE,
-      value: 4046.86,
+      value: 4046.8564224,
       offset: 0
     },
-    // 4046.86 m2
+    // 4046.8564224 m2 (4840 sqyd)
     hectare: {
       name: "hectare",
       base: BASE_UNITS.SURFACE,
@@ -22569,7 +22604,7 @@ var createUnitClass = /* @__PURE__ */ factory(name161, dependencies162, (_ref) =
       name: "kip",
       base: BASE_UNITS.FORCE,
       prefixes: PREFIXES.LONG,
-      value: 4448.2216,
+      value: 4448.2216152605,
       offset: 0
     },
     kilogramforce: {
@@ -22620,14 +22655,14 @@ var createUnitClass = /* @__PURE__ */ factory(name161, dependencies162, (_ref) =
       name: "eV",
       base: BASE_UNITS.ENERGY,
       prefixes: PREFIXES.SHORT,
-      value: 1602176565e-28,
+      value: 1602176634e-28,
       offset: 0
     },
     electronvolt: {
       name: "electronvolt",
       base: BASE_UNITS.ENERGY,
       prefixes: PREFIXES.LONG,
-      value: 1602176565e-28,
+      value: 1602176634e-28,
       offset: 0
     },
     // Power
@@ -22700,14 +22735,14 @@ var createUnitClass = /* @__PURE__ */ factory(name161, dependencies162, (_ref) =
       name: "torr",
       base: BASE_UNITS.PRESSURE,
       prefixes: PREFIXES.NONE,
-      value: 133.322,
+      value: 101325 / 760,
       offset: 0
     },
     mmHg: {
       name: "mmHg",
       base: BASE_UNITS.PRESSURE,
       prefixes: PREFIXES.NONE,
-      value: 133.322,
+      value: 133.322387415,
       offset: 0
     },
     mmH2O: {
@@ -22737,6 +22772,13 @@ var createUnitClass = /* @__PURE__ */ factory(name161, dependencies162, (_ref) =
       base: BASE_UNITS.ELECTRIC_CHARGE,
       prefixes: PREFIXES.SHORT,
       value: 1,
+      offset: 0
+    },
+    Ah: {
+      name: "Ah",
+      base: BASE_UNITS.ELECTRIC_CHARGE,
+      prefixes: PREFIXES.SHORT,
+      value: 3600,
       offset: 0
     },
     // Electric capacitance
@@ -22886,6 +22928,7 @@ var createUnitClass = /* @__PURE__ */ factory(name161, dependencies162, (_ref) =
     miles: "mile",
     links: "link",
     rods: "rod",
+    rd: "rod",
     chains: "chain",
     angstroms: "angstrom",
     lt: "l",
@@ -23152,11 +23195,11 @@ var createUnitClass = /* @__PURE__ */ factory(name161, dependencies162, (_ref) =
   };
   UNIT_SYSTEMS.auto = JSON.parse(JSON.stringify(UNIT_SYSTEMS.si));
   var currentUnitSystem = UNIT_SYSTEMS.auto;
-  Unit2.setUnitSystem = function(name315) {
-    if (hasOwnProperty(UNIT_SYSTEMS, name315)) {
-      currentUnitSystem = UNIT_SYSTEMS[name315];
+  Unit2.setUnitSystem = function(name324) {
+    if (hasOwnProperty(UNIT_SYSTEMS, name324)) {
+      currentUnitSystem = UNIT_SYSTEMS[name324];
     } else {
-      throw new Error("Unit system " + name315 + " does not exist. Choices are: " + Object.keys(UNIT_SYSTEMS).join(", "));
+      throw new Error("Unit system " + name324 + " does not exist. Choices are: " + Object.keys(UNIT_SYSTEMS).join(", "));
     }
   };
   Unit2.getUnitSystem = function() {
@@ -23170,7 +23213,7 @@ var createUnitClass = /* @__PURE__ */ factory(name161, dependencies162, (_ref) =
   };
   Unit2.typeConverters = {
     BigNumber: function BigNumber2(x) {
-      if (x !== null && x !== void 0 && x.isFraction) return new _BigNumber(x.n).div(x.d).times(x.s);
+      if (x !== null && x !== void 0 && x.isFraction) return new _BigNumber(String(x.n)).div(String(x.d)).times(String(x.s));
       return new _BigNumber(x + "");
     },
     Fraction: function Fraction3(x) {
@@ -23219,14 +23262,14 @@ var createUnitClass = /* @__PURE__ */ factory(name161, dependencies162, (_ref) =
   Unit2.isValidAlpha = function isValidAlpha(c2) {
     return /^[a-zA-Z]$/.test(c2);
   };
-  function assertUnitNameIsValid(name315) {
-    for (var i2 = 0; i2 < name315.length; i2++) {
-      c = name315.charAt(i2);
+  function assertUnitNameIsValid(name324) {
+    for (var i2 = 0; i2 < name324.length; i2++) {
+      c = name324.charAt(i2);
       if (i2 === 0 && !Unit2.isValidAlpha(c)) {
-        throw new Error('Invalid unit name (must begin with alpha character): "' + name315 + '"');
+        throw new Error('Invalid unit name (must begin with alpha character): "' + name324 + '"');
       }
       if (i2 > 0 && !(Unit2.isValidAlpha(c) || isDigit(c))) {
-        throw new Error('Invalid unit name (only alphanumeric characters are allowed): "' + name315 + '"');
+        throw new Error('Invalid unit name (only alphanumeric characters are allowed): "' + name324 + '"');
       }
     }
   }
@@ -23254,17 +23297,17 @@ var createUnitClass = /* @__PURE__ */ factory(name161, dependencies162, (_ref) =
     }
     return lastUnit;
   };
-  Unit2.createUnitSingle = function(name315, obj) {
+  Unit2.createUnitSingle = function(name324, obj) {
     if (typeof obj === "undefined" || obj === null) {
       obj = {};
     }
-    if (typeof name315 !== "string") {
+    if (typeof name324 !== "string") {
       throw new TypeError("createUnitSingle expects first parameter to be of type 'string'");
     }
-    if (hasOwnProperty(UNITS, name315)) {
-      throw new Error('Cannot create unit "' + name315 + '": a unit with that name already exists');
+    if (hasOwnProperty(UNITS, name324)) {
+      throw new Error('Cannot create unit "' + name324 + '": a unit with that name already exists');
     }
-    assertUnitNameIsValid(name315);
+    assertUnitNameIsValid(name324);
     var defUnit = null;
     var aliases = [];
     var offset = 0;
@@ -23286,7 +23329,7 @@ var createUnitClass = /* @__PURE__ */ factory(name161, dependencies162, (_ref) =
         aliases = obj.aliases.valueOf();
       }
     } else {
-      throw new TypeError('Cannot create unit "' + name315 + '" from "' + obj.toString() + '": expecting "string" or "Unit" or "Object"');
+      throw new TypeError('Cannot create unit "' + name324 + '" from "' + obj.toString() + '": expecting "string" or "Unit" or "Object"');
     }
     if (aliases) {
       for (var i2 = 0; i2 < aliases.length; i2++) {
@@ -23301,7 +23344,7 @@ var createUnitClass = /* @__PURE__ */ factory(name161, dependencies162, (_ref) =
           allowNoUnits: true
         });
       } catch (ex) {
-        ex.message = 'Could not create unit "' + name315 + '" from "' + definition + '": ' + ex.message;
+        ex.message = 'Could not create unit "' + name324 + '" from "' + definition + '": ' + ex.message;
         throw ex;
       }
     } else if (definition && definition.type === "Unit") {
@@ -23316,9 +23359,9 @@ var createUnitClass = /* @__PURE__ */ factory(name161, dependencies162, (_ref) =
     }
     var newUnit = {};
     if (!defUnit) {
-      baseName = baseName || name315 + "_STUFF";
+      baseName = baseName || name324 + "_STUFF";
       if (BASE_DIMENSIONS.indexOf(baseName) >= 0) {
-        throw new Error('Cannot create new base unit "' + name315 + '": a base unit with that name already exists (and cannot be overridden)');
+        throw new Error('Cannot create new base unit "' + name324 + '": a base unit with that name already exists (and cannot be overridden)');
       }
       BASE_DIMENSIONS.push(baseName);
       for (var b in BASE_UNITS) {
@@ -23336,7 +23379,7 @@ var createUnitClass = /* @__PURE__ */ factory(name161, dependencies162, (_ref) =
       newBaseUnit.key = baseName;
       BASE_UNITS[baseName] = newBaseUnit;
       newUnit = {
-        name: name315,
+        name: name324,
         value: 1,
         dimensions: BASE_UNITS[baseName].dimensions.slice(0),
         prefixes,
@@ -23349,7 +23392,7 @@ var createUnitClass = /* @__PURE__ */ factory(name161, dependencies162, (_ref) =
       };
     } else {
       newUnit = {
-        name: name315,
+        name: name324,
         value: defUnit.value,
         dimensions: defUnit.dimensions.slice(0),
         prefixes,
@@ -23373,7 +23416,7 @@ var createUnitClass = /* @__PURE__ */ factory(name161, dependencies162, (_ref) =
         }
       }
       if (!anyMatch) {
-        baseName = baseName || name315 + "_STUFF";
+        baseName = baseName || name324 + "_STUFF";
         var _newBaseUnit = {
           dimensions: defUnit.dimensions.slice(0)
         };
@@ -23386,7 +23429,7 @@ var createUnitClass = /* @__PURE__ */ factory(name161, dependencies162, (_ref) =
         newUnit.base = BASE_UNITS[baseName];
       }
     }
-    Unit2.UNITS[name315] = newUnit;
+    Unit2.UNITS[name324] = newUnit;
     for (var _i8 = 0; _i8 < aliases.length; _i8++) {
       var aliasName = aliases[_i8];
       var _alias = {};
@@ -23399,10 +23442,10 @@ var createUnitClass = /* @__PURE__ */ factory(name161, dependencies162, (_ref) =
       Unit2.UNITS[aliasName] = _alias;
     }
     delete _findUnit.cache;
-    return new Unit2(null, name315);
+    return new Unit2(null, name324);
   };
-  Unit2.deleteUnit = function(name315) {
-    delete Unit2.UNITS[name315];
+  Unit2.deleteUnit = function(name324) {
+    delete Unit2.UNITS[name324];
     delete _findUnit.cache;
   };
   Unit2.PREFIXES = PREFIXES;
@@ -23416,14 +23459,11 @@ var createUnitClass = /* @__PURE__ */ factory(name161, dependencies162, (_ref) =
 });
 
 // node_modules/mathjs/lib/esm/type/unit/function/unit.js
-var name162 = "unit";
-var dependencies163 = ["typed", "Unit"];
-var createUnitFunction = /* @__PURE__ */ factory(name162, dependencies163, (_ref) => {
-  var {
-    typed: typed3,
-    Unit: Unit2
-  } = _ref;
-  return typed3(name162, {
+var name167 = "unit";
+var dependencies168 = ["typed", "Unit"];
+var createUnitFunction = /* @__PURE__ */ factory(name167, dependencies168, (_ref) => {
+  var typed3 = _ref.typed, Unit2 = _ref.Unit;
+  return typed3(name167, {
     Unit: function Unit3(x) {
       return x.clone();
     },
@@ -23441,19 +23481,16 @@ var createUnitFunction = /* @__PURE__ */ factory(name162, dependencies163, (_ref
     "number | BigNumber | Fraction": function number__BigNumber__Fraction(value) {
       return new Unit2(value);
     },
-    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap(x, self2))
+    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap2(x, self2))
   });
 });
 
 // node_modules/mathjs/lib/esm/type/matrix/function/sparse.js
-var name163 = "sparse";
-var dependencies164 = ["typed", "SparseMatrix"];
-var createSparse = /* @__PURE__ */ factory(name163, dependencies164, (_ref) => {
-  var {
-    typed: typed3,
-    SparseMatrix: SparseMatrix2
-  } = _ref;
-  return typed3(name163, {
+var name168 = "sparse";
+var dependencies169 = ["typed", "SparseMatrix"];
+var createSparse = /* @__PURE__ */ factory(name168, dependencies169, (_ref) => {
+  var typed3 = _ref.typed, SparseMatrix2 = _ref.SparseMatrix;
+  return typed3(name168, {
     "": function _() {
       return new SparseMatrix2([]);
     },
@@ -23470,14 +23507,11 @@ var createSparse = /* @__PURE__ */ factory(name163, dependencies164, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/type/unit/function/createUnit.js
-var name164 = "createUnit";
-var dependencies165 = ["typed", "Unit"];
-var createCreateUnit = /* @__PURE__ */ factory(name164, dependencies165, (_ref) => {
-  var {
-    typed: typed3,
-    Unit: Unit2
-  } = _ref;
-  return typed3(name164, {
+var name169 = "createUnit";
+var dependencies170 = ["typed", "Unit"];
+var createCreateUnit = /* @__PURE__ */ factory(name169, dependencies170, (_ref) => {
+  var typed3 = _ref.typed, Unit2 = _ref.Unit;
+  return typed3(name169, {
     // General function signature. First parameter is an object where each property is the definition of a new unit. The object keys are the unit names and the values are the definitions. The values can be objects, strings, or Units. If a property is an empty object or an empty string, a new base unit is created. The second parameter is the options.
     "Object, Object": function Object_Object(obj, options) {
       return Unit2.createUnit(obj, options);
@@ -23487,36 +23521,32 @@ var createCreateUnit = /* @__PURE__ */ factory(name164, dependencies165, (_ref) 
       return Unit2.createUnit(obj, {});
     },
     // Shortcut method for creating one unit.
-    "string, Unit | string | Object, Object": function string_Unit__string__Object_Object(name315, def, options) {
+    "string, Unit | string | Object, Object": function string_Unit__string__Object_Object(name324, def, options) {
       var obj = {};
-      obj[name315] = def;
+      obj[name324] = def;
       return Unit2.createUnit(obj, options);
     },
     // Same as above but without the options.
-    "string, Unit | string | Object": function string_Unit__string__Object(name315, def) {
+    "string, Unit | string | Object": function string_Unit__string__Object(name324, def) {
       var obj = {};
-      obj[name315] = def;
+      obj[name324] = def;
       return Unit2.createUnit(obj, {});
     },
     // Without a definition, creates a base unit.
-    string: function string2(name315) {
+    string: function string2(name324) {
       var obj = {};
-      obj[name315] = {};
+      obj[name324] = {};
       return Unit2.createUnit(obj, {});
     }
   });
 });
 
 // node_modules/mathjs/lib/esm/function/trigonometry/acos.js
-var name165 = "acos";
-var dependencies166 = ["typed", "config", "Complex"];
-var createAcos = /* @__PURE__ */ factory(name165, dependencies166, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    Complex: Complex3
-  } = _ref;
-  return typed3(name165, {
+var name170 = "acos";
+var dependencies171 = ["typed", "config", "Complex"];
+var createAcos = /* @__PURE__ */ factory(name170, dependencies171, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, Complex3 = _ref.Complex;
+  return typed3(name170, {
     number: function number2(x) {
       if (x >= -1 && x <= 1 || config4.predictable) {
         return Math.acos(x);
@@ -23534,15 +23564,11 @@ var createAcos = /* @__PURE__ */ factory(name165, dependencies166, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/trigonometry/acosh.js
-var name166 = "acosh";
-var dependencies167 = ["typed", "config", "Complex"];
-var createAcosh = /* @__PURE__ */ factory(name166, dependencies167, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    Complex: Complex3
-  } = _ref;
-  return typed3(name166, {
+var name171 = "acosh";
+var dependencies172 = ["typed", "config", "Complex"];
+var createAcosh = /* @__PURE__ */ factory(name171, dependencies172, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, Complex3 = _ref.Complex;
+  return typed3(name171, {
     number: function number2(x) {
       if (x >= 1 || config4.predictable) {
         return acoshNumber(x);
@@ -23562,14 +23588,11 @@ var createAcosh = /* @__PURE__ */ factory(name166, dependencies167, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/trigonometry/acot.js
-var name167 = "acot";
-var dependencies168 = ["typed", "BigNumber"];
-var createAcot = /* @__PURE__ */ factory(name167, dependencies168, (_ref) => {
-  var {
-    typed: typed3,
-    BigNumber: _BigNumber
-  } = _ref;
-  return typed3(name167, {
+var name172 = "acot";
+var dependencies173 = ["typed", "BigNumber"];
+var createAcot = /* @__PURE__ */ factory(name172, dependencies173, (_ref) => {
+  var typed3 = _ref.typed, _BigNumber = _ref.BigNumber;
+  return typed3(name172, {
     number: acotNumber,
     Complex: function Complex3(x) {
       return x.acot();
@@ -23581,16 +23604,11 @@ var createAcot = /* @__PURE__ */ factory(name167, dependencies168, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/trigonometry/acoth.js
-var name168 = "acoth";
-var dependencies169 = ["typed", "config", "Complex", "BigNumber"];
-var createAcoth = /* @__PURE__ */ factory(name168, dependencies169, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    Complex: Complex3,
-    BigNumber: _BigNumber
-  } = _ref;
-  return typed3(name168, {
+var name173 = "acoth";
+var dependencies174 = ["typed", "config", "Complex", "BigNumber"];
+var createAcoth = /* @__PURE__ */ factory(name173, dependencies174, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, Complex3 = _ref.Complex, _BigNumber = _ref.BigNumber;
+  return typed3(name173, {
     number: function number2(x) {
       if (x >= 1 || x <= -1 || config4.predictable) {
         return acothNumber(x);
@@ -23607,16 +23625,11 @@ var createAcoth = /* @__PURE__ */ factory(name168, dependencies169, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/trigonometry/acsc.js
-var name169 = "acsc";
-var dependencies170 = ["typed", "config", "Complex", "BigNumber"];
-var createAcsc = /* @__PURE__ */ factory(name169, dependencies170, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    Complex: Complex3,
-    BigNumber: _BigNumber
-  } = _ref;
-  return typed3(name169, {
+var name174 = "acsc";
+var dependencies175 = ["typed", "config", "Complex", "BigNumber"];
+var createAcsc = /* @__PURE__ */ factory(name174, dependencies175, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, Complex3 = _ref.Complex, _BigNumber = _ref.BigNumber;
+  return typed3(name174, {
     number: function number2(x) {
       if (x <= -1 || x >= 1 || config4.predictable) {
         return acscNumber(x);
@@ -23633,14 +23646,11 @@ var createAcsc = /* @__PURE__ */ factory(name169, dependencies170, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/trigonometry/acsch.js
-var name170 = "acsch";
-var dependencies171 = ["typed", "BigNumber"];
-var createAcsch = /* @__PURE__ */ factory(name170, dependencies171, (_ref) => {
-  var {
-    typed: typed3,
-    BigNumber: _BigNumber
-  } = _ref;
-  return typed3(name170, {
+var name175 = "acsch";
+var dependencies176 = ["typed", "BigNumber"];
+var createAcsch = /* @__PURE__ */ factory(name175, dependencies176, (_ref) => {
+  var typed3 = _ref.typed, _BigNumber = _ref.BigNumber;
+  return typed3(name175, {
     number: acschNumber,
     Complex: function Complex3(x) {
       return x.acsch();
@@ -23652,16 +23662,11 @@ var createAcsch = /* @__PURE__ */ factory(name170, dependencies171, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/trigonometry/asec.js
-var name171 = "asec";
-var dependencies172 = ["typed", "config", "Complex", "BigNumber"];
-var createAsec = /* @__PURE__ */ factory(name171, dependencies172, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    Complex: Complex3,
-    BigNumber: _BigNumber
-  } = _ref;
-  return typed3(name171, {
+var name176 = "asec";
+var dependencies177 = ["typed", "config", "Complex", "BigNumber"];
+var createAsec = /* @__PURE__ */ factory(name176, dependencies177, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, Complex3 = _ref.Complex, _BigNumber = _ref.BigNumber;
+  return typed3(name176, {
     number: function number2(x) {
       if (x <= -1 || x >= 1 || config4.predictable) {
         return asecNumber(x);
@@ -23678,16 +23683,11 @@ var createAsec = /* @__PURE__ */ factory(name171, dependencies172, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/trigonometry/asech.js
-var name172 = "asech";
-var dependencies173 = ["typed", "config", "Complex", "BigNumber"];
-var createAsech = /* @__PURE__ */ factory(name172, dependencies173, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    Complex: Complex3,
-    BigNumber: _BigNumber
-  } = _ref;
-  return typed3(name172, {
+var name177 = "asech";
+var dependencies178 = ["typed", "config", "Complex", "BigNumber"];
+var createAsech = /* @__PURE__ */ factory(name177, dependencies178, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, Complex3 = _ref.Complex, _BigNumber = _ref.BigNumber;
+  return typed3(name177, {
     number: function number2(x) {
       if (x <= 1 && x >= -1 || config4.predictable) {
         var xInv = 1 / x;
@@ -23709,15 +23709,11 @@ var createAsech = /* @__PURE__ */ factory(name172, dependencies173, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/trigonometry/asin.js
-var name173 = "asin";
-var dependencies174 = ["typed", "config", "Complex"];
-var createAsin = /* @__PURE__ */ factory(name173, dependencies174, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    Complex: Complex3
-  } = _ref;
-  return typed3(name173, {
+var name178 = "asin";
+var dependencies179 = ["typed", "config", "Complex"];
+var createAsin = /* @__PURE__ */ factory(name178, dependencies179, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, Complex3 = _ref.Complex;
+  return typed3(name178, {
     number: function number2(x) {
       if (x >= -1 && x <= 1 || config4.predictable) {
         return Math.asin(x);
@@ -23735,12 +23731,10 @@ var createAsin = /* @__PURE__ */ factory(name173, dependencies174, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/trigonometry/asinh.js
-var name174 = "asinh";
-var dependencies175 = ["typed"];
-var createAsinh = /* @__PURE__ */ factory(name174, dependencies175, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
+var name179 = "asinh";
+var dependencies180 = ["typed"];
+var createAsinh = /* @__PURE__ */ factory(name179, dependencies180, (_ref) => {
+  var typed3 = _ref.typed;
   return typed3("asinh", {
     number: asinhNumber,
     Complex: function Complex3(x) {
@@ -23753,12 +23747,10 @@ var createAsinh = /* @__PURE__ */ factory(name174, dependencies175, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/trigonometry/atan.js
-var name175 = "atan";
-var dependencies176 = ["typed"];
-var createAtan = /* @__PURE__ */ factory(name175, dependencies176, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
+var name180 = "atan";
+var dependencies181 = ["typed"];
+var createAtan = /* @__PURE__ */ factory(name180, dependencies181, (_ref) => {
+  var typed3 = _ref.typed;
   return typed3("atan", {
     number: function number2(x) {
       return Math.atan(x);
@@ -23773,31 +23765,15 @@ var createAtan = /* @__PURE__ */ factory(name175, dependencies176, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/trigonometry/atan2.js
-var name176 = "atan2";
-var dependencies177 = ["typed", "matrix", "equalScalar", "BigNumber", "DenseMatrix", "concat"];
-var createAtan2 = /* @__PURE__ */ factory(name176, dependencies177, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    equalScalar: equalScalar2,
-    BigNumber: BigNumber2,
-    DenseMatrix: DenseMatrix2,
-    concat: concat3
-  } = _ref;
-  var matAlgo02xDS0 = createMatAlgo02xDS0({
-    typed: typed3,
-    equalScalar: equalScalar2
-  });
+var name181 = "atan2";
+var dependencies182 = ["typed", "matrix", "BigNumber", "DenseMatrix"];
+var createAtan2 = /* @__PURE__ */ factory(name181, dependencies182, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, BigNumber2 = _ref.BigNumber, DenseMatrix2 = _ref.DenseMatrix;
   var matAlgo03xDSf = createMatAlgo03xDSf({
     typed: typed3
   });
-  var matAlgo09xS0Sf = createMatAlgo09xS0Sf({
-    typed: typed3,
-    equalScalar: equalScalar2
-  });
-  var matAlgo11xS0s = createMatAlgo11xS0s({
-    typed: typed3,
-    equalScalar: equalScalar2
+  var matAlgo05xSfSf = createMatAlgo05xSfSf({
+    typed: typed3
   });
   var matAlgo12xSfs = createMatAlgo12xSfs({
     typed: typed3,
@@ -23805,10 +23781,9 @@ var createAtan2 = /* @__PURE__ */ factory(name176, dependencies177, (_ref) => {
   });
   var matrixAlgorithmSuite = createMatrixAlgorithmSuite({
     typed: typed3,
-    matrix: matrix2,
-    concat: concat3
+    matrix: matrix2
   });
-  return typed3(name176, {
+  return typed3(name181, {
     "number, number": Math.atan2,
     // Complex numbers doesn't seem to have a reasonable implementation of
     // atan2(). Even Matlab removed the support, after they only calculated
@@ -23817,24 +23792,21 @@ var createAtan2 = /* @__PURE__ */ factory(name176, dependencies177, (_ref) => {
     "BigNumber, BigNumber": (y, x) => BigNumber2.atan2(y, x)
   }, matrixAlgorithmSuite({
     scalar: "number | BigNumber",
-    SS: matAlgo09xS0Sf,
+    // atan2(0, x) is not 0 for x < 0 and atan2(y, 0) is not 0 for y != 0,
+    // so every entry has to be evaluated, not only the ones where both
+    // operands are nonzero
+    SS: matAlgo05xSfSf,
     DS: matAlgo03xDSf,
-    SD: matAlgo02xDS0,
-    Ss: matAlgo11xS0s,
-    sS: matAlgo12xSfs
+    Ss: matAlgo12xSfs
   }));
 });
 
 // node_modules/mathjs/lib/esm/function/trigonometry/atanh.js
-var name177 = "atanh";
-var dependencies178 = ["typed", "config", "Complex"];
-var createAtanh = /* @__PURE__ */ factory(name177, dependencies178, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    Complex: Complex3
-  } = _ref;
-  return typed3(name177, {
+var name182 = "atanh";
+var dependencies183 = ["typed", "config", "Complex"];
+var createAtanh = /* @__PURE__ */ factory(name182, dependencies183, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, Complex3 = _ref.Complex;
+  return typed3(name182, {
     number: function number2(x) {
       if (x <= 1 && x >= -1 || config4.predictable) {
         return atanhNumber(x);
@@ -23852,9 +23824,7 @@ var createAtanh = /* @__PURE__ */ factory(name177, dependencies178, (_ref) => {
 
 // node_modules/mathjs/lib/esm/function/trigonometry/trigUnit.js
 var createTrigUnit = /* @__PURE__ */ factory("trigUnit", ["typed"], (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
+  var typed3 = _ref.typed;
   return {
     Unit: typed3.referToSelf((self2) => (x) => {
       if (!x.hasBase(x.constructor.BASE_UNITS.ANGLE)) {
@@ -23866,46 +23836,39 @@ var createTrigUnit = /* @__PURE__ */ factory("trigUnit", ["typed"], (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/trigonometry/cos.js
-var name178 = "cos";
-var dependencies179 = ["typed"];
-var createCos = /* @__PURE__ */ factory(name178, dependencies179, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
+var name183 = "cos";
+var dependencies184 = ["typed"];
+var createCos = /* @__PURE__ */ factory(name183, dependencies184, (_ref) => {
+  var typed3 = _ref.typed;
   var trigUnit = createTrigUnit({
     typed: typed3
   });
-  return typed3(name178, {
+  return typed3(name183, {
     number: Math.cos,
     "Complex | BigNumber": (x) => x.cos()
   }, trigUnit);
 });
 
 // node_modules/mathjs/lib/esm/function/trigonometry/cosh.js
-var name179 = "cosh";
-var dependencies180 = ["typed"];
-var createCosh = /* @__PURE__ */ factory(name179, dependencies180, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
-  return typed3(name179, {
+var name184 = "cosh";
+var dependencies185 = ["typed"];
+var createCosh = /* @__PURE__ */ factory(name184, dependencies185, (_ref) => {
+  var typed3 = _ref.typed;
+  return typed3(name184, {
     number: cosh,
     "Complex | BigNumber": (x) => x.cosh()
   });
 });
 
 // node_modules/mathjs/lib/esm/function/trigonometry/cot.js
-var name180 = "cot";
-var dependencies181 = ["typed", "BigNumber"];
-var createCot = /* @__PURE__ */ factory(name180, dependencies181, (_ref) => {
-  var {
-    typed: typed3,
-    BigNumber: _BigNumber
-  } = _ref;
+var name185 = "cot";
+var dependencies186 = ["typed", "BigNumber"];
+var createCot = /* @__PURE__ */ factory(name185, dependencies186, (_ref) => {
+  var typed3 = _ref.typed, _BigNumber = _ref.BigNumber;
   var trigUnit = createTrigUnit({
     typed: typed3
   });
-  return typed3(name180, {
+  return typed3(name185, {
     number: cotNumber,
     Complex: (x) => x.cot(),
     BigNumber: (x) => new _BigNumber(1).div(x.tan())
@@ -23913,14 +23876,11 @@ var createCot = /* @__PURE__ */ factory(name180, dependencies181, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/trigonometry/coth.js
-var name181 = "coth";
-var dependencies182 = ["typed", "BigNumber"];
-var createCoth = /* @__PURE__ */ factory(name181, dependencies182, (_ref) => {
-  var {
-    typed: typed3,
-    BigNumber: _BigNumber
-  } = _ref;
-  return typed3(name181, {
+var name186 = "coth";
+var dependencies187 = ["typed", "BigNumber"];
+var createCoth = /* @__PURE__ */ factory(name186, dependencies187, (_ref) => {
+  var typed3 = _ref.typed, _BigNumber = _ref.BigNumber;
+  return typed3(name186, {
     number: cothNumber,
     Complex: (x) => x.coth(),
     BigNumber: (x) => new _BigNumber(1).div(x.tanh())
@@ -23928,17 +23888,14 @@ var createCoth = /* @__PURE__ */ factory(name181, dependencies182, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/trigonometry/csc.js
-var name182 = "csc";
-var dependencies183 = ["typed", "BigNumber"];
-var createCsc = /* @__PURE__ */ factory(name182, dependencies183, (_ref) => {
-  var {
-    typed: typed3,
-    BigNumber: _BigNumber
-  } = _ref;
+var name187 = "csc";
+var dependencies188 = ["typed", "BigNumber"];
+var createCsc = /* @__PURE__ */ factory(name187, dependencies188, (_ref) => {
+  var typed3 = _ref.typed, _BigNumber = _ref.BigNumber;
   var trigUnit = createTrigUnit({
     typed: typed3
   });
-  return typed3(name182, {
+  return typed3(name187, {
     number: cscNumber,
     Complex: (x) => x.csc(),
     BigNumber: (x) => new _BigNumber(1).div(x.sin())
@@ -23946,14 +23903,11 @@ var createCsc = /* @__PURE__ */ factory(name182, dependencies183, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/trigonometry/csch.js
-var name183 = "csch";
-var dependencies184 = ["typed", "BigNumber"];
-var createCsch = /* @__PURE__ */ factory(name183, dependencies184, (_ref) => {
-  var {
-    typed: typed3,
-    BigNumber: _BigNumber
-  } = _ref;
-  return typed3(name183, {
+var name188 = "csch";
+var dependencies189 = ["typed", "BigNumber"];
+var createCsch = /* @__PURE__ */ factory(name188, dependencies189, (_ref) => {
+  var typed3 = _ref.typed, _BigNumber = _ref.BigNumber;
+  return typed3(name188, {
     number: cschNumber,
     Complex: (x) => x.csch(),
     BigNumber: (x) => new _BigNumber(1).div(x.sinh())
@@ -23961,17 +23915,14 @@ var createCsch = /* @__PURE__ */ factory(name183, dependencies184, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/trigonometry/sec.js
-var name184 = "sec";
-var dependencies185 = ["typed", "BigNumber"];
-var createSec = /* @__PURE__ */ factory(name184, dependencies185, (_ref) => {
-  var {
-    typed: typed3,
-    BigNumber: _BigNumber
-  } = _ref;
+var name189 = "sec";
+var dependencies190 = ["typed", "BigNumber"];
+var createSec = /* @__PURE__ */ factory(name189, dependencies190, (_ref) => {
+  var typed3 = _ref.typed, _BigNumber = _ref.BigNumber;
   var trigUnit = createTrigUnit({
     typed: typed3
   });
-  return typed3(name184, {
+  return typed3(name189, {
     number: secNumber,
     Complex: (x) => x.sec(),
     BigNumber: (x) => new _BigNumber(1).div(x.cos())
@@ -23979,14 +23930,11 @@ var createSec = /* @__PURE__ */ factory(name184, dependencies185, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/trigonometry/sech.js
-var name185 = "sech";
-var dependencies186 = ["typed", "BigNumber"];
-var createSech = /* @__PURE__ */ factory(name185, dependencies186, (_ref) => {
-  var {
-    typed: typed3,
-    BigNumber: _BigNumber
-  } = _ref;
-  return typed3(name185, {
+var name190 = "sech";
+var dependencies191 = ["typed", "BigNumber"];
+var createSech = /* @__PURE__ */ factory(name190, dependencies191, (_ref) => {
+  var typed3 = _ref.typed, _BigNumber = _ref.BigNumber;
+  return typed3(name190, {
     number: sechNumber,
     Complex: (x) => x.sech(),
     BigNumber: (x) => new _BigNumber(1).div(x.cosh())
@@ -23994,57 +23942,49 @@ var createSech = /* @__PURE__ */ factory(name185, dependencies186, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/trigonometry/sin.js
-var name186 = "sin";
-var dependencies187 = ["typed"];
-var createSin = /* @__PURE__ */ factory(name186, dependencies187, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
+var name191 = "sin";
+var dependencies192 = ["typed"];
+var createSin = /* @__PURE__ */ factory(name191, dependencies192, (_ref) => {
+  var typed3 = _ref.typed;
   var trigUnit = createTrigUnit({
     typed: typed3
   });
-  return typed3(name186, {
+  return typed3(name191, {
     number: Math.sin,
     "Complex | BigNumber": (x) => x.sin()
   }, trigUnit);
 });
 
 // node_modules/mathjs/lib/esm/function/trigonometry/sinh.js
-var name187 = "sinh";
-var dependencies188 = ["typed"];
-var createSinh = /* @__PURE__ */ factory(name187, dependencies188, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
-  return typed3(name187, {
+var name192 = "sinh";
+var dependencies193 = ["typed"];
+var createSinh = /* @__PURE__ */ factory(name192, dependencies193, (_ref) => {
+  var typed3 = _ref.typed;
+  return typed3(name192, {
     number: sinhNumber,
     "Complex | BigNumber": (x) => x.sinh()
   });
 });
 
 // node_modules/mathjs/lib/esm/function/trigonometry/tan.js
-var name188 = "tan";
-var dependencies189 = ["typed"];
-var createTan = /* @__PURE__ */ factory(name188, dependencies189, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
+var name193 = "tan";
+var dependencies194 = ["typed"];
+var createTan = /* @__PURE__ */ factory(name193, dependencies194, (_ref) => {
+  var typed3 = _ref.typed;
   var trigUnit = createTrigUnit({
     typed: typed3
   });
-  return typed3(name188, {
+  return typed3(name193, {
     number: Math.tan,
     "Complex | BigNumber": (x) => x.tan()
   }, trigUnit);
 });
 
 // node_modules/mathjs/lib/esm/function/trigonometry/tanh.js
-var name189 = "tanh";
-var dependencies190 = ["typed"];
-var createTanh = /* @__PURE__ */ factory(name189, dependencies190, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
+var name194 = "tanh";
+var dependencies195 = ["typed"];
+var createTanh = /* @__PURE__ */ factory(name194, dependencies195, (_ref) => {
+  var typed3 = _ref.typed;
   return typed3("tanh", {
     number: tanh,
     "Complex | BigNumber": (x) => x.tanh()
@@ -24052,18 +23992,11 @@ var createTanh = /* @__PURE__ */ factory(name189, dependencies190, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/set/setCartesian.js
-var name190 = "setCartesian";
-var dependencies191 = ["typed", "size", "subset", "compareNatural", "Index", "DenseMatrix"];
-var createSetCartesian = /* @__PURE__ */ factory(name190, dependencies191, (_ref) => {
-  var {
-    typed: typed3,
-    size: size2,
-    subset: subset2,
-    compareNatural: compareNatural2,
-    Index: Index2,
-    DenseMatrix: DenseMatrix2
-  } = _ref;
-  return typed3(name190, {
+var name195 = "setCartesian";
+var dependencies196 = ["typed", "size", "subset", "compareNatural", "Index", "DenseMatrix"];
+var createSetCartesian = /* @__PURE__ */ factory(name195, dependencies196, (_ref) => {
+  var typed3 = _ref.typed, size2 = _ref.size, subset2 = _ref.subset, compareNatural2 = _ref.compareNatural, Index2 = _ref.Index, DenseMatrix2 = _ref.DenseMatrix;
+  return typed3(name195, {
     "Array | Matrix, Array | Matrix": function Array__Matrix_Array__Matrix(a1, a2) {
       var result = [];
       if (subset2(size2(a1), new Index2(0)) !== 0 && subset2(size2(a2), new Index2(0)) !== 0) {
@@ -24085,18 +24018,11 @@ var createSetCartesian = /* @__PURE__ */ factory(name190, dependencies191, (_ref
 });
 
 // node_modules/mathjs/lib/esm/function/set/setDifference.js
-var name191 = "setDifference";
-var dependencies192 = ["typed", "size", "subset", "compareNatural", "Index", "DenseMatrix"];
-var createSetDifference = /* @__PURE__ */ factory(name191, dependencies192, (_ref) => {
-  var {
-    typed: typed3,
-    size: size2,
-    subset: subset2,
-    compareNatural: compareNatural2,
-    Index: Index2,
-    DenseMatrix: DenseMatrix2
-  } = _ref;
-  return typed3(name191, {
+var name196 = "setDifference";
+var dependencies197 = ["typed", "size", "subset", "compareNatural", "Index", "DenseMatrix"];
+var createSetDifference = /* @__PURE__ */ factory(name196, dependencies197, (_ref) => {
+  var typed3 = _ref.typed, size2 = _ref.size, subset2 = _ref.subset, compareNatural2 = _ref.compareNatural, Index2 = _ref.Index, DenseMatrix2 = _ref.DenseMatrix;
+  return typed3(name196, {
     "Array | Matrix, Array | Matrix": function Array__Matrix_Array__Matrix(a1, a2) {
       var result;
       if (subset2(size2(a1), new Index2(0)) === 0) {
@@ -24130,18 +24056,11 @@ var createSetDifference = /* @__PURE__ */ factory(name191, dependencies192, (_re
 });
 
 // node_modules/mathjs/lib/esm/function/set/setDistinct.js
-var name192 = "setDistinct";
-var dependencies193 = ["typed", "size", "subset", "compareNatural", "Index", "DenseMatrix"];
-var createSetDistinct = /* @__PURE__ */ factory(name192, dependencies193, (_ref) => {
-  var {
-    typed: typed3,
-    size: size2,
-    subset: subset2,
-    compareNatural: compareNatural2,
-    Index: Index2,
-    DenseMatrix: DenseMatrix2
-  } = _ref;
-  return typed3(name192, {
+var name197 = "setDistinct";
+var dependencies198 = ["typed", "size", "subset", "compareNatural", "Index", "DenseMatrix"];
+var createSetDistinct = /* @__PURE__ */ factory(name197, dependencies198, (_ref) => {
+  var typed3 = _ref.typed, size2 = _ref.size, subset2 = _ref.subset, compareNatural2 = _ref.compareNatural, Index2 = _ref.Index, DenseMatrix2 = _ref.DenseMatrix;
+  return typed3(name197, {
     "Array | Matrix": function Array__Matrix(a) {
       var result;
       if (subset2(size2(a), new Index2(0)) === 0) {
@@ -24165,18 +24084,11 @@ var createSetDistinct = /* @__PURE__ */ factory(name192, dependencies193, (_ref)
 });
 
 // node_modules/mathjs/lib/esm/function/set/setIntersect.js
-var name193 = "setIntersect";
-var dependencies194 = ["typed", "size", "subset", "compareNatural", "Index", "DenseMatrix"];
-var createSetIntersect = /* @__PURE__ */ factory(name193, dependencies194, (_ref) => {
-  var {
-    typed: typed3,
-    size: size2,
-    subset: subset2,
-    compareNatural: compareNatural2,
-    Index: Index2,
-    DenseMatrix: DenseMatrix2
-  } = _ref;
-  return typed3(name193, {
+var name198 = "setIntersect";
+var dependencies199 = ["typed", "size", "subset", "compareNatural", "Index", "DenseMatrix"];
+var createSetIntersect = /* @__PURE__ */ factory(name198, dependencies199, (_ref) => {
+  var typed3 = _ref.typed, size2 = _ref.size, subset2 = _ref.subset, compareNatural2 = _ref.compareNatural, Index2 = _ref.Index, DenseMatrix2 = _ref.DenseMatrix;
+  return typed3(name198, {
     "Array | Matrix, Array | Matrix": function Array__Matrix_Array__Matrix(a1, a2) {
       var result;
       if (subset2(size2(a1), new Index2(0)) === 0 || subset2(size2(a2), new Index2(0)) === 0) {
@@ -24203,17 +24115,11 @@ var createSetIntersect = /* @__PURE__ */ factory(name193, dependencies194, (_ref
 });
 
 // node_modules/mathjs/lib/esm/function/set/setIsSubset.js
-var name194 = "setIsSubset";
-var dependencies195 = ["typed", "size", "subset", "compareNatural", "Index"];
-var createSetIsSubset = /* @__PURE__ */ factory(name194, dependencies195, (_ref) => {
-  var {
-    typed: typed3,
-    size: size2,
-    subset: subset2,
-    compareNatural: compareNatural2,
-    Index: Index2
-  } = _ref;
-  return typed3(name194, {
+var name199 = "setIsSubset";
+var dependencies200 = ["typed", "size", "subset", "compareNatural", "Index"];
+var createSetIsSubset = /* @__PURE__ */ factory(name199, dependencies200, (_ref) => {
+  var typed3 = _ref.typed, size2 = _ref.size, subset2 = _ref.subset, compareNatural2 = _ref.compareNatural, Index2 = _ref.Index;
+  return typed3(name199, {
     "Array | Matrix, Array | Matrix": function Array__Matrix_Array__Matrix(a1, a2) {
       if (subset2(size2(a1), new Index2(0)) === 0) {
         return true;
@@ -24241,17 +24147,11 @@ var createSetIsSubset = /* @__PURE__ */ factory(name194, dependencies195, (_ref)
 });
 
 // node_modules/mathjs/lib/esm/function/set/setMultiplicity.js
-var name195 = "setMultiplicity";
-var dependencies196 = ["typed", "size", "subset", "compareNatural", "Index"];
-var createSetMultiplicity = /* @__PURE__ */ factory(name195, dependencies196, (_ref) => {
-  var {
-    typed: typed3,
-    size: size2,
-    subset: subset2,
-    compareNatural: compareNatural2,
-    Index: Index2
-  } = _ref;
-  return typed3(name195, {
+var name200 = "setMultiplicity";
+var dependencies201 = ["typed", "size", "subset", "compareNatural", "Index"];
+var createSetMultiplicity = /* @__PURE__ */ factory(name200, dependencies201, (_ref) => {
+  var typed3 = _ref.typed, size2 = _ref.size, subset2 = _ref.subset, compareNatural2 = _ref.compareNatural, Index2 = _ref.Index;
+  return typed3(name200, {
     "number | BigNumber | Fraction | Complex, Array | Matrix": function number__BigNumber__Fraction__Complex_Array__Matrix(e3, a) {
       if (subset2(size2(a), new Index2(0)) === 0) {
         return 0;
@@ -24269,17 +24169,11 @@ var createSetMultiplicity = /* @__PURE__ */ factory(name195, dependencies196, (_
 });
 
 // node_modules/mathjs/lib/esm/function/set/setPowerset.js
-var name196 = "setPowerset";
-var dependencies197 = ["typed", "size", "subset", "compareNatural", "Index"];
-var createSetPowerset = /* @__PURE__ */ factory(name196, dependencies197, (_ref) => {
-  var {
-    typed: typed3,
-    size: size2,
-    subset: subset2,
-    compareNatural: compareNatural2,
-    Index: Index2
-  } = _ref;
-  return typed3(name196, {
+var name201 = "setPowerset";
+var dependencies202 = ["typed", "size", "subset", "compareNatural", "Index"];
+var createSetPowerset = /* @__PURE__ */ factory(name201, dependencies202, (_ref) => {
+  var typed3 = _ref.typed, size2 = _ref.size, subset2 = _ref.subset, compareNatural2 = _ref.compareNatural, Index2 = _ref.Index;
+  return typed3(name201, {
     "Array | Matrix": function Array__Matrix(a) {
       if (subset2(size2(a), new Index2(0)) === 0) {
         return [];
@@ -24319,14 +24213,11 @@ var createSetPowerset = /* @__PURE__ */ factory(name196, dependencies197, (_ref)
 });
 
 // node_modules/mathjs/lib/esm/function/set/setSize.js
-var name197 = "setSize";
-var dependencies198 = ["typed", "compareNatural"];
-var createSetSize = /* @__PURE__ */ factory(name197, dependencies198, (_ref) => {
-  var {
-    typed: typed3,
-    compareNatural: compareNatural2
-  } = _ref;
-  return typed3(name197, {
+var name202 = "setSize";
+var dependencies203 = ["typed", "compareNatural"];
+var createSetSize = /* @__PURE__ */ factory(name202, dependencies203, (_ref) => {
+  var typed3 = _ref.typed, compareNatural2 = _ref.compareNatural;
+  return typed3(name202, {
     "Array | Matrix": function Array__Matrix(a) {
       return Array.isArray(a) ? flatten(a).length : flatten(a.toArray()).length;
     },
@@ -24348,18 +24239,11 @@ var createSetSize = /* @__PURE__ */ factory(name197, dependencies198, (_ref) => 
 });
 
 // node_modules/mathjs/lib/esm/function/set/setSymDifference.js
-var name198 = "setSymDifference";
-var dependencies199 = ["typed", "size", "concat", "subset", "setDifference", "Index"];
-var createSetSymDifference = /* @__PURE__ */ factory(name198, dependencies199, (_ref) => {
-  var {
-    typed: typed3,
-    size: size2,
-    concat: concat3,
-    subset: subset2,
-    setDifference: setDifference2,
-    Index: Index2
-  } = _ref;
-  return typed3(name198, {
+var name203 = "setSymDifference";
+var dependencies204 = ["typed", "size", "concat", "subset", "setDifference", "Index"];
+var createSetSymDifference = /* @__PURE__ */ factory(name203, dependencies204, (_ref) => {
+  var typed3 = _ref.typed, size2 = _ref.size, concat3 = _ref.concat, subset2 = _ref.subset, setDifference2 = _ref.setDifference, Index2 = _ref.Index;
+  return typed3(name203, {
     "Array | Matrix, Array | Matrix": function Array__Matrix_Array__Matrix(a1, a2) {
       if (subset2(size2(a1), new Index2(0)) === 0) {
         return flatten(a2);
@@ -24374,19 +24258,11 @@ var createSetSymDifference = /* @__PURE__ */ factory(name198, dependencies199, (
 });
 
 // node_modules/mathjs/lib/esm/function/set/setUnion.js
-var name199 = "setUnion";
-var dependencies200 = ["typed", "size", "concat", "subset", "setIntersect", "setSymDifference", "Index"];
-var createSetUnion = /* @__PURE__ */ factory(name199, dependencies200, (_ref) => {
-  var {
-    typed: typed3,
-    size: size2,
-    concat: concat3,
-    subset: subset2,
-    setIntersect: setIntersect2,
-    setSymDifference: setSymDifference2,
-    Index: Index2
-  } = _ref;
-  return typed3(name199, {
+var name204 = "setUnion";
+var dependencies205 = ["typed", "size", "concat", "subset", "setIntersect", "setSymDifference", "Index"];
+var createSetUnion = /* @__PURE__ */ factory(name204, dependencies205, (_ref) => {
+  var typed3 = _ref.typed, size2 = _ref.size, concat3 = _ref.concat, subset2 = _ref.subset, setIntersect2 = _ref.setIntersect, setSymDifference2 = _ref.setSymDifference, Index2 = _ref.Index;
+  return typed3(name204, {
     "Array | Matrix, Array | Matrix": function Array__Matrix_Array__Matrix(a1, a2) {
       if (subset2(size2(a1), new Index2(0)) === 0) {
         return flatten(a2);
@@ -24401,24 +24277,15 @@ var createSetUnion = /* @__PURE__ */ factory(name199, dependencies200, (_ref) =>
 });
 
 // node_modules/mathjs/lib/esm/function/arithmetic/add.js
-var name200 = "add";
-var dependencies201 = ["typed", "matrix", "addScalar", "equalScalar", "DenseMatrix", "SparseMatrix", "concat"];
-var createAdd = /* @__PURE__ */ factory(name200, dependencies201, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    addScalar: addScalar2,
-    equalScalar: equalScalar2,
-    DenseMatrix: DenseMatrix2,
-    SparseMatrix: SparseMatrix2,
-    concat: concat3
-  } = _ref;
+var name205 = "add";
+var dependencies206 = ["typed", "matrix", "addScalar", "DenseMatrix"];
+var createAdd = /* @__PURE__ */ factory(name205, dependencies206, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, addScalar2 = _ref.addScalar, DenseMatrix2 = _ref.DenseMatrix;
   var matAlgo01xDSid = createMatAlgo01xDSid({
     typed: typed3
   });
   var matAlgo04xSidSid = createMatAlgo04xSidSid({
-    typed: typed3,
-    equalScalar: equalScalar2
+    typed: typed3
   });
   var matAlgo10xSids = createMatAlgo10xSids({
     typed: typed3,
@@ -24426,10 +24293,9 @@ var createAdd = /* @__PURE__ */ factory(name200, dependencies201, (_ref) => {
   });
   var matrixAlgorithmSuite = createMatrixAlgorithmSuite({
     typed: typed3,
-    matrix: matrix2,
-    concat: concat3
+    matrix: matrix2
   });
-  return typed3(name200, {
+  return typed3(name205, {
     "any, any": addScalar2,
     "any, any, ...any": typed3.referToSelf((self2) => (x, y, rest) => {
       var result = self2(x, y);
@@ -24447,23 +24313,14 @@ var createAdd = /* @__PURE__ */ factory(name200, dependencies201, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/arithmetic/hypot.js
-var name201 = "hypot";
-var dependencies202 = ["typed", "abs", "addScalar", "divideScalar", "multiplyScalar", "sqrt", "smaller", "isPositive"];
-var createHypot = /* @__PURE__ */ factory(name201, dependencies202, (_ref) => {
-  var {
-    typed: typed3,
-    abs: abs3,
-    addScalar: addScalar2,
-    divideScalar: divideScalar2,
-    multiplyScalar: multiplyScalar2,
-    sqrt: sqrt3,
-    smaller: smaller2,
-    isPositive: isPositive2
-  } = _ref;
-  return typed3(name201, {
+var name206 = "hypot";
+var dependencies207 = ["typed", "abs", "addScalar", "divideScalar", "multiplyScalar", "sqrt", "smaller", "isPositive"];
+var createHypot = /* @__PURE__ */ factory(name206, dependencies207, (_ref) => {
+  var typed3 = _ref.typed, abs3 = _ref.abs, addScalar2 = _ref.addScalar, divideScalar2 = _ref.divideScalar, multiplyScalar2 = _ref.multiplyScalar, sqrt3 = _ref.sqrt, smaller2 = _ref.smaller, isPositive2 = _ref.isPositive;
+  return typed3(name206, {
     "... number | BigNumber": _hypot,
     Array: _hypot,
-    Matrix: (M) => _hypot(flatten(M.toArray()))
+    Matrix: (M) => _hypot(flatten(M.toArray(), true))
   });
   function _hypot(args) {
     var result = 0;
@@ -24486,25 +24343,11 @@ var createHypot = /* @__PURE__ */ factory(name201, dependencies202, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/arithmetic/norm.js
-var name202 = "norm";
-var dependencies203 = ["typed", "abs", "add", "pow", "conj", "sqrt", "multiply", "equalScalar", "larger", "smaller", "matrix", "ctranspose", "eigs"];
-var createNorm = /* @__PURE__ */ factory(name202, dependencies203, (_ref) => {
-  var {
-    typed: typed3,
-    abs: abs3,
-    add: add3,
-    pow: pow3,
-    conj: conj2,
-    sqrt: sqrt3,
-    multiply: multiply2,
-    equalScalar: equalScalar2,
-    larger: larger2,
-    smaller: smaller2,
-    matrix: matrix2,
-    ctranspose: ctranspose2,
-    eigs: eigs2
-  } = _ref;
-  return typed3(name202, {
+var name207 = "norm";
+var dependencies208 = ["typed", "abs", "add", "pow", "conj", "sqrt", "multiply", "isZero", "larger", "smaller", "matrix", "ctranspose", "eigs"];
+var createNorm = /* @__PURE__ */ factory(name207, dependencies208, (_ref) => {
+  var typed3 = _ref.typed, abs3 = _ref.abs, add3 = _ref.add, pow3 = _ref.pow, conj2 = _ref.conj, sqrt3 = _ref.sqrt, multiply2 = _ref.multiply, isZero2 = _ref.isZero, larger2 = _ref.larger, smaller2 = _ref.smaller, matrix2 = _ref.matrix, ctranspose2 = _ref.ctranspose, eigs2 = _ref.eigs;
+  return typed3(name207, {
     number: Math.abs,
     Complex: function Complex3(x) {
       return x.abs();
@@ -24559,7 +24402,7 @@ var createNorm = /* @__PURE__ */ factory(name202, dependencies203, (_ref) => {
       return _norm(x, 2);
     }
     if (typeof p === "number" && !isNaN(p)) {
-      if (!equalScalar2(p, 0)) {
+      if (!isZero2(p)) {
         var n = 0;
         x.forEach(function(value) {
           n = add3(pow3(abs3(value), p), n);
@@ -24645,23 +24488,17 @@ var createNorm = /* @__PURE__ */ factory(name202, dependencies203, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/dot.js
-var name203 = "dot";
-var dependencies204 = ["typed", "addScalar", "multiplyScalar", "conj", "size"];
-var createDot = /* @__PURE__ */ factory(name203, dependencies204, (_ref) => {
-  var {
-    typed: typed3,
-    addScalar: addScalar2,
-    multiplyScalar: multiplyScalar2,
-    conj: conj2,
-    size: size2
-  } = _ref;
-  return typed3(name203, {
+var name208 = "dot";
+var dependencies209 = ["typed", "addScalar", "multiplyScalar", "conj", "size"];
+var createDot = /* @__PURE__ */ factory(name208, dependencies209, (_ref) => {
+  var typed3 = _ref.typed, addScalar2 = _ref.addScalar, multiplyScalar2 = _ref.multiplyScalar, conj2 = _ref.conj, size2 = _ref.size;
+  return typed3(name208, {
     "Array | DenseMatrix, Array | DenseMatrix": _denseDot,
     "SparseMatrix, SparseMatrix": _sparseDot
   });
   function _validateDim(x, y) {
-    var xSize = _size(x);
-    var ySize = _size(y);
+    var xSize = size2(x);
+    var ySize = size2(y);
     var xLen, yLen;
     if (xSize.length === 1) {
       xLen = xSize[0];
@@ -24687,8 +24524,8 @@ var createDot = /* @__PURE__ */ factory(name203, dependencies204, (_ref) => {
     var adt = isMatrix(a) ? a._datatype || a.getDataType() : void 0;
     var bdata = isMatrix(b) ? b._data : b;
     var bdt = isMatrix(b) ? b._datatype || b.getDataType() : void 0;
-    var aIsColumn = _size(a).length === 2;
-    var bIsColumn = _size(b).length === 2;
+    var aIsColumn = size2(a).length === 2;
+    var bIsColumn = size2(b).length === 2;
     var add3 = addScalar2;
     var mul2 = multiplyScalar2;
     if (adt && bdt && adt === bdt && typeof adt === "string" && adt !== "mixed") {
@@ -24755,20 +24592,13 @@ var createDot = /* @__PURE__ */ factory(name203, dependencies204, (_ref) => {
     }
     return c;
   }
-  function _size(x) {
-    return isMatrix(x) ? x.size() : size2(x);
-  }
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/trace.js
-var name204 = "trace";
-var dependencies205 = ["typed", "matrix", "add"];
-var createTrace = /* @__PURE__ */ factory(name204, dependencies205, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    add: add3
-  } = _ref;
+var name209 = "trace";
+var dependencies210 = ["typed", "matrix", "add"];
+var createTrace = /* @__PURE__ */ factory(name209, dependencies210, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, add3 = _ref.add;
   return typed3("trace", {
     Array: function _arrayTrace(x) {
       return _denseTrace(matrix2(x));
@@ -24835,14 +24665,11 @@ var createTrace = /* @__PURE__ */ factory(name204, dependencies205, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/type/matrix/function/index.js
-var name205 = "index";
-var dependencies206 = ["typed", "Index"];
-var createIndex = /* @__PURE__ */ factory(name205, dependencies206, (_ref) => {
-  var {
-    typed: typed3,
-    Index: Index2
-  } = _ref;
-  return typed3(name205, {
+var name210 = "index";
+var dependencies211 = ["typed", "Index"];
+var createIndex = /* @__PURE__ */ factory(name210, dependencies211, (_ref) => {
+  var typed3 = _ref.typed, Index2 = _ref.Index;
+  return typed3(name210, {
     "...number | string | BigNumber | Range | Array | Matrix": function number__string__BigNumber__Range__Array__Matrix(args) {
       var ranges = args.map(function(arg2) {
         if (isBigNumber(arg2)) {
@@ -24866,12 +24693,10 @@ var createIndex = /* @__PURE__ */ factory(name205, dependencies206, (_ref) => {
 var keywords = /* @__PURE__ */ new Set(["end"]);
 
 // node_modules/mathjs/lib/esm/expression/node/Node.js
-var name206 = "Node";
-var dependencies207 = ["mathWithTransform"];
-var createNode = /* @__PURE__ */ factory(name206, dependencies207, (_ref) => {
-  var {
-    mathWithTransform: mathWithTransform2
-  } = _ref;
+var name211 = "Node";
+var dependencies212 = ["mathWithTransform"];
+var createNode = /* @__PURE__ */ factory(name211, dependencies212, (_ref) => {
+  var mathWithTransform2 = _ref.mathWithTransform;
   function _validateScope(scope) {
     for (var symbol of [...keywords]) {
       if (scope.has(symbol)) {
@@ -25206,9 +25031,7 @@ function errorTransform(err) {
 
 // node_modules/mathjs/lib/esm/expression/node/utils/access.js
 function accessFactory(_ref) {
-  var {
-    subset: subset2
-  } = _ref;
+  var subset2 = _ref.subset;
   return function access(object, index2) {
     try {
       if (Array.isArray(object)) {
@@ -25232,13 +25055,10 @@ function accessFactory(_ref) {
 }
 
 // node_modules/mathjs/lib/esm/expression/node/AccessorNode.js
-var name207 = "AccessorNode";
-var dependencies208 = ["subset", "Node"];
-var createAccessorNode = /* @__PURE__ */ factory(name207, dependencies208, (_ref) => {
-  var {
-    subset: subset2,
-    Node: Node2
-  } = _ref;
+var name212 = "AccessorNode";
+var dependencies213 = ["subset", "Node"];
+var createAccessorNode = /* @__PURE__ */ factory(name212, dependencies213, (_ref) => {
+  var subset2 = _ref.subset, Node2 = _ref.Node;
   var access = accessFactory({
     subset: subset2
   });
@@ -25254,8 +25074,13 @@ var createAccessorNode = /* @__PURE__ */ factory(name207, dependencies208, (_ref
      * @param {Node} object                 The object from which to retrieve
      *                                      a property or subset.
      * @param {IndexNode} index             IndexNode containing ranges
+     * @param {boolean} [optionalChaining=false]
+     *     Optional property, if the accessor was written as optional-chaining
+     *     using `a?.b`, or `a?.["b"] with bracket notation.
+     *     Forces evaluate to undefined if the given object is undefined or null.
      */
     constructor(object, index2) {
+      var optionalChaining = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : false;
       super();
       if (!isNode(object)) {
         throw new TypeError('Node expected for parameter "object"');
@@ -25265,6 +25090,7 @@ var createAccessorNode = /* @__PURE__ */ factory(name207, dependencies208, (_ref
       }
       this.object = object;
       this.index = index2;
+      this.optionalChaining = optionalChaining;
     }
     // readonly property name
     get name() {
@@ -25275,7 +25101,7 @@ var createAccessorNode = /* @__PURE__ */ factory(name207, dependencies208, (_ref
       }
     }
     get type() {
-      return name207;
+      return name212;
     }
     get isAccessorNode() {
       return true;
@@ -25296,14 +25122,33 @@ var createAccessorNode = /* @__PURE__ */ factory(name207, dependencies208, (_ref
     _compile(math2, argNames) {
       var evalObject = this.object._compile(math2, argNames);
       var evalIndex = this.index._compile(math2, argNames);
+      var optionalChaining = this.optionalChaining;
+      var prevOptionalChaining = isAccessorNode(this.object) && this.object.optionalChaining;
       if (this.index.isObjectProperty()) {
         var prop = this.index.getObjectProperty();
         return function evalAccessorNode(scope, args, context) {
-          return getSafeProperty(evalObject(scope, args, context), prop);
+          var ctx = context || {};
+          var object = evalObject(scope, args, ctx);
+          if (optionalChaining && object == null) {
+            ctx.optionalShortCircuit = true;
+            return void 0;
+          }
+          if (prevOptionalChaining && ctx !== null && ctx !== void 0 && ctx.optionalShortCircuit) {
+            return void 0;
+          }
+          return getSafeProperty(object, prop);
         };
       } else {
         return function evalAccessorNode(scope, args, context) {
-          var object = evalObject(scope, args, context);
+          var ctx = context || {};
+          var object = evalObject(scope, args, ctx);
+          if (optionalChaining && object == null) {
+            ctx.optionalShortCircuit = true;
+            return void 0;
+          }
+          if (prevOptionalChaining && ctx !== null && ctx !== void 0 && ctx.optionalShortCircuit) {
+            return void 0;
+          }
           var index2 = evalIndex(scope, args, object);
           return access(object, index2);
         };
@@ -25324,14 +25169,14 @@ var createAccessorNode = /* @__PURE__ */ factory(name207, dependencies208, (_ref
      * @returns {AccessorNode} Returns a transformed copy of the node
      */
     map(callback) {
-      return new AccessorNode2(this._ifNode(callback(this.object, "object", this)), this._ifNode(callback(this.index, "index", this)));
+      return new AccessorNode2(this._ifNode(callback(this.object, "object", this)), this._ifNode(callback(this.index, "index", this)), this.optionalChaining);
     }
     /**
      * Create a clone of this node, a shallow copy
      * @return {AccessorNode}
      */
     clone() {
-      return new AccessorNode2(this.object, this.index);
+      return new AccessorNode2(this.object, this.index, this.optionalChaining);
     }
     /**
      * Get string representation
@@ -25343,7 +25188,8 @@ var createAccessorNode = /* @__PURE__ */ factory(name207, dependencies208, (_ref
       if (needParenthesis(this.object)) {
         object = "(" + object + ")";
       }
-      return object + this.index.toString(options);
+      var optionalChaining = this.optionalChaining ? this.index.dotNotation ? "?" : "?." : "";
+      return object + optionalChaining + this.index.toString(options);
     }
     /**
      * Get HTML representation
@@ -25375,9 +25221,10 @@ var createAccessorNode = /* @__PURE__ */ factory(name207, dependencies208, (_ref
      */
     toJSON() {
       return {
-        mathjs: name207,
+        mathjs: name212,
         object: this.object,
-        index: this.index
+        index: this.index,
+        optionalChaining: this.optionalChaining
       };
     }
     /**
@@ -25389,10 +25236,10 @@ var createAccessorNode = /* @__PURE__ */ factory(name207, dependencies208, (_ref
      * @returns {AccessorNode}
      */
     static fromJSON(json) {
-      return new AccessorNode2(json.object, json.index);
+      return new AccessorNode2(json.object, json.index, json.optionalChaining);
     }
   }
-  _defineProperty(AccessorNode2, "name", name207);
+  _defineProperty(AccessorNode2, "name", name212);
   return AccessorNode2;
 }, {
   isClass: true,
@@ -25400,12 +25247,10 @@ var createAccessorNode = /* @__PURE__ */ factory(name207, dependencies208, (_ref
 });
 
 // node_modules/mathjs/lib/esm/expression/node/ArrayNode.js
-var name208 = "ArrayNode";
-var dependencies209 = ["Node"];
-var createArrayNode = /* @__PURE__ */ factory(name208, dependencies209, (_ref) => {
-  var {
-    Node: Node2
-  } = _ref;
+var name213 = "ArrayNode";
+var dependencies214 = ["Node"];
+var createArrayNode = /* @__PURE__ */ factory(name213, dependencies214, (_ref) => {
+  var Node2 = _ref.Node;
   class ArrayNode2 extends Node2 {
     /**
      * @constructor ArrayNode
@@ -25421,7 +25266,7 @@ var createArrayNode = /* @__PURE__ */ factory(name208, dependencies209, (_ref) =
       }
     }
     get type() {
-      return name208;
+      return name213;
     }
     get isArrayNode() {
       return true;
@@ -25507,7 +25352,7 @@ var createArrayNode = /* @__PURE__ */ factory(name208, dependencies209, (_ref) =
      */
     toJSON() {
       return {
-        mathjs: name208,
+        mathjs: name213,
         items: this.items
       };
     }
@@ -25555,7 +25400,7 @@ var createArrayNode = /* @__PURE__ */ factory(name208, dependencies209, (_ref) =
       return itemsToTex(this.items, false);
     }
   }
-  _defineProperty(ArrayNode2, "name", name208);
+  _defineProperty(ArrayNode2, "name", name213);
   return ArrayNode2;
 }, {
   isClass: true,
@@ -25564,10 +25409,7 @@ var createArrayNode = /* @__PURE__ */ factory(name208, dependencies209, (_ref) =
 
 // node_modules/mathjs/lib/esm/expression/node/utils/assign.js
 function assignFactory(_ref) {
-  var {
-    subset: subset2,
-    matrix: matrix2
-  } = _ref;
+  var subset2 = _ref.subset, matrix2 = _ref.matrix;
   return function assign2(object, index2, value) {
     try {
       if (Array.isArray(object)) {
@@ -25800,6 +25642,13 @@ var properties = [{
     associativeWith: []
   }
 }, {
+  // nullish coalescing
+  "OperatorNode:nullish": {
+    op: "??",
+    associativity: "left",
+    associativeWith: []
+  }
+}, {
   // factorial
   "OperatorNode:factorial": {
     op: "!",
@@ -25892,19 +25741,15 @@ function getOperator(fn) {
 }
 
 // node_modules/mathjs/lib/esm/expression/node/AssignmentNode.js
-var name209 = "AssignmentNode";
-var dependencies210 = [
+var name214 = "AssignmentNode";
+var dependencies215 = [
   "subset",
   "?matrix",
   // FIXME: should not be needed at all, should be handled by subset
   "Node"
 ];
-var createAssignmentNode = /* @__PURE__ */ factory(name209, dependencies210, (_ref) => {
-  var {
-    subset: subset2,
-    matrix: matrix2,
-    Node: Node2
-  } = _ref;
+var createAssignmentNode = /* @__PURE__ */ factory(name214, dependencies215, (_ref) => {
+  var subset2 = _ref.subset, matrix2 = _ref.matrix, Node2 = _ref.Node;
   var access = accessFactory({
     subset: subset2
   });
@@ -25980,7 +25825,7 @@ var createAssignmentNode = /* @__PURE__ */ factory(name209, dependencies210, (_r
       }
     }
     get type() {
-      return name209;
+      return name214;
     }
     get isAssignmentNode() {
       return true;
@@ -26002,14 +25847,14 @@ var createAssignmentNode = /* @__PURE__ */ factory(name209, dependencies210, (_r
       var evalObject = this.object._compile(math2, argNames);
       var evalIndex = this.index ? this.index._compile(math2, argNames) : null;
       var evalValue = this.value._compile(math2, argNames);
-      var name315 = this.object.name;
+      var name324 = this.object.name;
       if (!this.index) {
         if (!isSymbolNode(this.object)) {
           throw new TypeError("SymbolNode expected as object");
         }
         return function evalAssignmentNode(scope, args, context) {
           var value = evalValue(scope, args, context);
-          scope.set(name315, value);
+          scope.set(name324, value);
           return value;
         };
       } else if (this.index.isObjectProperty()) {
@@ -26025,7 +25870,7 @@ var createAssignmentNode = /* @__PURE__ */ factory(name209, dependencies210, (_r
           var childObject = evalObject(scope, args, context);
           var value = evalValue(scope, args, context);
           var index2 = evalIndex(scope, args, childObject);
-          scope.set(name315, assign2(childObject, index2, value));
+          scope.set(name324, assign2(childObject, index2, value));
           return value;
         };
       } else {
@@ -26104,7 +25949,7 @@ var createAssignmentNode = /* @__PURE__ */ factory(name209, dependencies210, (_r
      */
     toJSON() {
       return {
-        mathjs: name209,
+        mathjs: name214,
         object: this.object,
         index: this.index,
         value: this.value
@@ -26150,7 +25995,7 @@ var createAssignmentNode = /* @__PURE__ */ factory(name209, dependencies210, (_r
       return object + index2 + "=" + value;
     }
   }
-  _defineProperty(AssignmentNode2, "name", name209);
+  _defineProperty(AssignmentNode2, "name", name214);
   return AssignmentNode2;
 }, {
   isClass: true,
@@ -26158,13 +26003,10 @@ var createAssignmentNode = /* @__PURE__ */ factory(name209, dependencies210, (_r
 });
 
 // node_modules/mathjs/lib/esm/expression/node/BlockNode.js
-var name210 = "BlockNode";
-var dependencies211 = ["ResultSet", "Node"];
-var createBlockNode = /* @__PURE__ */ factory(name210, dependencies211, (_ref) => {
-  var {
-    ResultSet: ResultSet2,
-    Node: Node2
-  } = _ref;
+var name215 = "BlockNode";
+var dependencies216 = ["ResultSet", "Node"];
+var createBlockNode = /* @__PURE__ */ factory(name215, dependencies216, (_ref) => {
+  var ResultSet2 = _ref.ResultSet, Node2 = _ref.Node;
   class BlockNode2 extends Node2 {
     /**
      * @constructor BlockNode
@@ -26193,7 +26035,7 @@ var createBlockNode = /* @__PURE__ */ factory(name210, dependencies211, (_ref) =
       });
     }
     get type() {
-      return name210;
+      return name215;
     }
     get isBlockNode() {
       return true;
@@ -26286,7 +26128,7 @@ var createBlockNode = /* @__PURE__ */ factory(name210, dependencies211, (_ref) =
      */
     toJSON() {
       return {
-        mathjs: name210,
+        mathjs: name215,
         blocks: this.blocks
       };
     }
@@ -26323,7 +26165,7 @@ var createBlockNode = /* @__PURE__ */ factory(name210, dependencies211, (_ref) =
       }).join("\\;\\;\n");
     }
   }
-  _defineProperty(BlockNode2, "name", name210);
+  _defineProperty(BlockNode2, "name", name215);
   return BlockNode2;
 }, {
   isClass: true,
@@ -26331,12 +26173,10 @@ var createBlockNode = /* @__PURE__ */ factory(name210, dependencies211, (_ref) =
 });
 
 // node_modules/mathjs/lib/esm/expression/node/ConditionalNode.js
-var name211 = "ConditionalNode";
-var dependencies212 = ["Node"];
-var createConditionalNode = /* @__PURE__ */ factory(name211, dependencies212, (_ref) => {
-  var {
-    Node: Node2
-  } = _ref;
+var name216 = "ConditionalNode";
+var dependencies217 = ["Node"];
+var createConditionalNode = /* @__PURE__ */ factory(name216, dependencies217, (_ref) => {
+  var Node2 = _ref.Node;
   function testCondition(condition) {
     if (typeof condition === "number" || typeof condition === "boolean" || typeof condition === "string") {
       return !!condition;
@@ -26384,7 +26224,7 @@ var createConditionalNode = /* @__PURE__ */ factory(name211, dependencies212, (_
       this.falseExpr = falseExpr;
     }
     get type() {
-      return name211;
+      return name216;
     }
     get isConditionalNode() {
       return true;
@@ -26466,7 +26306,7 @@ var createConditionalNode = /* @__PURE__ */ factory(name211, dependencies212, (_
      */
     toJSON() {
       return {
-        mathjs: name211,
+        mathjs: name216,
         condition: this.condition,
         trueExpr: this.trueExpr,
         falseExpr: this.falseExpr
@@ -26522,7 +26362,7 @@ var createConditionalNode = /* @__PURE__ */ factory(name211, dependencies212, (_
       return "\\begin{cases} {" + this.trueExpr.toTex(options) + "}, &\\quad{\\text{if }\\;" + this.condition.toTex(options) + "}\\\\{" + this.falseExpr.toTex(options) + "}, &\\quad{\\text{otherwise}}\\end{cases}";
     }
   }
-  _defineProperty(ConditionalNode2, "name", name211);
+  _defineProperty(ConditionalNode2, "name", name216);
   return ConditionalNode2;
 }, {
   isClass: true,
@@ -26680,6 +26520,9 @@ var latexFunctions = {
   floor: {
     1: "\\left\\lfloor${args[0]}\\right\\rfloor"
   },
+  fraction: {
+    2: "\\frac{${args[0]}}{${args[1]}}"
+  },
   gcd: "\\gcd\\left(${args}\\right)",
   hypot: "\\hypot\\left(${args}\\right)",
   log: {
@@ -26709,7 +26552,7 @@ var latexFunctions = {
     2: "\\sqrt[${args[1]}]{${args[0]}}"
   },
   nthRoots: {
-    2: "\\{y : $y^{args[1]} = {${args[0]}}\\}"
+    2: "\\{y : y^${args[1]} = {${args[0]}}\\}"
   },
   pow: {
     2: "\\left(${args[0]}\\right)".concat(latexOperators.pow, "{${args[1]}}")
@@ -26999,27 +26842,25 @@ function escapeLatex(string2) {
     preserveFormatting: true
   });
 }
-function toSymbol(name315, isUnit2) {
+function toSymbol(name324, isUnit2) {
   isUnit2 = typeof isUnit2 === "undefined" ? false : isUnit2;
   if (isUnit2) {
-    if (hasOwnProperty(latexUnits, name315)) {
-      return latexUnits[name315];
+    if (hasOwnProperty(latexUnits, name324)) {
+      return latexUnits[name324];
     }
-    return "\\mathrm{" + escapeLatex(name315) + "}";
+    return "\\mathrm{" + escapeLatex(name324) + "}";
   }
-  if (hasOwnProperty(latexSymbols, name315)) {
-    return latexSymbols[name315];
+  if (hasOwnProperty(latexSymbols, name324)) {
+    return latexSymbols[name324];
   }
-  return escapeLatex(name315);
+  return escapeLatex(name324);
 }
 
 // node_modules/mathjs/lib/esm/expression/node/ConstantNode.js
-var name212 = "ConstantNode";
-var dependencies213 = ["Node"];
-var createConstantNode = /* @__PURE__ */ factory(name212, dependencies213, (_ref) => {
-  var {
-    Node: Node2
-  } = _ref;
+var name217 = "ConstantNode";
+var dependencies218 = ["Node", "isBounded"];
+var createConstantNode = /* @__PURE__ */ factory(name217, dependencies218, (_ref) => {
+  var Node2 = _ref.Node, isBounded2 = _ref.isBounded;
   class ConstantNode2 extends Node2 {
     /**
      * A ConstantNode holds a constant value like a number or string.
@@ -27038,7 +26879,7 @@ var createConstantNode = /* @__PURE__ */ factory(name212, dependencies213, (_ref
       this.value = value;
     }
     get type() {
-      return name212;
+      return name217;
     }
     get isConstantNode() {
       return true;
@@ -27123,7 +26964,7 @@ var createConstantNode = /* @__PURE__ */ factory(name212, dependencies213, (_ref
      */
     toJSON() {
       return {
-        mathjs: name212,
+        mathjs: name217,
         value: this.value
       };
     }
@@ -27150,8 +26991,7 @@ var createConstantNode = /* @__PURE__ */ factory(name212, dependencies213, (_ref
           return "\\mathtt{" + escapeLatex(value) + "}";
         case "number":
         case "BigNumber": {
-          var finite = type === "BigNumber" ? this.value.isFinite() : isFinite(this.value);
-          if (!finite) {
+          if (!isBounded2(this.value)) {
             return this.value.valueOf() < 0 ? "-\\infty" : "\\infty";
           }
           var index2 = value.toLowerCase().indexOf("e");
@@ -27170,7 +27010,7 @@ var createConstantNode = /* @__PURE__ */ factory(name212, dependencies213, (_ref
       }
     }
   }
-  _defineProperty(ConstantNode2, "name", name212);
+  _defineProperty(ConstantNode2, "name", name217);
   return ConstantNode2;
 }, {
   isClass: true,
@@ -27178,13 +27018,10 @@ var createConstantNode = /* @__PURE__ */ factory(name212, dependencies213, (_ref
 });
 
 // node_modules/mathjs/lib/esm/expression/node/FunctionAssignmentNode.js
-var name213 = "FunctionAssignmentNode";
-var dependencies214 = ["typed", "Node"];
-var createFunctionAssignmentNode = /* @__PURE__ */ factory(name213, dependencies214, (_ref) => {
-  var {
-    typed: typed3,
-    Node: Node2
-  } = _ref;
+var name218 = "FunctionAssignmentNode";
+var dependencies219 = ["typed", "Node"];
+var createFunctionAssignmentNode = /* @__PURE__ */ factory(name218, dependencies219, (_ref) => {
+  var typed3 = _ref.typed, Node2 = _ref.Node;
   function needParenthesis(node, parenthesis, implicit) {
     var precedence = getPrecedence(node, parenthesis, implicit);
     var exprPrecedence = getPrecedence(node.expr, parenthesis, implicit);
@@ -27203,9 +27040,9 @@ var createFunctionAssignmentNode = /* @__PURE__ */ factory(name213, dependencies
      *                                and type of the parameter
      * @param {Node} expr             The function expression
      */
-    constructor(name315, params, expr) {
+    constructor(name324, params, expr) {
       super();
-      if (typeof name315 !== "string") {
+      if (typeof name324 !== "string") {
         throw new TypeError('String expected for parameter "name"');
       }
       if (!Array.isArray(params)) {
@@ -27214,8 +27051,8 @@ var createFunctionAssignmentNode = /* @__PURE__ */ factory(name213, dependencies
       if (!isNode(expr)) {
         throw new TypeError('Node expected for parameter "expr"');
       }
-      if (keywords.has(name315)) {
-        throw new Error('Illegal function name, "' + name315 + '" is a reserved keyword');
+      if (keywords.has(name324)) {
+        throw new Error('Illegal function name, "' + name324 + '" is a reserved keyword');
       }
       var paramNames = /* @__PURE__ */ new Set();
       for (var param of params) {
@@ -27226,7 +27063,7 @@ var createFunctionAssignmentNode = /* @__PURE__ */ factory(name213, dependencies
           paramNames.add(_name);
         }
       }
-      this.name = name315;
+      this.name = name324;
       this.params = params.map(function(param2) {
         return param2 && param2.name || param2;
       });
@@ -27236,7 +27073,7 @@ var createFunctionAssignmentNode = /* @__PURE__ */ factory(name213, dependencies
       this.expr = expr;
     }
     get type() {
-      return name213;
+      return name218;
     }
     get isFunctionAssignmentNode() {
       return true;
@@ -27259,11 +27096,12 @@ var createFunctionAssignmentNode = /* @__PURE__ */ factory(name213, dependencies
       forEach(this.params, function(param) {
         childArgNames[param] = true;
       });
-      var evalExpr = this.expr._compile(math2, childArgNames);
-      var name315 = this.name;
+      var expr = this.expr;
+      var evalExpr = expr._compile(math2, childArgNames);
+      var name324 = this.name;
       var params = this.params;
       var signature = join(this.types, ",");
-      var syntax = name315 + "(" + join(this.params, ", ") + ")";
+      var syntax = name324 + "(" + join(this.params, ", ") + ")";
       return function evalFunctionAssignmentNode(scope, args, context) {
         var signatures = {};
         signatures[signature] = function() {
@@ -27273,9 +27111,10 @@ var createFunctionAssignmentNode = /* @__PURE__ */ factory(name213, dependencies
           }
           return evalExpr(scope, childArgs, context);
         };
-        var fn = typed3(name315, signatures);
+        var fn = typed3(name324, signatures);
         fn.syntax = syntax;
-        scope.set(name315, fn);
+        fn.expr = expr.toString();
+        scope.set(name324, fn);
         return fn;
       };
     }
@@ -27324,7 +27163,7 @@ var createFunctionAssignmentNode = /* @__PURE__ */ factory(name213, dependencies
     toJSON() {
       var types = this.types;
       return {
-        mathjs: name213,
+        mathjs: name218,
         name: this.name,
         params: this.params.map(function(param, index2) {
           return {
@@ -27380,7 +27219,7 @@ var createFunctionAssignmentNode = /* @__PURE__ */ factory(name213, dependencies
       return "\\mathrm{" + this.name + "}\\left(" + this.params.map(toSymbol).join(",") + "\\right)=" + expr;
     }
   }
-  _defineProperty(FunctionAssignmentNode2, "name", name213);
+  _defineProperty(FunctionAssignmentNode2, "name", name218);
   return FunctionAssignmentNode2;
 }, {
   isClass: true,
@@ -27388,13 +27227,10 @@ var createFunctionAssignmentNode = /* @__PURE__ */ factory(name213, dependencies
 });
 
 // node_modules/mathjs/lib/esm/expression/node/IndexNode.js
-var name214 = "IndexNode";
-var dependencies215 = ["Node", "size"];
-var createIndexNode = /* @__PURE__ */ factory(name214, dependencies215, (_ref) => {
-  var {
-    Node: Node2,
-    size: size2
-  } = _ref;
+var name219 = "IndexNode";
+var dependencies220 = ["Node", "size"];
+var createIndexNode = /* @__PURE__ */ factory(name219, dependencies220, (_ref) => {
+  var Node2 = _ref.Node, size2 = _ref.size;
   class IndexNode2 extends Node2 {
     /**
      * @constructor IndexNode
@@ -27422,7 +27258,7 @@ var createIndexNode = /* @__PURE__ */ factory(name214, dependencies215, (_ref) =
       }
     }
     get type() {
-      return name214;
+      return name219;
     }
     get isIndexNode() {
       return true;
@@ -27451,7 +27287,7 @@ var createIndexNode = /* @__PURE__ */ factory(name214, dependencies215, (_ref) =
             if (!isMatrix(context) && !isArray(context) && !isString(context)) {
               throw new TypeError('Cannot resolve "end": context must be a Matrix, Array, or string but is ' + typeOf(context));
             }
-            var s = size2(context).valueOf();
+            var s = size2(context);
             var childArgs = Object.create(args);
             childArgs.end = s[i2];
             return _evalDimension(scope, childArgs, context);
@@ -27526,7 +27362,7 @@ var createIndexNode = /* @__PURE__ */ factory(name214, dependencies215, (_ref) =
      */
     toJSON() {
       return {
-        mathjs: name214,
+        mathjs: name219,
         dimensions: this.dimensions,
         dotNotation: this.dotNotation
       };
@@ -27570,7 +27406,7 @@ var createIndexNode = /* @__PURE__ */ factory(name214, dependencies215, (_ref) =
       return this.dotNotation ? "." + this.getObjectProperty() : "_{" + dimensions.join(",") + "}";
     }
   }
-  _defineProperty(IndexNode2, "name", name214);
+  _defineProperty(IndexNode2, "name", name219);
   return IndexNode2;
 }, {
   isClass: true,
@@ -27578,12 +27414,10 @@ var createIndexNode = /* @__PURE__ */ factory(name214, dependencies215, (_ref) =
 });
 
 // node_modules/mathjs/lib/esm/expression/node/ObjectNode.js
-var name215 = "ObjectNode";
-var dependencies216 = ["Node"];
-var createObjectNode = /* @__PURE__ */ factory(name215, dependencies216, (_ref) => {
-  var {
-    Node: Node2
-  } = _ref;
+var name220 = "ObjectNode";
+var dependencies221 = ["Node"];
+var createObjectNode = /* @__PURE__ */ factory(name220, dependencies221, (_ref) => {
+  var Node2 = _ref.Node;
   class ObjectNode2 extends Node2 {
     /**
      * @constructor ObjectNode
@@ -27603,7 +27437,7 @@ var createObjectNode = /* @__PURE__ */ factory(name215, dependencies216, (_ref) 
       }
     }
     get type() {
-      return name215;
+      return name220;
     }
     get isObjectNode() {
       return true;
@@ -27701,7 +27535,7 @@ var createObjectNode = /* @__PURE__ */ factory(name215, dependencies216, (_ref) 
      */
     toJSON() {
       return {
-        mathjs: name215,
+        mathjs: name220,
         properties: this.properties
       };
     }
@@ -27746,7 +27580,7 @@ var createObjectNode = /* @__PURE__ */ factory(name215, dependencies216, (_ref) 
       return tex;
     }
   }
-  _defineProperty(ObjectNode2, "name", name215);
+  _defineProperty(ObjectNode2, "name", name220);
   return ObjectNode2;
 }, {
   isClass: true,
@@ -27759,12 +27593,10 @@ function createSubScope(parentScope, args) {
 }
 
 // node_modules/mathjs/lib/esm/expression/node/OperatorNode.js
-var name216 = "OperatorNode";
-var dependencies217 = ["Node"];
-var createOperatorNode = /* @__PURE__ */ factory(name216, dependencies217, (_ref) => {
-  var {
-    Node: Node2
-  } = _ref;
+var name221 = "OperatorNode";
+var dependencies222 = ["Node"];
+var createOperatorNode = /* @__PURE__ */ factory(name221, dependencies222, (_ref) => {
+  var Node2 = _ref.Node;
   function startsWithConstant(expr, parenthesis) {
     var curNode = expr;
     if (parenthesis === "auto") {
@@ -27947,7 +27779,7 @@ var createOperatorNode = /* @__PURE__ */ factory(name216, dependencies217, (_ref
       this.args = args || [];
     }
     get type() {
-      return name216;
+      return name221;
     }
     get isOperatorNode() {
       return true;
@@ -28106,7 +27938,7 @@ var createOperatorNode = /* @__PURE__ */ factory(name216, dependencies217, (_ref
      */
     toJSON() {
       return {
-        mathjs: name216,
+        mathjs: name221,
         op: this.op,
         fn: this.fn,
         args: this.args,
@@ -28268,7 +28100,7 @@ var createOperatorNode = /* @__PURE__ */ factory(name216, dependencies217, (_ref
       return this.type + ":" + this.fn;
     }
   }
-  _defineProperty(OperatorNode2, "name", name216);
+  _defineProperty(OperatorNode2, "name", name221);
   return OperatorNode2;
 }, {
   isClass: true,
@@ -28276,12 +28108,10 @@ var createOperatorNode = /* @__PURE__ */ factory(name216, dependencies217, (_ref
 });
 
 // node_modules/mathjs/lib/esm/expression/node/ParenthesisNode.js
-var name217 = "ParenthesisNode";
-var dependencies218 = ["Node"];
-var createParenthesisNode = /* @__PURE__ */ factory(name217, dependencies218, (_ref) => {
-  var {
-    Node: Node2
-  } = _ref;
+var name222 = "ParenthesisNode";
+var dependencies223 = ["Node"];
+var createParenthesisNode = /* @__PURE__ */ factory(name222, dependencies223, (_ref) => {
+  var Node2 = _ref.Node;
   class ParenthesisNode2 extends Node2 {
     /**
      * @constructor ParenthesisNode
@@ -28298,7 +28128,7 @@ var createParenthesisNode = /* @__PURE__ */ factory(name217, dependencies218, (_
       this.content = content;
     }
     get type() {
-      return name217;
+      return name222;
     }
     get isParenthesisNode() {
       return true;
@@ -28369,7 +28199,7 @@ var createParenthesisNode = /* @__PURE__ */ factory(name217, dependencies218, (_
      */
     toJSON() {
       return {
-        mathjs: name217,
+        mathjs: name222,
         content: this.content
       };
     }
@@ -28408,7 +28238,7 @@ var createParenthesisNode = /* @__PURE__ */ factory(name217, dependencies218, (_
       return this.content.toTex(options);
     }
   }
-  _defineProperty(ParenthesisNode2, "name", name217);
+  _defineProperty(ParenthesisNode2, "name", name222);
   return ParenthesisNode2;
 }, {
   isClass: true,
@@ -28416,12 +28246,10 @@ var createParenthesisNode = /* @__PURE__ */ factory(name217, dependencies218, (_
 });
 
 // node_modules/mathjs/lib/esm/expression/node/RangeNode.js
-var name218 = "RangeNode";
-var dependencies219 = ["Node"];
-var createRangeNode = /* @__PURE__ */ factory(name218, dependencies219, (_ref) => {
-  var {
-    Node: Node2
-  } = _ref;
+var name223 = "RangeNode";
+var dependencies224 = ["Node"];
+var createRangeNode = /* @__PURE__ */ factory(name223, dependencies224, (_ref) => {
+  var Node2 = _ref.Node;
   function calculateNecessaryParentheses(node, parenthesis, implicit) {
     var precedence = getPrecedence(node, parenthesis, implicit);
     var parens = {};
@@ -28455,7 +28283,7 @@ var createRangeNode = /* @__PURE__ */ factory(name218, dependencies219, (_ref) =
       this.step = step || null;
     }
     get type() {
-      return name218;
+      return name223;
     }
     get isRangeNode() {
       return true;
@@ -28560,7 +28388,7 @@ var createRangeNode = /* @__PURE__ */ factory(name218, dependencies219, (_ref) =
      */
     toJSON() {
       return {
-        mathjs: name218,
+        mathjs: name223,
         start: this.start,
         end: this.end,
         step: this.step
@@ -28632,7 +28460,7 @@ var createRangeNode = /* @__PURE__ */ factory(name218, dependencies219, (_ref) =
       return str;
     }
   }
-  _defineProperty(RangeNode2, "name", name218);
+  _defineProperty(RangeNode2, "name", name223);
   return RangeNode2;
 }, {
   isClass: true,
@@ -28640,12 +28468,10 @@ var createRangeNode = /* @__PURE__ */ factory(name218, dependencies219, (_ref) =
 });
 
 // node_modules/mathjs/lib/esm/expression/node/RelationalNode.js
-var name219 = "RelationalNode";
-var dependencies220 = ["Node"];
-var createRelationalNode = /* @__PURE__ */ factory(name219, dependencies220, (_ref) => {
-  var {
-    Node: Node2
-  } = _ref;
+var name224 = "RelationalNode";
+var dependencies225 = ["Node"];
+var createRelationalNode = /* @__PURE__ */ factory(name224, dependencies225, (_ref) => {
+  var Node2 = _ref.Node;
   var operatorMap = {
     equal: "==",
     unequal: "!=",
@@ -28681,7 +28507,7 @@ var createRelationalNode = /* @__PURE__ */ factory(name219, dependencies220, (_r
       this.params = params;
     }
     get type() {
-      return name219;
+      return name224;
     }
     get isRelationalNode() {
       return true;
@@ -28764,7 +28590,7 @@ var createRelationalNode = /* @__PURE__ */ factory(name219, dependencies220, (_r
      */
     toJSON() {
       return {
-        mathjs: name219,
+        mathjs: name224,
         conditionals: this.conditionals,
         params: this.params
       };
@@ -28817,7 +28643,7 @@ var createRelationalNode = /* @__PURE__ */ factory(name219, dependencies220, (_r
       return ret;
     }
   }
-  _defineProperty(RelationalNode2, "name", name219);
+  _defineProperty(RelationalNode2, "name", name224);
   return RelationalNode2;
 }, {
   isClass: true,
@@ -28825,16 +28651,12 @@ var createRelationalNode = /* @__PURE__ */ factory(name219, dependencies220, (_r
 });
 
 // node_modules/mathjs/lib/esm/expression/node/SymbolNode.js
-var name220 = "SymbolNode";
-var dependencies221 = ["math", "?Unit", "Node"];
-var createSymbolNode = /* @__PURE__ */ factory(name220, dependencies221, (_ref) => {
-  var {
-    math: math2,
-    Unit: Unit2,
-    Node: Node2
-  } = _ref;
-  function isValuelessUnit(name315) {
-    return Unit2 ? Unit2.isValuelessUnit(name315) : false;
+var name225 = "SymbolNode";
+var dependencies226 = ["math", "?Unit", "Node"];
+var createSymbolNode = /* @__PURE__ */ factory(name225, dependencies226, (_ref) => {
+  var math2 = _ref.math, Unit2 = _ref.Unit, Node2 = _ref.Node;
+  function isValuelessUnit(name324) {
+    return Unit2 ? Unit2.isValuelessUnit(name324) : false;
   }
   class SymbolNode2 extends Node2 {
     /**
@@ -28844,12 +28666,12 @@ var createSymbolNode = /* @__PURE__ */ factory(name220, dependencies221, (_ref) 
      * @param {string} name
      * @extends {Node}
      */
-    constructor(name315) {
+    constructor(name324) {
       super();
-      if (typeof name315 !== "string") {
+      if (typeof name324 !== "string") {
         throw new TypeError('String expected for parameter "name"');
       }
-      this.name = name315;
+      this.name = name324;
     }
     get type() {
       return "SymbolNode";
@@ -28871,19 +28693,19 @@ var createSymbolNode = /* @__PURE__ */ factory(name220, dependencies221, (_ref) 
      *                        evalNode(scope: Object, args: Object, context: *)
      */
     _compile(math3, argNames) {
-      var name315 = this.name;
-      if (argNames[name315] === true) {
+      var name324 = this.name;
+      if (argNames[name324] === true) {
         return function(scope, args, context) {
-          return getSafeProperty(args, name315);
+          return getSafeProperty(args, name324);
         };
-      } else if (name315 in math3) {
+      } else if (name324 in math3) {
         return function(scope, args, context) {
-          return scope.has(name315) ? scope.get(name315) : getSafeProperty(math3, name315);
+          return scope.has(name324) ? scope.get(name324) : getSafeProperty(math3, name324);
         };
       } else {
-        var isUnit2 = isValuelessUnit(name315);
+        var isUnit2 = isValuelessUnit(name324);
         return function(scope, args, context) {
-          return scope.has(name315) ? scope.get(name315) : isUnit2 ? new Unit2(null, name315) : SymbolNode2.onUndefinedSymbol(name315);
+          return scope.has(name324) ? scope.get(name324) : isUnit2 ? new Unit2(null, name324) : SymbolNode2.onUndefinedSymbol(name324);
         };
       }
     }
@@ -28906,8 +28728,8 @@ var createSymbolNode = /* @__PURE__ */ factory(name220, dependencies221, (_ref) 
      * Throws an error 'Undefined symbol {name}'
      * @param {string} name
      */
-    static onUndefinedSymbol(name315) {
-      throw new Error("Undefined symbol " + name315);
+    static onUndefinedSymbol(name324) {
+      throw new Error("Undefined symbol " + name324);
     }
     /**
      * Create a clone of this node, a shallow copy
@@ -28932,21 +28754,21 @@ var createSymbolNode = /* @__PURE__ */ factory(name220, dependencies221, (_ref) 
      * @override
      */
     _toHTML(options) {
-      var name315 = escape(this.name);
-      if (name315 === "true" || name315 === "false") {
-        return '<span class="math-symbol math-boolean">' + name315 + "</span>";
-      } else if (name315 === "i") {
-        return '<span class="math-symbol math-imaginary-symbol">' + name315 + "</span>";
-      } else if (name315 === "Infinity") {
-        return '<span class="math-symbol math-infinity-symbol">' + name315 + "</span>";
-      } else if (name315 === "NaN") {
-        return '<span class="math-symbol math-nan-symbol">' + name315 + "</span>";
-      } else if (name315 === "null") {
-        return '<span class="math-symbol math-null-symbol">' + name315 + "</span>";
-      } else if (name315 === "undefined") {
-        return '<span class="math-symbol math-undefined-symbol">' + name315 + "</span>";
+      var name324 = escape(this.name);
+      if (name324 === "true" || name324 === "false") {
+        return '<span class="math-symbol math-boolean">' + name324 + "</span>";
+      } else if (name324 === "i") {
+        return '<span class="math-symbol math-imaginary-symbol">' + name324 + "</span>";
+      } else if (name324 === "Infinity") {
+        return '<span class="math-symbol math-infinity-symbol">' + name324 + "</span>";
+      } else if (name324 === "NaN") {
+        return '<span class="math-symbol math-nan-symbol">' + name324 + "</span>";
+      } else if (name324 === "null") {
+        return '<span class="math-symbol math-null-symbol">' + name324 + "</span>";
+      } else if (name324 === "undefined") {
+        return '<span class="math-symbol math-undefined-symbol">' + name324 + "</span>";
       }
-      return '<span class="math-symbol">' + name315 + "</span>";
+      return '<span class="math-symbol">' + name324 + "</span>";
     }
     /**
      * Get a JSON representation of the node
@@ -28993,15 +28815,11 @@ var createSymbolNode = /* @__PURE__ */ factory(name220, dependencies221, (_ref) 
 });
 
 // node_modules/mathjs/lib/esm/expression/node/FunctionNode.js
-var name221 = "FunctionNode";
-var dependencies222 = ["math", "Node", "SymbolNode"];
-var createFunctionNode = /* @__PURE__ */ factory(name221, dependencies222, (_ref) => {
+var name226 = "FunctionNode";
+var dependencies227 = ["math", "Node", "SymbolNode"];
+var createFunctionNode = /* @__PURE__ */ factory(name226, dependencies227, (_ref) => {
   var _FunctionNode;
-  var {
-    math: math2,
-    Node: Node2,
-    SymbolNode: SymbolNode2
-  } = _ref;
+  var math2 = _ref.math, Node2 = _ref.Node, SymbolNode2 = _ref.SymbolNode;
   var strin = (entity) => format3(entity, {
     truncate: 78
   });
@@ -29066,7 +28884,7 @@ var createFunctionNode = /* @__PURE__ */ factory(name221, dependencies222, (_ref
      *     the arguments, typically a SymbolNode or AccessorNode
      * @param {./Node[]} args
      */
-    constructor(fn, args) {
+    constructor(fn, args, optional) {
       super();
       if (typeof fn === "string") {
         fn = new SymbolNode2(fn);
@@ -29075,15 +28893,20 @@ var createFunctionNode = /* @__PURE__ */ factory(name221, dependencies222, (_ref
       if (!Array.isArray(args) || !args.every(isNode)) {
         throw new TypeError('Array containing Nodes expected for parameter "args"');
       }
+      var optionalType = typeof optional;
+      if (!(optionalType === "undefined" || optionalType === "boolean")) {
+        throw new TypeError("optional flag, if specified, must be boolean");
+      }
       this.fn = fn;
       this.args = args || [];
+      this.optional = !!optional;
     }
     // readonly property name
     get name() {
       return this.fn.name || "";
     }
     get type() {
-      return name221;
+      return name226;
     }
     get isFunctionNode() {
       return true;
@@ -29103,6 +28926,7 @@ var createFunctionNode = /* @__PURE__ */ factory(name221, dependencies222, (_ref
      */
     _compile(math3, argNames) {
       var evalArgs = this.args.map((arg2) => arg2._compile(math3, argNames));
+      var fromOptionalChaining = this.optional || isAccessorNode(this.fn) && this.fn.optionalChaining;
       if (isSymbolNode(this.fn)) {
         var _name = this.fn.name;
         if (!argNames[_name]) {
@@ -29114,10 +28938,9 @@ var createFunctionNode = /* @__PURE__ */ factory(name221, dependencies222, (_ref
               value = scope.get(_name);
             } else if (_name in math3) {
               value = getSafeProperty(math3, _name);
-            } else {
-              return FunctionNode2.onUndefinedFunction(_name);
-            }
-            if (typeof value === "function") {
+            } else if (fromOptionalChaining) value = void 0;
+            else return FunctionNode2.onUndefinedFunction(_name);
+            if (typeof value === "function" || fromOptionalChaining && value === void 0) {
               return value;
             }
             throw new TypeError("'".concat(_name, "' is not a function; its value is:\n  ").concat(strin(value)));
@@ -29138,17 +28961,20 @@ var createFunctionNode = /* @__PURE__ */ factory(name221, dependencies222, (_ref
               case 0:
                 return function evalFunctionNode(scope, args, context) {
                   var fn2 = resolveFn(scope);
+                  if (fromOptionalChaining && fn2 === void 0) return void 0;
                   return fn2();
                 };
               case 1:
                 return function evalFunctionNode(scope, args, context) {
                   var fn2 = resolveFn(scope);
+                  if (fromOptionalChaining && fn2 === void 0) return void 0;
                   var evalArg0 = evalArgs[0];
                   return fn2(evalArg0(scope, args, context));
                 };
               case 2:
                 return function evalFunctionNode(scope, args, context) {
                   var fn2 = resolveFn(scope);
+                  if (fromOptionalChaining && fn2 === void 0) return void 0;
                   var evalArg0 = evalArgs[0];
                   var evalArg1 = evalArgs[1];
                   return fn2(evalArg0(scope, args, context), evalArg1(scope, args, context));
@@ -29156,6 +28982,7 @@ var createFunctionNode = /* @__PURE__ */ factory(name221, dependencies222, (_ref
               default:
                 return function evalFunctionNode(scope, args, context) {
                   var fn2 = resolveFn(scope);
+                  if (fromOptionalChaining && fn2 === void 0) return void 0;
                   var values = evalArgs.map((evalArg) => evalArg(scope, args, context));
                   return fn2(...values);
                 };
@@ -29165,6 +28992,7 @@ var createFunctionNode = /* @__PURE__ */ factory(name221, dependencies222, (_ref
           var _rawArgs = this.args;
           return function evalFunctionNode(scope, args, context) {
             var fn2 = getSafeProperty(args, _name);
+            if (fromOptionalChaining && fn2 === void 0) return void 0;
             if (typeof fn2 !== "function") {
               throw new TypeError("Argument '".concat(_name, "' was not a function; received: ").concat(strin(fn2)));
             }
@@ -29182,6 +29010,9 @@ var createFunctionNode = /* @__PURE__ */ factory(name221, dependencies222, (_ref
         var _rawArgs2 = this.args;
         return function evalFunctionNode(scope, args, context) {
           var object = evalObject(scope, args, context);
+          if (fromOptionalChaining && (object == null || object[prop] === void 0)) {
+            return void 0;
+          }
           var fn2 = getSafeMethod(object, prop);
           if (fn2 !== null && fn2 !== void 0 && fn2.rawArgs) {
             return fn2(_rawArgs2, math3, createSubScope(scope, args));
@@ -29196,6 +29027,7 @@ var createFunctionNode = /* @__PURE__ */ factory(name221, dependencies222, (_ref
         var _rawArgs3 = this.args;
         return function evalFunctionNode(scope, args, context) {
           var fn2 = evalFn(scope, args, context);
+          if (fromOptionalChaining && fn2 === void 0) return void 0;
           if (typeof fn2 !== "function") {
             throw new TypeError("Expression '".concat(fnExpr, "' did not evaluate to a function; value is:") + "\n  ".concat(strin(fn2)));
           }
@@ -29257,9 +29089,9 @@ var createFunctionNode = /* @__PURE__ */ factory(name221, dependencies222, (_ref
      */
     toString(options) {
       var customString;
-      var name315 = this.fn.toString(options);
-      if (options && typeof options.handler === "object" && hasOwnProperty(options.handler, name315)) {
-        customString = options.handler[name315](this, options);
+      var name324 = this.fn.toString(options);
+      if (options && typeof options.handler === "object" && hasOwnProperty(options.handler, name324)) {
+        customString = options.handler[name324](this, options);
       }
       if (typeof customString !== "undefined") {
         return customString;
@@ -29284,7 +29116,7 @@ var createFunctionNode = /* @__PURE__ */ factory(name221, dependencies222, (_ref
      */
     toJSON() {
       return {
-        mathjs: name221,
+        mathjs: name226,
         fn: this.fn,
         args: this.args
       };
@@ -29376,9 +29208,9 @@ var createFunctionNode = /* @__PURE__ */ factory(name221, dependencies222, (_ref
     }
   }
   _FunctionNode = FunctionNode2;
-  _defineProperty(FunctionNode2, "name", name221);
-  _defineProperty(FunctionNode2, "onUndefinedFunction", function(name315) {
-    throw new Error("Undefined function " + name315);
+  _defineProperty(FunctionNode2, "name", name226);
+  _defineProperty(FunctionNode2, "onUndefinedFunction", function(name324) {
+    throw new Error("Undefined function " + name324);
   });
   _defineProperty(FunctionNode2, "fromJSON", function(json) {
     return new _FunctionNode(json.fn, json.args);
@@ -29390,30 +29222,11 @@ var createFunctionNode = /* @__PURE__ */ factory(name221, dependencies222, (_ref
 });
 
 // node_modules/mathjs/lib/esm/expression/parse.js
-var name222 = "parse";
-var dependencies223 = ["typed", "numeric", "config", "AccessorNode", "ArrayNode", "AssignmentNode", "BlockNode", "ConditionalNode", "ConstantNode", "FunctionAssignmentNode", "FunctionNode", "IndexNode", "ObjectNode", "OperatorNode", "ParenthesisNode", "RangeNode", "RelationalNode", "SymbolNode"];
-var createParse = /* @__PURE__ */ factory(name222, dependencies223, (_ref) => {
-  var {
-    typed: typed3,
-    numeric: numeric3,
-    config: config4,
-    AccessorNode: AccessorNode2,
-    ArrayNode: ArrayNode2,
-    AssignmentNode: AssignmentNode2,
-    BlockNode: BlockNode2,
-    ConditionalNode: ConditionalNode2,
-    ConstantNode: ConstantNode2,
-    FunctionAssignmentNode: FunctionAssignmentNode2,
-    FunctionNode: FunctionNode2,
-    IndexNode: IndexNode2,
-    ObjectNode: ObjectNode2,
-    OperatorNode: OperatorNode2,
-    ParenthesisNode: ParenthesisNode2,
-    RangeNode: RangeNode2,
-    RelationalNode: RelationalNode2,
-    SymbolNode: SymbolNode2
-  } = _ref;
-  var parse4 = typed3(name222, {
+var name227 = "parse";
+var dependencies228 = ["typed", "numeric", "config", "AccessorNode", "ArrayNode", "AssignmentNode", "BlockNode", "ConditionalNode", "ConstantNode", "FunctionAssignmentNode", "FunctionNode", "IndexNode", "ObjectNode", "OperatorNode", "ParenthesisNode", "RangeNode", "RelationalNode", "SymbolNode"];
+var createParse = /* @__PURE__ */ factory(name227, dependencies228, (_ref) => {
+  var typed3 = _ref.typed, numeric3 = _ref.numeric, config4 = _ref.config, AccessorNode2 = _ref.AccessorNode, ArrayNode2 = _ref.ArrayNode, AssignmentNode2 = _ref.AssignmentNode, BlockNode2 = _ref.BlockNode, ConditionalNode2 = _ref.ConditionalNode, ConstantNode2 = _ref.ConstantNode, FunctionAssignmentNode2 = _ref.FunctionAssignmentNode, FunctionNode2 = _ref.FunctionNode, IndexNode2 = _ref.IndexNode, ObjectNode2 = _ref.ObjectNode, OperatorNode2 = _ref.OperatorNode, ParenthesisNode2 = _ref.ParenthesisNode, RangeNode2 = _ref.RangeNode, RelationalNode2 = _ref.RelationalNode, SymbolNode2 = _ref.SymbolNode;
+  var parse4 = typed3(name227, {
     string: function string2(expression) {
       return parseStart(expression, {});
     },
@@ -29429,7 +29242,7 @@ var createParse = /* @__PURE__ */ factory(name222, dependencies223, (_ref) => {
   function parseMultiple(expressions) {
     var options = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {};
     var extraNodes = options.nodes !== void 0 ? options.nodes : {};
-    return deepMap(expressions, function(elem) {
+    return deepMap2(expressions, function(elem) {
       if (typeof elem !== "string") throw new TypeError("String expected");
       return parseStart(elem, extraNodes);
     });
@@ -29469,6 +29282,8 @@ var createParse = /* @__PURE__ */ factory(name222, dependencies223, (_ref) => {
     "=": true,
     ":": true,
     "?": true,
+    "?.": true,
+    "??": true,
     "==": true,
     "!=": true,
     "<": true,
@@ -29580,7 +29395,7 @@ var createParse = /* @__PURE__ */ factory(name222, dependencies223, (_ref) => {
       next(state);
       return;
     }
-    if (c2.length === 2 && DELIMITERS[c2]) {
+    if (c2.length === 2 && DELIMITERS[c2] && (c2 !== "?." || !parse4.isDigit(state.expression.charAt(state.index + 2)))) {
       state.tokenType = TOKENTYPE.DELIMITER;
       state.token = c2;
       next(state);
@@ -29601,14 +29416,14 @@ var createParse = /* @__PURE__ */ factory(name222, dependencies223, (_ref) => {
         next(state);
         state.token += currentCharacter(state);
         next(state);
-        while (parse4.isHexDigit(currentCharacter(state))) {
+        while (parse4.isAlpha(currentCharacter(state), prevCharacter(state), nextCharacter(state)) || parse4.isDigit(currentCharacter(state))) {
           state.token += currentCharacter(state);
           next(state);
         }
         if (currentCharacter(state) === ".") {
           state.token += ".";
           next(state);
-          while (parse4.isHexDigit(currentCharacter(state))) {
+          while (parse4.isAlpha(currentCharacter(state), prevCharacter(state), nextCharacter(state)) || parse4.isDigit(currentCharacter(state))) {
             state.token += currentCharacter(state);
             next(state);
           }
@@ -29661,7 +29476,7 @@ var createParse = /* @__PURE__ */ factory(name222, dependencies223, (_ref) => {
           if (parse4.isDecimalMark(currentCharacter(state), nextCharacter(state))) {
             throw createSyntaxError(state, 'Digit expected, got "' + currentCharacter(state) + '"');
           }
-        } else if (nextCharacter(state) === ".") {
+        } else if (parse4.isDecimalMark(nextCharacter(state), state.expression.charAt(state.index + 2))) {
           next(state);
           throw createSyntaxError(state, 'Digit expected, got "' + currentCharacter(state) + '"');
         }
@@ -29708,7 +29523,7 @@ var createParse = /* @__PURE__ */ factory(name222, dependencies223, (_ref) => {
     return /^[\uD835]$/.test(high) && /^[\uDC00-\uDFFF]$/.test(low) && /^[^\uDC55\uDC9D\uDCA0\uDCA1\uDCA3\uDCA4\uDCA7\uDCA8\uDCAD\uDCBA\uDCBC\uDCC4\uDD06\uDD0B\uDD0C\uDD15\uDD1D\uDD3A\uDD3F\uDD45\uDD47-\uDD49\uDD51\uDEA6\uDEA7\uDFCC\uDFCD]$/.test(low);
   };
   parse4.isWhitespace = function isWhitespace(c, nestingLevel) {
-    return c === " " || c === "	" || c === "\n" && nestingLevel > 0;
+    return c === " " || c === "	" || c === "\xA0" || c === "\n" && nestingLevel > 0;
   };
   parse4.isDecimalMark = function isDecimalMark(c, cNext) {
     return c === "." && cNext !== "/" && cNext !== "*" && cNext !== "^";
@@ -29718,9 +29533,6 @@ var createParse = /* @__PURE__ */ factory(name222, dependencies223, (_ref) => {
   };
   parse4.isDigit = function isDigit(c) {
     return c >= "0" && c <= "9";
-  };
-  parse4.isHexDigit = function isHexDigit(c) {
-    return c >= "0" && c <= "9" || c >= "a" && c <= "f" || c >= "A" && c <= "F";
   };
   function parseStart(expression, extraNodes) {
     var state = initialState();
@@ -29783,22 +29595,25 @@ var createParse = /* @__PURE__ */ factory(name222, dependencies223, (_ref) => {
     }
   }
   function parseAssignment(state) {
-    var name315, args, value, valid;
+    var name324, args, value, valid;
     var node = parseConditional(state);
     if (state.token === "=") {
       if (isSymbolNode(node)) {
-        name315 = node.name;
+        name324 = node.name;
         getTokenSkipNewline(state);
         value = parseAssignment(state);
-        return new AssignmentNode2(new SymbolNode2(name315), value);
+        return new AssignmentNode2(new SymbolNode2(name324), value);
       } else if (isAccessorNode(node)) {
+        if (node.optionalChaining) {
+          throw createSyntaxError(state, "Cannot assign to optional chain");
+        }
         getTokenSkipNewline(state);
         value = parseAssignment(state);
         return new AssignmentNode2(node.object, node.index, value);
       } else if (isFunctionNode(node) && isSymbolNode(node.fn)) {
         valid = true;
         args = [];
-        name315 = node.name;
+        name324 = node.name;
         node.args.forEach(function(arg2, index2) {
           if (isSymbolNode(arg2)) {
             args[index2] = arg2.name;
@@ -29809,7 +29624,7 @@ var createParse = /* @__PURE__ */ factory(name222, dependencies223, (_ref) => {
         if (valid) {
           getTokenSkipNewline(state);
           value = parseAssignment(state);
-          return new FunctionAssignmentNode2(name315, args, value);
+          return new FunctionAssignmentNode2(name324, args, value);
         }
       }
       throw createSyntaxError(state, "Invalid left hand side of assignment operator =");
@@ -29910,7 +29725,7 @@ var createParse = /* @__PURE__ */ factory(name222, dependencies223, (_ref) => {
     }
   }
   function parseShift(state) {
-    var node, name315, fn, params;
+    var node, name324, fn, params;
     node = parseConversion(state);
     var operators = {
       "<<": "leftShift",
@@ -29918,16 +29733,16 @@ var createParse = /* @__PURE__ */ factory(name222, dependencies223, (_ref) => {
       ">>>": "rightLogShift"
     };
     while (hasOwnProperty(operators, state.token)) {
-      name315 = state.token;
-      fn = operators[name315];
+      name324 = state.token;
+      fn = operators[name324];
       getTokenSkipNewline(state);
       params = [node, parseConversion(state)];
-      node = new OperatorNode2(name315, fn, params);
+      node = new OperatorNode2(name324, fn, params);
     }
     return node;
   }
   function parseConversion(state) {
-    var node, name315, fn, params;
+    var node, name324, fn, params;
     node = parseRange(state);
     var operators = {
       to: "to",
@@ -29935,14 +29750,14 @@ var createParse = /* @__PURE__ */ factory(name222, dependencies223, (_ref) => {
       // alias of 'to'
     };
     while (hasOwnProperty(operators, state.token)) {
-      name315 = state.token;
-      fn = operators[name315];
+      name324 = state.token;
+      fn = operators[name324];
       getTokenSkipNewline(state);
-      if (name315 === "in" && state.token === "") {
+      if (name324 === "in" && "])},;".includes(state.token)) {
         node = new OperatorNode2("*", "multiply", [node, new SymbolNode2("in")], true);
       } else {
         params = [node, parseRange(state)];
-        node = new OperatorNode2(name315, fn, params);
+        node = new OperatorNode2(name324, fn, params);
       }
     }
     return node;
@@ -29951,7 +29766,11 @@ var createParse = /* @__PURE__ */ factory(name222, dependencies223, (_ref) => {
     var node;
     var params = [];
     if (state.token === ":") {
-      node = new ConstantNode2(1);
+      if (state.conditionalLevel === state.nestingLevel) {
+        throw createSyntaxError(state, "The true-expression of a conditional operator may not be empty");
+      } else {
+        node = new ConstantNode2(1);
+      }
     } else {
       node = parseAddSubtract(state);
     }
@@ -29974,43 +29793,45 @@ var createParse = /* @__PURE__ */ factory(name222, dependencies223, (_ref) => {
     return node;
   }
   function parseAddSubtract(state) {
-    var node, name315, fn, params;
-    node = parseMultiplyDivide(state);
+    var node, name324, fn, params;
+    node = parseMultiplyDivideModulus(state);
     var operators = {
       "+": "add",
       "-": "subtract"
     };
     while (hasOwnProperty(operators, state.token)) {
-      name315 = state.token;
-      fn = operators[name315];
+      name324 = state.token;
+      fn = operators[name324];
       getTokenSkipNewline(state);
-      var rightNode = parseMultiplyDivide(state);
+      var rightNode = parseMultiplyDivideModulus(state);
       if (rightNode.isPercentage) {
         params = [node, new OperatorNode2("*", "multiply", [node, rightNode])];
       } else {
         params = [node, rightNode];
       }
-      node = new OperatorNode2(name315, fn, params);
+      node = new OperatorNode2(name324, fn, params);
     }
     return node;
   }
-  function parseMultiplyDivide(state) {
-    var node, last, name315, fn;
+  function parseMultiplyDivideModulus(state) {
+    var node, last, name324, fn;
     node = parseImplicitMultiplication(state);
     last = node;
     var operators = {
       "*": "multiply",
       ".*": "dotMultiply",
       "/": "divide",
-      "./": "dotDivide"
+      "./": "dotDivide",
+      "%": "mod",
+      mod: "mod"
     };
     while (true) {
       if (hasOwnProperty(operators, state.token)) {
-        name315 = state.token;
-        fn = operators[name315];
+        name324 = state.token;
+        fn = operators[name324];
         getTokenSkipNewline(state);
         last = parseImplicitMultiplication(state);
-        node = new OperatorNode2(name315, fn, [node, last]);
+        node = new OperatorNode2(name324, fn, [node, last]);
       } else {
         break;
       }
@@ -30038,7 +29859,7 @@ var createParse = /* @__PURE__ */ factory(name222, dependencies223, (_ref) => {
     return node;
   }
   function parseRule2(state) {
-    var node = parseModulusPercentage(state);
+    var node = parseUnaryPercentage(state);
     var last = node;
     var tokenStates = [];
     while (true) {
@@ -30051,7 +29872,7 @@ var createParse = /* @__PURE__ */ factory(name222, dependencies223, (_ref) => {
           if (state.tokenType === TOKENTYPE.SYMBOL || state.token === "(" || state.token === "in") {
             _extends(state, tokenStates.pop());
             tokenStates.pop();
-            last = parseModulusPercentage(state);
+            last = parseUnaryPercentage(state);
             node = new OperatorNode2("/", "divide", [node, last]);
           } else {
             tokenStates.pop();
@@ -30068,28 +29889,22 @@ var createParse = /* @__PURE__ */ factory(name222, dependencies223, (_ref) => {
     }
     return node;
   }
-  function parseModulusPercentage(state) {
-    var node, name315, fn, params;
-    node = parseUnary(state);
-    var operators = {
-      "%": "mod",
-      mod: "mod"
-    };
-    while (hasOwnProperty(operators, state.token)) {
-      name315 = state.token;
-      fn = operators[name315];
+  function parseUnaryPercentage(state) {
+    var node = parseUnary(state);
+    if (state.token === "%") {
+      var previousState = _extends({}, state);
       getTokenSkipNewline(state);
-      if (name315 === "%" && state.tokenType === TOKENTYPE.DELIMITER && state.token !== "(") {
+      try {
+        parseUnary(state);
+        _extends(state, previousState);
+      } catch (_unused) {
         node = new OperatorNode2("/", "divide", [node, new ConstantNode2(100)], false, true);
-      } else {
-        params = [node, parseUnary(state)];
-        node = new OperatorNode2(name315, fn, params);
       }
     }
     return node;
   }
   function parseUnary(state) {
-    var name315, params, fn;
+    var name324, params, fn;
     var operators = {
       "-": "unaryMinus",
       "+": "unaryPlus",
@@ -30098,38 +29913,46 @@ var createParse = /* @__PURE__ */ factory(name222, dependencies223, (_ref) => {
     };
     if (hasOwnProperty(operators, state.token)) {
       fn = operators[state.token];
-      name315 = state.token;
+      name324 = state.token;
       getTokenSkipNewline(state);
       params = [parseUnary(state)];
-      return new OperatorNode2(name315, fn, params);
+      return new OperatorNode2(name324, fn, params);
     }
     return parsePow(state);
   }
   function parsePow(state) {
-    var node, name315, fn, params;
-    node = parseLeftHandOperators(state);
+    var node, name324, fn, params;
+    node = parseNullishCoalescing(state);
     if (state.token === "^" || state.token === ".^") {
-      name315 = state.token;
-      fn = name315 === "^" ? "pow" : "dotPow";
+      name324 = state.token;
+      fn = name324 === "^" ? "pow" : "dotPow";
       getTokenSkipNewline(state);
       params = [node, parseUnary(state)];
-      node = new OperatorNode2(name315, fn, params);
+      node = new OperatorNode2(name324, fn, params);
+    }
+    return node;
+  }
+  function parseNullishCoalescing(state) {
+    var node = parseLeftHandOperators(state);
+    while (state.token === "??") {
+      getTokenSkipNewline(state);
+      node = new OperatorNode2("??", "nullish", [node, parseLeftHandOperators(state)]);
     }
     return node;
   }
   function parseLeftHandOperators(state) {
-    var node, name315, fn, params;
+    var node, name324, fn, params;
     node = parseCustomNodes(state);
     var operators = {
       "!": "factorial",
       "'": "ctranspose"
     };
     while (hasOwnProperty(operators, state.token)) {
-      name315 = state.token;
-      fn = operators[name315];
+      name324 = state.token;
+      fn = operators[name324];
       getToken(state);
       params = [node];
-      node = new OperatorNode2(name315, fn, params);
+      node = new OperatorNode2(name324, fn, params);
       node = parseAccessors(state, node);
     }
     return node;
@@ -30161,16 +29984,16 @@ var createParse = /* @__PURE__ */ factory(name222, dependencies223, (_ref) => {
     return parseSymbol(state);
   }
   function parseSymbol(state) {
-    var node, name315;
+    var node, name324;
     if (state.tokenType === TOKENTYPE.SYMBOL || state.tokenType === TOKENTYPE.DELIMITER && state.token in NAMED_DELIMITERS) {
-      name315 = state.token;
+      name324 = state.token;
       getToken(state);
-      if (hasOwnProperty(CONSTANTS, name315)) {
-        node = new ConstantNode2(CONSTANTS[name315]);
-      } else if (NUMERIC_CONSTANTS.includes(name315)) {
-        node = new ConstantNode2(numeric3(name315, "number"));
+      if (hasOwnProperty(CONSTANTS, name324)) {
+        node = new ConstantNode2(CONSTANTS[name324]);
+      } else if (NUMERIC_CONSTANTS.includes(name324)) {
+        node = new ConstantNode2(numeric3(name324, "number"));
       } else {
-        node = new SymbolNode2(name315);
+        node = new SymbolNode2(name324);
       }
       node = parseAccessors(state, node);
       return node;
@@ -30179,10 +30002,19 @@ var createParse = /* @__PURE__ */ factory(name222, dependencies223, (_ref) => {
   }
   function parseAccessors(state, node, types) {
     var params;
-    while ((state.token === "(" || state.token === "[" || state.token === ".") && (!types || types.includes(state.token))) {
+    while (true) {
+      var optional = false;
+      if (state.token === "?.") {
+        optional = true;
+        getToken(state);
+      }
+      var hasNextAccessor = (state.token === "(" || state.token === "[" || state.token === ".") && (!types || types.includes(state.token));
+      if (!(optional || hasNextAccessor)) {
+        break;
+      }
       params = [];
       if (state.token === "(") {
-        if (isSymbolNode(node) || isAccessorNode(node)) {
+        if (optional || isSymbolNode(node) || isAccessorNode(node)) {
           openParams(state);
           getToken(state);
           if (state.token !== ")") {
@@ -30197,7 +30029,7 @@ var createParse = /* @__PURE__ */ factory(name222, dependencies223, (_ref) => {
           }
           closeParams(state);
           getToken(state);
-          node = new FunctionNode2(node, params);
+          node = new FunctionNode2(node, params, optional);
         } else {
           return node;
         }
@@ -30216,17 +30048,19 @@ var createParse = /* @__PURE__ */ factory(name222, dependencies223, (_ref) => {
         }
         closeParams(state);
         getToken(state);
-        node = new AccessorNode2(node, new IndexNode2(params));
+        node = new AccessorNode2(node, new IndexNode2(params), optional);
       } else {
-        getToken(state);
+        if (!optional) getToken(state);
         var isPropertyName = state.tokenType === TOKENTYPE.SYMBOL || state.tokenType === TOKENTYPE.DELIMITER && state.token in NAMED_DELIMITERS;
         if (!isPropertyName) {
-          throw createSyntaxError(state, "Property name expected after dot");
+          var message = "Property name expected after ";
+          message += optional ? "optional chain" : "dot";
+          throw createSyntaxError(state, message);
         }
         params.push(new ConstantNode2(state.token));
         getToken(state);
         var dotNotation = true;
-        node = new AccessorNode2(node, new IndexNode2(params, dotNotation));
+        node = new AccessorNode2(node, new IndexNode2(params, dotNotation), optional);
       }
     }
     return node;
@@ -30425,19 +30259,16 @@ var createParse = /* @__PURE__ */ factory(name222, dependencies223, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/expression/function/compile.js
-var name223 = "compile";
-var dependencies224 = ["typed", "parse"];
-var createCompile = /* @__PURE__ */ factory(name223, dependencies224, (_ref) => {
-  var {
-    typed: typed3,
-    parse: parse4
-  } = _ref;
-  return typed3(name223, {
+var name228 = "compile";
+var dependencies229 = ["typed", "parse"];
+var createCompile = /* @__PURE__ */ factory(name228, dependencies229, (_ref) => {
+  var typed3 = _ref.typed, parse4 = _ref.parse;
+  return typed3(name228, {
     string: function string2(expr) {
       return parse4(expr).compile();
     },
     "Array | Matrix": function Array__Matrix(expr) {
-      return deepMap(expr, function(entry) {
+      return deepMap2(expr, function(entry) {
         return parse4(entry).compile();
       });
     }
@@ -30445,14 +30276,11 @@ var createCompile = /* @__PURE__ */ factory(name223, dependencies224, (_ref) => 
 });
 
 // node_modules/mathjs/lib/esm/expression/function/evaluate.js
-var name224 = "evaluate";
-var dependencies225 = ["typed", "parse"];
-var createEvaluate = /* @__PURE__ */ factory(name224, dependencies225, (_ref) => {
-  var {
-    typed: typed3,
-    parse: parse4
-  } = _ref;
-  return typed3(name224, {
+var name229 = "evaluate";
+var dependencies230 = ["typed", "parse"];
+var createEvaluate = /* @__PURE__ */ factory(name229, dependencies230, (_ref) => {
+  var typed3 = _ref.typed, parse4 = _ref.parse;
+  return typed3(name229, {
     string: function string2(expr) {
       var scope = createEmptyMap();
       return parse4(expr).compile().evaluate(scope);
@@ -30462,12 +30290,12 @@ var createEvaluate = /* @__PURE__ */ factory(name224, dependencies225, (_ref) =>
     },
     "Array | Matrix": function Array__Matrix(expr) {
       var scope = createEmptyMap();
-      return deepMap(expr, function(entry) {
+      return deepMap2(expr, function(entry) {
         return parse4(entry).compile().evaluate(scope);
       });
     },
     "Array | Matrix, Map | Object": function Array__Matrix_Map__Object(expr, scope) {
-      return deepMap(expr, function(entry) {
+      return deepMap2(expr, function(entry) {
         return parse4(entry).compile().evaluate(scope);
       });
     }
@@ -30475,13 +30303,10 @@ var createEvaluate = /* @__PURE__ */ factory(name224, dependencies225, (_ref) =>
 });
 
 // node_modules/mathjs/lib/esm/expression/Parser.js
-var name225 = "Parser";
-var dependencies226 = ["evaluate", "parse"];
-var createParserClass = /* @__PURE__ */ factory(name225, dependencies226, (_ref) => {
-  var {
-    evaluate: evaluate2,
-    parse: parse4
-  } = _ref;
+var name230 = "Parser";
+var dependencies231 = ["evaluate", "parse"];
+var createParserClass = /* @__PURE__ */ factory(name230, dependencies231, (_ref) => {
+  var evaluate2 = _ref.evaluate, parse4 = _ref.parse;
   function Parser2() {
     if (!(this instanceof Parser2)) {
       throw new SyntaxError("Constructor must be called with the new operator");
@@ -30496,9 +30321,9 @@ var createParserClass = /* @__PURE__ */ factory(name225, dependencies226, (_ref)
   Parser2.prototype.evaluate = function(expr) {
     return evaluate2(expr, this.scope);
   };
-  Parser2.prototype.get = function(name315) {
-    if (this.scope.has(name315)) {
-      return this.scope.get(name315);
+  Parser2.prototype.get = function(name324) {
+    if (this.scope.has(name324)) {
+      return this.scope.get(name324);
     }
   };
   Parser2.prototype.getAll = function() {
@@ -30507,14 +30332,14 @@ var createParserClass = /* @__PURE__ */ factory(name225, dependencies226, (_ref)
   Parser2.prototype.getAllAsMap = function() {
     return this.scope;
   };
-  function isValidVariableName(name315) {
-    if (name315.length === 0) {
+  function isValidVariableName(name324) {
+    if (name324.length === 0) {
       return false;
     }
-    for (var i2 = 0; i2 < name315.length; i2++) {
-      var cPrev = name315.charAt(i2 - 1);
-      var c = name315.charAt(i2);
-      var cNext = name315.charAt(i2 + 1);
+    for (var i2 = 0; i2 < name324.length; i2++) {
+      var cPrev = name324.charAt(i2 - 1);
+      var c = name324.charAt(i2);
+      var cNext = name324.charAt(i2 + 1);
       var valid = parse4.isAlpha(c, cPrev, cNext) || i2 > 0 && parse4.isDigit(c);
       if (!valid) {
         return false;
@@ -30522,33 +30347,66 @@ var createParserClass = /* @__PURE__ */ factory(name225, dependencies226, (_ref)
     }
     return true;
   }
-  Parser2.prototype.set = function(name315, value) {
-    if (!isValidVariableName(name315)) {
-      throw new Error("Invalid variable name: '".concat(name315, "'. Variable names must follow the specified rules."));
+  Parser2.prototype.set = function(name324, value) {
+    if (!isValidVariableName(name324)) {
+      throw new Error("Invalid variable name: '".concat(name324, "'. Variable names must follow the specified rules."));
     }
-    this.scope.set(name315, value);
+    this.scope.set(name324, value);
     return value;
   };
-  Parser2.prototype.remove = function(name315) {
-    this.scope.delete(name315);
+  Parser2.prototype.remove = function(name324) {
+    this.scope.delete(name324);
   };
   Parser2.prototype.clear = function() {
     this.scope.clear();
+  };
+  Parser2.prototype.toJSON = function() {
+    var json = {
+      mathjs: "Parser",
+      variables: {},
+      functions: {}
+    };
+    for (var _ref4 of this.scope) {
+      var _ref3 = _slicedToArray(_ref4, 2);
+      var _name2 = _ref3[0];
+      var value = _ref3[1];
+      if (isFunction(value)) {
+        if (!isExpressionFunction(value)) {
+          throw new Error("Cannot serialize external function ".concat(_name2));
+        }
+        json.functions[_name2] = "".concat(value.syntax, " = ").concat(value.expr);
+      } else {
+        json.variables[_name2] = value;
+      }
+    }
+    return json;
+  };
+  Parser2.fromJSON = function(json) {
+    var parser2 = new Parser2();
+    Object.entries(json.variables).forEach((_ref5) => {
+      var _ref6 = _slicedToArray(_ref5, 2), name324 = _ref6[0], value = _ref6[1];
+      return parser2.set(name324, value);
+    });
+    Object.entries(json.functions).forEach((_ref7) => {
+      var _ref8 = _slicedToArray(_ref7, 2), _name = _ref8[0], fn = _ref8[1];
+      return parser2.evaluate(fn);
+    });
+    return parser2;
   };
   return Parser2;
 }, {
   isClass: true
 });
+function isExpressionFunction(value) {
+  return typeof value === "function" && typeof value.syntax === "string" && typeof value.expr === "string";
+}
 
 // node_modules/mathjs/lib/esm/expression/function/parser.js
-var name226 = "parser";
-var dependencies227 = ["typed", "Parser"];
-var createParser = /* @__PURE__ */ factory(name226, dependencies227, (_ref) => {
-  var {
-    typed: typed3,
-    Parser: Parser2
-  } = _ref;
-  return typed3(name226, {
+var name231 = "parser";
+var dependencies232 = ["typed", "Parser"];
+var createParser = /* @__PURE__ */ factory(name231, dependencies232, (_ref) => {
+  var typed3 = _ref.typed, Parser2 = _ref.Parser;
+  return typed3(name231, {
     "": function _() {
       return new Parser2();
     }
@@ -30556,25 +30414,11 @@ var createParser = /* @__PURE__ */ factory(name226, dependencies227, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/algebra/decomposition/lup.js
-var name227 = "lup";
-var dependencies228 = ["typed", "matrix", "abs", "addScalar", "divideScalar", "multiplyScalar", "subtractScalar", "larger", "equalScalar", "unaryMinus", "DenseMatrix", "SparseMatrix", "Spa"];
-var createLup = /* @__PURE__ */ factory(name227, dependencies228, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    abs: abs3,
-    addScalar: addScalar2,
-    divideScalar: divideScalar2,
-    multiplyScalar: multiplyScalar2,
-    subtractScalar: subtractScalar2,
-    larger: larger2,
-    equalScalar: equalScalar2,
-    unaryMinus: unaryMinus2,
-    DenseMatrix: DenseMatrix2,
-    SparseMatrix: SparseMatrix2,
-    Spa: Spa2
-  } = _ref;
-  return typed3(name227, {
+var name232 = "lup";
+var dependencies233 = ["typed", "matrix", "abs", "addScalar", "divideScalar", "multiplyScalar", "subtractScalar", "larger", "isZero", "unaryMinus", "DenseMatrix", "SparseMatrix", "Spa"];
+var createLup = /* @__PURE__ */ factory(name232, dependencies233, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, abs3 = _ref.abs, addScalar2 = _ref.addScalar, divideScalar2 = _ref.divideScalar, multiplyScalar2 = _ref.multiplyScalar, subtractScalar2 = _ref.subtractScalar, larger2 = _ref.larger, isZero2 = _ref.isZero, unaryMinus2 = _ref.unaryMinus, DenseMatrix2 = _ref.DenseMatrix, SparseMatrix2 = _ref.SparseMatrix, Spa2 = _ref.Spa;
+  return typed3(name232, {
     DenseMatrix: function DenseMatrix3(m) {
       return _denseLUP(m);
     },
@@ -30635,7 +30479,7 @@ var createLup = /* @__PURE__ */ factory(name227, dependencies228, (_ref) => {
       if (j < rows) {
         for (i2 = j + 1; i2 < rows; i2++) {
           var vij = data[i2][j];
-          if (!equalScalar2(vij, 0)) {
+          if (!isZero2(vij)) {
             data[i2][j] = divideScalar2(data[i2][j], vjj);
           }
         }
@@ -30772,7 +30616,7 @@ var createLup = /* @__PURE__ */ factory(name227, dependencies228, (_ref) => {
           uindex.push(x);
         } else {
           v = divideScalar2(v, vjj);
-          if (!equalScalar2(v, 0)) {
+          if (!isZero2(v)) {
             lvalues.push(v);
             lindex.push(x);
           }
@@ -30806,27 +30650,11 @@ var createLup = /* @__PURE__ */ factory(name227, dependencies228, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/algebra/decomposition/qr.js
-var name228 = "qr";
-var dependencies229 = ["typed", "matrix", "zeros", "identity", "isZero", "equal", "sign", "sqrt", "conj", "unaryMinus", "addScalar", "divideScalar", "multiplyScalar", "subtractScalar", "complex"];
-var createQr = /* @__PURE__ */ factory(name228, dependencies229, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    zeros: zeros3,
-    identity: identity2,
-    isZero: isZero2,
-    equal: equal2,
-    sign: sign4,
-    sqrt: sqrt3,
-    conj: conj2,
-    unaryMinus: unaryMinus2,
-    addScalar: addScalar2,
-    divideScalar: divideScalar2,
-    multiplyScalar: multiplyScalar2,
-    subtractScalar: subtractScalar2,
-    complex: complex2
-  } = _ref;
-  return _extends(typed3(name228, {
+var name233 = "qr";
+var dependencies234 = ["typed", "matrix", "zeros", "identity", "isZero", "sign", "sqrt", "conj", "unaryMinus", "addScalar", "divideScalar", "multiplyScalar", "subtractScalar", "complex"];
+var createQr = /* @__PURE__ */ factory(name233, dependencies234, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, zeros3 = _ref.zeros, identity2 = _ref.identity, isZero2 = _ref.isZero, sign4 = _ref.sign, sqrt3 = _ref.sqrt, conj2 = _ref.conj, unaryMinus2 = _ref.unaryMinus, addScalar2 = _ref.addScalar, divideScalar2 = _ref.divideScalar, multiplyScalar2 = _ref.multiplyScalar, subtractScalar2 = _ref.subtractScalar, complex2 = _ref.complex;
+  return _extends(typed3(name233, {
     DenseMatrix: function DenseMatrix2(m) {
       return _denseQR(m);
     },
@@ -30855,7 +30683,7 @@ var createQr = /* @__PURE__ */ factory(name228, dependencies229, (_ref) => {
     var w = zeros3([rows], "");
     for (k = 0; k < Math.min(cols, rows); ++k) {
       var pivot = Rdata[k][k];
-      var sgn = unaryMinus2(equal2(pivot, 0) ? 1 : sign4(pivot));
+      var sgn = unaryMinus2(isZero2(pivot) ? 1 : sign4(pivot));
       var conjSgn = conj2(sgn);
       var alphaSquared = 0;
       for (i2 = k; i2 < rows; i2++) {
@@ -31079,14 +30907,10 @@ function csFlip(i2) {
 }
 
 // node_modules/mathjs/lib/esm/function/algebra/sparse/csAmd.js
-var name229 = "csAmd";
-var dependencies230 = ["add", "multiply", "transpose"];
-var createCsAmd = /* @__PURE__ */ factory(name229, dependencies230, (_ref) => {
-  var {
-    add: add3,
-    multiply: multiply2,
-    transpose: transpose2
-  } = _ref;
+var name234 = "csAmd";
+var dependencies235 = ["add", "multiply", "transpose"];
+var createCsAmd = /* @__PURE__ */ factory(name234, dependencies235, (_ref) => {
+  var add3 = _ref.add, multiply2 = _ref.multiply, transpose2 = _ref.transpose;
   return function csAmd(order, a) {
     if (!a || order <= 0 || order > 3) {
       return null;
@@ -31452,12 +31276,10 @@ function csLeaf(i2, j, w, first, maxfirst, prevleaf, ancestor) {
 }
 
 // node_modules/mathjs/lib/esm/function/algebra/sparse/csCounts.js
-var name230 = "csCounts";
-var dependencies231 = ["transpose"];
-var createCsCounts = /* @__PURE__ */ factory(name230, dependencies231, (_ref) => {
-  var {
-    transpose: transpose2
-  } = _ref;
+var name235 = "csCounts";
+var dependencies236 = ["transpose"];
+var createCsCounts = /* @__PURE__ */ factory(name235, dependencies236, (_ref) => {
+  var transpose2 = _ref.transpose;
   return function(a, parent, post, ata) {
     if (!a || !parent || !post) {
       return null;
@@ -31534,14 +31356,10 @@ var createCsCounts = /* @__PURE__ */ factory(name230, dependencies231, (_ref) =>
 });
 
 // node_modules/mathjs/lib/esm/function/algebra/sparse/csSqr.js
-var name231 = "csSqr";
-var dependencies232 = ["add", "multiply", "transpose"];
-var createCsSqr = /* @__PURE__ */ factory(name231, dependencies232, (_ref) => {
-  var {
-    add: add3,
-    multiply: multiply2,
-    transpose: transpose2
-  } = _ref;
+var name236 = "csSqr";
+var dependencies237 = ["add", "multiply", "transpose"];
+var createCsSqr = /* @__PURE__ */ factory(name236, dependencies237, (_ref) => {
+  var add3 = _ref.add, multiply2 = _ref.multiply, transpose2 = _ref.transpose;
   var csAmd = createCsAmd({
     add: add3,
     multiply: multiply2,
@@ -31722,14 +31540,10 @@ function csReach(g, b, k, xi, pinv2) {
 }
 
 // node_modules/mathjs/lib/esm/function/algebra/sparse/csSpsolve.js
-var name232 = "csSpsolve";
-var dependencies233 = ["divideScalar", "multiply", "subtract"];
-var createCsSpsolve = /* @__PURE__ */ factory(name232, dependencies233, (_ref) => {
-  var {
-    divideScalar: divideScalar2,
-    multiply: multiply2,
-    subtract: subtract2
-  } = _ref;
+var name237 = "csSpsolve";
+var dependencies238 = ["divideScalar", "multiply", "subtract"];
+var createCsSpsolve = /* @__PURE__ */ factory(name237, dependencies238, (_ref) => {
+  var divideScalar2 = _ref.divideScalar, multiply2 = _ref.multiply, subtract2 = _ref.subtract;
   return function csSpsolve(g, b, k, xi, x, pinv2, lo) {
     var gvalues = g._values;
     var gindex = g._index;
@@ -31768,18 +31582,10 @@ var createCsSpsolve = /* @__PURE__ */ factory(name232, dependencies233, (_ref) =
 });
 
 // node_modules/mathjs/lib/esm/function/algebra/sparse/csLu.js
-var name233 = "csLu";
-var dependencies234 = ["abs", "divideScalar", "multiply", "subtract", "larger", "largerEq", "SparseMatrix"];
-var createCsLu = /* @__PURE__ */ factory(name233, dependencies234, (_ref) => {
-  var {
-    abs: abs3,
-    divideScalar: divideScalar2,
-    multiply: multiply2,
-    subtract: subtract2,
-    larger: larger2,
-    largerEq: largerEq2,
-    SparseMatrix: SparseMatrix2
-  } = _ref;
+var name238 = "csLu";
+var dependencies239 = ["abs", "divideScalar", "multiply", "subtract", "larger", "largerEq", "SparseMatrix"];
+var createCsLu = /* @__PURE__ */ factory(name238, dependencies239, (_ref) => {
+  var abs3 = _ref.abs, divideScalar2 = _ref.divideScalar, multiply2 = _ref.multiply, subtract2 = _ref.subtract, larger2 = _ref.larger, largerEq2 = _ref.largerEq, SparseMatrix2 = _ref.SparseMatrix;
   var csSpsolve = createCsSpsolve({
     divideScalar: divideScalar2,
     multiply: multiply2,
@@ -31887,21 +31693,10 @@ var createCsLu = /* @__PURE__ */ factory(name233, dependencies234, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/algebra/decomposition/slu.js
-var name234 = "slu";
-var dependencies235 = ["typed", "abs", "add", "multiply", "transpose", "divideScalar", "subtract", "larger", "largerEq", "SparseMatrix"];
-var createSlu = /* @__PURE__ */ factory(name234, dependencies235, (_ref) => {
-  var {
-    typed: typed3,
-    abs: abs3,
-    add: add3,
-    multiply: multiply2,
-    transpose: transpose2,
-    divideScalar: divideScalar2,
-    subtract: subtract2,
-    larger: larger2,
-    largerEq: largerEq2,
-    SparseMatrix: SparseMatrix2
-  } = _ref;
+var name239 = "slu";
+var dependencies240 = ["typed", "abs", "add", "multiply", "transpose", "divideScalar", "subtract", "larger", "largerEq", "SparseMatrix"];
+var createSlu = /* @__PURE__ */ factory(name239, dependencies240, (_ref) => {
+  var typed3 = _ref.typed, abs3 = _ref.abs, add3 = _ref.add, multiply2 = _ref.multiply, transpose2 = _ref.transpose, divideScalar2 = _ref.divideScalar, subtract2 = _ref.subtract, larger2 = _ref.larger, largerEq2 = _ref.largerEq, SparseMatrix2 = _ref.SparseMatrix;
   var csSqr = createCsSqr({
     add: add3,
     multiply: multiply2,
@@ -31916,9 +31711,9 @@ var createSlu = /* @__PURE__ */ factory(name234, dependencies235, (_ref) => {
     largerEq: largerEq2,
     SparseMatrix: SparseMatrix2
   });
-  return typed3(name234, {
+  return typed3(name239, {
     "SparseMatrix, number, number": function SparseMatrix_number_number(a, order, threshold) {
-      if (!isInteger(order) || order < 0 || order > 3) {
+      if (!isInteger2(order) || order < 0 || order > 3) {
         throw new Error("Symbolic Ordering and Analysis order must be an integer number in the interval [0, 3]");
       }
       if (threshold < 0 || threshold > 1) {
@@ -31957,22 +31752,14 @@ function csIpvec(p, b) {
 }
 
 // node_modules/mathjs/lib/esm/function/algebra/solver/lusolve.js
-var name235 = "lusolve";
-var dependencies236 = ["typed", "matrix", "lup", "slu", "usolve", "lsolve", "DenseMatrix"];
-var createLusolve = /* @__PURE__ */ factory(name235, dependencies236, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    lup: lup2,
-    slu: slu2,
-    usolve: usolve2,
-    lsolve: lsolve2,
-    DenseMatrix: DenseMatrix2
-  } = _ref;
+var name240 = "lusolve";
+var dependencies241 = ["typed", "matrix", "lup", "slu", "usolve", "lsolve", "DenseMatrix"];
+var createLusolve = /* @__PURE__ */ factory(name240, dependencies241, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, lup2 = _ref.lup, slu2 = _ref.slu, usolve2 = _ref.usolve, lsolve2 = _ref.lsolve, DenseMatrix2 = _ref.DenseMatrix;
   var solveValidation = createSolveValidation({
     DenseMatrix: DenseMatrix2
   });
-  return typed3(name235, {
+  return typed3(name240, {
     "Array, Array | Matrix": function Array_Array__Matrix(a, b) {
       a = matrix2(a);
       var d = lup2(a);
@@ -32021,25 +31808,11 @@ var createLusolve = /* @__PURE__ */ factory(name235, dependencies236, (_ref) => 
 });
 
 // node_modules/mathjs/lib/esm/function/algebra/polynomialRoot.js
-var name236 = "polynomialRoot";
-var dependencies237 = ["typed", "isZero", "equalScalar", "add", "subtract", "multiply", "divide", "sqrt", "unaryMinus", "cbrt", "typeOf", "im", "re"];
-var createPolynomialRoot = /* @__PURE__ */ factory(name236, dependencies237, (_ref) => {
-  var {
-    typed: typed3,
-    isZero: isZero2,
-    equalScalar: equalScalar2,
-    add: add3,
-    subtract: subtract2,
-    multiply: multiply2,
-    divide: divide3,
-    sqrt: sqrt3,
-    unaryMinus: unaryMinus2,
-    cbrt: cbrt5,
-    typeOf: typeOf3,
-    im: im2,
-    re: re2
-  } = _ref;
-  return typed3(name236, {
+var name241 = "polynomialRoot";
+var dependencies242 = ["typed", "isZero", "equalScalar", "add", "subtract", "multiply", "divide", "sqrt", "unaryMinus", "cbrt", "typeOf", "im", "re"];
+var createPolynomialRoot = /* @__PURE__ */ factory(name241, dependencies242, (_ref) => {
+  var typed3 = _ref.typed, isZero2 = _ref.isZero, equalScalar2 = _ref.equalScalar, add3 = _ref.add, subtract2 = _ref.subtract, multiply2 = _ref.multiply, divide3 = _ref.divide, sqrt3 = _ref.sqrt, unaryMinus2 = _ref.unaryMinus, cbrt5 = _ref.cbrt, typeOf3 = _ref.typeOf, im2 = _ref.im, re2 = _ref.re;
+  return typed3(name241, {
     "number|Complex, ...number|Complex": (constant, restCoeffs) => {
       var coeffs = [constant, ...restCoeffs];
       while (coeffs.length > 0 && isZero2(coeffs[coeffs.length - 1])) {
@@ -32052,7 +31825,7 @@ var createPolynomialRoot = /* @__PURE__ */ factory(name236, dependencies237, (_r
         case 2:
           return [unaryMinus2(divide3(coeffs[0], coeffs[1]))];
         case 3: {
-          var [c, b, a] = coeffs;
+          var c = coeffs[0], b = coeffs[1], a = coeffs[2];
           var denom = multiply2(2, a);
           var d1 = multiply2(b, b);
           var d2 = multiply2(4, a, c);
@@ -32061,7 +31834,7 @@ var createPolynomialRoot = /* @__PURE__ */ factory(name236, dependencies237, (_r
           return [divide3(subtract2(discriminant, b), denom), divide3(subtract2(unaryMinus2(discriminant), b), denom)];
         }
         case 4: {
-          var [d, _c, _b, _a] = coeffs;
+          var d = coeffs[0], _c = coeffs[1], _b = coeffs[2], _a = coeffs[3];
           var _denom = unaryMinus2(multiply2(3, _a));
           var D0_1 = multiply2(_b, _b);
           var D0_2 = multiply2(3, _a, _c);
@@ -32105,12 +31878,10 @@ var createPolynomialRoot = /* @__PURE__ */ factory(name236, dependencies237, (_r
 });
 
 // node_modules/mathjs/lib/esm/expression/Help.js
-var name237 = "Help";
-var dependencies238 = ["evaluate"];
-var createHelpClass = /* @__PURE__ */ factory(name237, dependencies238, (_ref) => {
-  var {
-    evaluate: evaluate2
-  } = _ref;
+var name242 = "Help";
+var dependencies243 = ["evaluate"];
+var createHelpClass = /* @__PURE__ */ factory(name242, dependencies243, (_ref) => {
+  var evaluate2 = _ref.evaluate;
   function Help2(doc) {
     if (!(this instanceof Help2)) {
       throw new SyntaxError("Constructor must be called with the new operator");
@@ -32196,14 +31967,10 @@ var createHelpClass = /* @__PURE__ */ factory(name237, dependencies238, (_ref) =
 });
 
 // node_modules/mathjs/lib/esm/type/chain/Chain.js
-var name238 = "Chain";
-var dependencies239 = ["?on", "math", "typed"];
-var createChainClass = /* @__PURE__ */ factory(name238, dependencies239, (_ref) => {
-  var {
-    on,
-    math: math2,
-    typed: typed3
-  } = _ref;
+var name243 = "Chain";
+var dependencies244 = ["?on", "math", "typed"];
+var createChainClass = /* @__PURE__ */ factory(name243, dependencies244, (_ref) => {
+  var on = _ref.on, math2 = _ref.math, typed3 = _ref.typed;
   function Chain2(value) {
     if (!(this instanceof Chain2)) {
       throw new SyntaxError("Constructor must be called with the new operator");
@@ -32234,13 +32001,13 @@ var createChainClass = /* @__PURE__ */ factory(name238, dependencies239, (_ref) 
   Chain2.fromJSON = function(json) {
     return new Chain2(json.value);
   };
-  function createProxy(name315, fn) {
+  function createProxy(name324, fn) {
     if (typeof fn === "function") {
-      Chain2.prototype[name315] = chainify(fn);
+      Chain2.prototype[name324] = chainify(fn);
     }
   }
-  function createLazyProxy(name315, resolver) {
-    lazy(Chain2.prototype, name315, function outerResolver() {
+  function createLazyProxy(name324, resolver) {
+    lazy(Chain2.prototype, name324, function outerResolver() {
       var fn = resolver();
       if (typeof fn === "function") {
         return chainify(fn);
@@ -32293,9 +32060,9 @@ var createChainClass = /* @__PURE__ */ factory(name238, dependencies239, (_ref) 
   };
   Chain2.createProxy(math2);
   if (on) {
-    on("import", function(name315, resolver, path) {
+    on("import", function(name324, resolver, path) {
       if (!path) {
-        createLazyProxy(name315, resolver);
+        createLazyProxy(name324, resolver);
       }
     });
   }
@@ -32541,7 +32308,7 @@ var indexDocs = {
   syntax: ["[start]", "[start:end]", "[start:step:end]", "[start1, start 2, ...]", "[start1:end1, start2:end2, ...]", "[start1:step1:end1, start2:step2:end2, ...]"],
   description: "Create an index to get or replace a subset of a matrix",
   examples: ["A = [1, 2, 3; 4, 5, 6]", "A[1, :]", "A[1, 2] = 50", "A[1:2, 1:2] = 1", "B = [1, 2, 3]", "B[B>1 and B<3]"],
-  seealso: ["bignumber", "boolean", "complex", "matrix,", "number", "range", "string", "unit"]
+  seealso: ["bignumber", "boolean", "complex", "matrix", "number", "range", "string", "unit"]
 };
 
 // node_modules/mathjs/lib/esm/expression/embeddedDocs/construction/matrix.js
@@ -32839,9 +32606,9 @@ var cbrtDocs = {
 var ceilDocs = {
   name: "ceil",
   category: "Arithmetic",
-  syntax: ["ceil(x)"],
+  syntax: ["ceil(x)", "ceil(x, n)", "ceil(unit, valuelessUnit)", "ceil(unit, n, valuelessUnit)"],
   description: "Round a value towards plus infinity. If x is complex, both real and imaginary part are rounded towards plus infinity.",
-  examples: ["ceil(3.2)", "ceil(3.8)", "ceil(-4.2)"],
+  examples: ["ceil(3.2)", "ceil(3.8)", "ceil(-4.2)", "ceil(3.241cm, cm)", "ceil(3.241cm, 2, cm)"],
   seealso: ["floor", "fix", "round"]
 };
 
@@ -32929,9 +32696,9 @@ var expm1Docs = {
 var fixDocs = {
   name: "fix",
   category: "Arithmetic",
-  syntax: ["fix(x)"],
+  syntax: ["fix(x)", "fix(x, n)", "fix(unit, valuelessUnit)", "fix(unit, n, valuelessUnit)"],
   description: "Round a value towards zero. If x is complex, both real and imaginary part are rounded towards zero.",
-  examples: ["fix(3.2)", "fix(3.8)", "fix(-4.2)", "fix(-4.8)"],
+  examples: ["fix(3.2)", "fix(3.8)", "fix(-4.2)", "fix(-4.8)", "fix(3.241cm, cm)", "fix(3.241cm, 2, cm)"],
   seealso: ["ceil", "floor", "round"]
 };
 
@@ -32939,9 +32706,9 @@ var fixDocs = {
 var floorDocs = {
   name: "floor",
   category: "Arithmetic",
-  syntax: ["floor(x)"],
+  syntax: ["floor(x)", "floor(x, n)", "floor(unit, valuelessUnit)", "floor(unit, n, valuelessUnit)"],
   description: "Round a value towards minus infinity.If x is complex, both real and imaginary part are rounded towards minus infinity.",
-  examples: ["floor(3.2)", "floor(3.8)", "floor(-4.2)"],
+  examples: ["floor(3.2)", "floor(3.8)", "floor(-4.2)", "floor(3.241cm, cm)", "floor(3.241cm, 2, cm)"],
   seealso: ["ceil", "fix", "round"]
 };
 
@@ -33099,7 +32866,7 @@ var signDocs = {
   name: "sign",
   category: "Arithmetic",
   syntax: ["sign(x)"],
-  description: "Compute the sign of a value. The sign of a value x is 1 when x>1, -1 when x<0, and 0 when x=0.",
+  description: "Compute the sign of a value. The sign of a value x is 1 when x>0, -1 when x<0, and 0 when x=0.",
   examples: ["sign(3.5)", "sign(-4.2)", "sign(0)"],
   seealso: ["abs"]
 };
@@ -33202,6 +32969,26 @@ var xgcdDocs = {
   description: "Calculate the extended greatest common divisor for two values. The result is an array [d, x, y] with 3 entries, where d is the greatest common divisor, and d = x * a + y * b.",
   examples: ["xgcd(8, 12)", "gcd(8, 12)", "xgcd(36163, 21199)"],
   seealso: ["gcd", "lcm"]
+};
+
+// node_modules/mathjs/lib/esm/expression/embeddedDocs/function/fraction/num.js
+var numDocs = {
+  name: "num",
+  category: "Fraction",
+  syntax: ["num(x)"],
+  description: "Get the numerator of a fraction.",
+  examples: ["num(fraction(2, 3))", "num(fraction(5, 8))"],
+  seealso: ["den", "fraction"]
+};
+
+// node_modules/mathjs/lib/esm/expression/embeddedDocs/function/fraction/den.js
+var denDocs = {
+  name: "den",
+  category: "Fraction",
+  syntax: ["den(x)"],
+  description: "Get the denominator of a fraction.",
+  examples: ["den(fraction(2, 3))", "den(fraction(5, 8))"],
+  seealso: ["num", "fraction"]
 };
 
 // node_modules/mathjs/lib/esm/expression/embeddedDocs/function/bitwise/bitAnd.js
@@ -33309,9 +33096,9 @@ var stirlingS2Docs = {
   name: "stirlingS2",
   category: "Combinatorics",
   syntax: ["stirlingS2(n, k)"],
-  description: "he Stirling numbers of the second kind, counts the number of ways to partition a set of n labelled objects into k nonempty unlabelled subsets. `stirlingS2` only takes integer arguments. The following condition must be enforced: k <= n. If n = k or k = 1, then s(n,k) = 1.",
+  description: "The Stirling numbers of the second kind, counts the number of ways to partition a set of n labelled objects into k nonempty unlabelled subsets. `stirlingS2` only takes integer arguments. The following condition must be enforced: k <= n. If n = k or k = 1, then s(n,k) = 1.",
   examples: ["stirlingS2(5, 3)"],
-  seealso: ["bellNumbers"]
+  seealso: ["bellNumbers", "bernoulli"]
 };
 
 // node_modules/mathjs/lib/esm/expression/embeddedDocs/function/complex/arg.js
@@ -33361,7 +33148,37 @@ var evaluateDocs = {
   syntax: ["evaluate(expression)", "evaluate(expression, scope)", "evaluate([expr1, expr2, expr3, ...])", "evaluate([expr1, expr2, expr3, ...], scope)"],
   description: "Evaluate an expression or an array with expressions.",
   examples: ['evaluate("2 + 3")', 'evaluate("sqrt(16)")', 'evaluate("2 inch to cm")', 'evaluate("sin(x * pi)", { "x": 1/2 })', 'evaluate(["width=2", "height=4","width*height"])'],
-  seealso: []
+  seealso: ["parser", "parse", "compile"]
+};
+
+// node_modules/mathjs/lib/esm/expression/embeddedDocs/function/expression/parser.js
+var parserDocs = {
+  name: "parser",
+  category: "Expression",
+  syntax: ["parser()"],
+  description: "Create a parser object that keeps a context of variables and their values, allowing the evaluation of expressions in that context.",
+  examples: ["myParser = parser()", 'myParser.evaluate("sqrt(3^2 + 4^2)")', 'myParser.set("x", 3)', 'myParser.evaluate("y = x + 3")', 'myParser.evaluate(["y = x + 3", "y = y + 1"])', 'myParser.get("y")'],
+  seealso: ["evaluate", "parse", "compile"]
+};
+
+// node_modules/mathjs/lib/esm/expression/embeddedDocs/function/expression/parse.js
+var parseDocs = {
+  name: "parse",
+  category: "Expression",
+  syntax: ["parse(expr)", "parse(expr, options)", "parse([expr1, expr2, expr3, ...])", "parse([expr1, expr2, expr3, ...], options)"],
+  description: "Parse an expression. Returns a node tree, which can be evaluated by invoking node.evaluate() or transformed into a functional object via node.compile().",
+  examples: ['node1 = parse("sqrt(3^2 + 4^2)")', "node1.evaluate()", "code1 = node1.compile()", "code1.evaluate()", "scope = {a: 3, b: 4}", 'node2 = parse("a * b")', "node2.evaluate(scope)", "code2 = node2.compile()", "code2.evaluate(scope)"],
+  seealso: ["parser", "evaluate", "compile"]
+};
+
+// node_modules/mathjs/lib/esm/expression/embeddedDocs/function/expression/compile.js
+var compileDocs = {
+  name: "compile",
+  category: "Expression",
+  syntax: ["compile(expr) ", "compile([expr1, expr2, expr3, ...])"],
+  description: "Parse and compile an expression. Returns a an object with a function evaluate([scope]) to evaluate the compiled expression.",
+  examples: ['code1 = compile("sqrt(3^2 + 4^2)")', "code1.evaluate() ", 'code2 = compile("a * b")', "code2.evaluate({a: 3, b: 4})"],
+  seealso: ["parser", "parse", "evaluate"]
 };
 
 // node_modules/mathjs/lib/esm/expression/embeddedDocs/function/expression/help.js
@@ -33414,6 +33231,16 @@ var notDocs = {
   seealso: ["and", "or", "xor"]
 };
 
+// node_modules/mathjs/lib/esm/expression/embeddedDocs/function/logical/nullish.js
+var nullishDocs = {
+  name: "nullish",
+  category: "Logical",
+  syntax: ["x ?? y", "nullish(x, y)"],
+  description: "Nullish coalescing operator. Returns the right-hand operand when the left-hand operand is null or undefined, and otherwise returns the left-hand operand.",
+  examples: ["null ?? 42", "undefined ?? 42", "0 ?? 42", "false ?? 42", "null ?? undefined ?? 42"],
+  seealso: ["and", "or", "not"]
+};
+
 // node_modules/mathjs/lib/esm/expression/embeddedDocs/function/logical/or.js
 var orDocs = {
   name: "or",
@@ -33434,6 +33261,22 @@ var xorDocs = {
   seealso: ["not", "and", "or"]
 };
 
+// node_modules/mathjs/lib/esm/expression/embeddedDocs/function/matrix/mapSlices.js
+var mapSlicesDocs = {
+  name: "mapSlices",
+  category: "Matrix",
+  syntax: ["mapSlices(A, dim, callback)"],
+  description: "Generate a matrix one dimension less than A by applying callback to each slice of A along dimension dim.",
+  examples: [
+    "A = [[1, 2], [3, 4]]",
+    "mapSlices(A, 1, sum)",
+    // returns [4, 6]
+    "mapSlices(A, 2, prod)"
+    // returns [2, 12]
+  ],
+  seealso: ["map", "forEach"]
+};
+
 // node_modules/mathjs/lib/esm/expression/embeddedDocs/function/matrix/column.js
 var columnDocs = {
   name: "column",
@@ -33448,9 +33291,9 @@ var columnDocs = {
 var concatDocs = {
   name: "concat",
   category: "Matrix",
-  syntax: ["concat(A, B, C, ...)", "concat(A, B, C, ..., dim)"],
-  description: "Concatenate matrices. By default, the matrices are concatenated by the last dimension. The dimension on which to concatenate can be provided as last argument.",
-  examples: ["A = [1, 2; 5, 6]", "B = [3, 4; 7, 8]", "concat(A, B)", "concat(A, B, 1)", "concat(A, B, 2)"],
+  syntax: ["concat(A, B, ...)", "concat(A, B, ..., dim)", "concat(str1, str2, ...)"],
+  description: "Concatenate two or more arrays/matrices, or two or more strings; one input is also accepted. Only arrays/matrices take an optional final dimension (one-based; default: last).",
+  examples: ["A = [1, 2; 5, 6]", "B = [3, 4; 7, 8]", "concat(A, B)", "concat(A, B, 1)", "concat(A, B, 2)", 'concat("hello", " ", "world")'],
   seealso: ["det", "diag", "identity", "inv", "ones", "range", "size", "squeeze", "subset", "trace", "transpose", "zeros"]
 };
 
@@ -33824,6 +33667,16 @@ var ifftDocs = {
   seealso: ["fft"]
 };
 
+// node_modules/mathjs/lib/esm/expression/embeddedDocs/function/probability/bernoulli.js
+var bernoulliDocs = {
+  name: "bernoulli",
+  category: "Probability",
+  syntax: ["bernoulli(n)"],
+  description: "The nth Bernoulli number",
+  examples: ["bernoulli(4)", "bernoulli(fraction(12))"],
+  seealso: ["combinations", "gamma", "stirlingS2"]
+};
+
 // node_modules/mathjs/lib/esm/expression/embeddedDocs/function/probability/combinations.js
 var combinationsDocs = {
   name: "combinations",
@@ -33888,9 +33741,9 @@ var kldivergenceDocs = {
 var multinomialDocs = {
   name: "multinomial",
   category: "Probability",
-  syntax: ["multinomial(A)"],
-  description: "Multinomial Coefficients compute the number of ways of picking a1, a2, ..., ai unordered outcomes from `n` possibilities. multinomial takes one array of integers as an argument. The following condition must be enforced: every ai > 0.",
-  examples: ["multinomial([1, 2, 1])"],
+  syntax: ["multinomial(a1, a2, ..., an)", "multinomial(A)"],
+  description: "Computes the number of ways of dividing a1 + a2 + ... + an distinct items into n unordered groups of sizes a1, a2, ..., an: the multinomial coefficient (a1 + ... + an)! / (a1! ... an!). Takes the ai as argument list, or one one-dimensional array or Matrix of nonnegative integers.",
+  examples: ["multinomial([1, 2, 1])", "multinomial([2, 0, 1])"],
   seealso: ["combinations", "factorial"]
 };
 
@@ -33999,7 +33852,7 @@ var largerDocs = {
   name: "larger",
   category: "Relational",
   syntax: ["x > y", "larger(x, y)"],
-  description: "Check if value x is larger than y. Returns true if x is larger than y, and false if not.",
+  description: "Check if value x is larger than y. Returns true if x is larger than y, and false if not. Comparing a value with NaN returns false.",
   examples: ["2 > 3", "5 > 2*2", "a = 3.3", "b = 6-2.8", "(a > b)", "(b < a)", "5 cm > 2 inch"],
   seealso: ["equal", "unequal", "smaller", "smallerEq", "largerEq", "compare"]
 };
@@ -34019,7 +33872,7 @@ var smallerDocs = {
   name: "smaller",
   category: "Relational",
   syntax: ["x < y", "smaller(x, y)"],
-  description: "Check if value x is smaller than value y. Returns true if x is smaller than y, and false if not.",
+  description: "Check if value x is smaller than value y. Returns true if x is smaller than y, and false if not. Comparing a value with NaN returns false.",
   examples: ["2 < 3", "5 < 2*2", "a = 3.3", "b = 6-2.8", "(a < b)", "5 cm < 2 inch"],
   seealso: ["equal", "unequal", "larger", "smallerEq", "largerEq", "compare"]
 };
@@ -34199,7 +34052,7 @@ var maxDocs = {
   name: "max",
   category: "Statistics",
   syntax: ["max(a, b, c, ...)", "max(A)", "max(A, dimension)"],
-  description: "Compute the maximum value of a list of values.",
+  description: "Compute the maximum value of a list of values. If any NaN values are found, the function yields the last NaN in the input.",
   examples: ["max(2, 3, 4, 1)", "max([2, 3, 4, 1])", "max([2, 5; 4, 3])", "max([2, 5; 4, 3], 1)", "max([2, 5; 4, 3], 2)", "max(2.7, 7.1, -4.5, 2.0, 4.1)", "min(2.7, 7.1, -4.5, 2.0, 4.1)"],
   seealso: ["mean", "median", "min", "prod", "std", "sum", "variance"]
 };
@@ -34229,7 +34082,7 @@ var minDocs = {
   name: "min",
   category: "Statistics",
   syntax: ["min(a, b, c, ...)", "min(A)", "min(A, dimension)"],
-  description: "Compute the minimum value of a list of values.",
+  description: "Compute the minimum value of a list of values. If any NaN values are found, the function yields the last NaN in the input.",
   examples: ["min(2, 3, 4, 1)", "min([2, 3, 4, 1])", "min([2, 5; 4, 3])", "min([2, 5; 4, 3], 1)", "min([2, 5; 4, 3], 2)", "min(2.7, 7.1, -4.5, 2.0, 4.1)", "max(2.7, 7.1, -4.5, 2.0, 4.1)"],
   seealso: ["max", "mean", "median", "prod", "std", "sum", "variance"]
 };
@@ -34291,7 +34144,7 @@ var sumDocs = {
   syntax: ["sum(a, b, c, ...)", "sum(A)", "sum(A, dimension)"],
   description: "Compute the sum of all values.",
   examples: ["sum(2, 3, 4, 1)", "sum([2, 3, 4, 1])", "sum([2, 5; 4, 3])"],
-  seealso: ["max", "mean", "median", "min", "prod", "std", "sum", "variance"]
+  seealso: ["max", "mean", "median", "min", "prod", "std", "variance"]
 };
 
 // node_modules/mathjs/lib/esm/expression/embeddedDocs/function/statistics/variance.js
@@ -34574,6 +34427,16 @@ var toDocs = {
   seealso: []
 };
 
+// node_modules/mathjs/lib/esm/expression/embeddedDocs/function/units/toBest.js
+var toBestDocs = {
+  name: "toBest",
+  category: "Units",
+  syntax: ["toBest(x)", "toBest(x, unitList)", "toBest(x, unitList, options)"],
+  description: "Converts to the most appropriate display unit.",
+  examples: ['toBest(unit(5000, "m"))', 'toBest(unit(3500000, "W"))', 'toBest(unit(0.000000123, "A"))', 'toBest(unit(10, "m"), "cm")', 'toBest(unit(10, "m"), "mm,km", {offset: 1.5})'],
+  seealso: []
+};
+
 // node_modules/mathjs/lib/esm/expression/embeddedDocs/function/utils/bin.js
 var binDocs = {
   name: "bin",
@@ -34641,7 +34504,27 @@ var isNaNDocs = {
   syntax: ["isNaN(x)"],
   description: "Test whether a value is NaN (not a number)",
   examples: ["isNaN(2)", "isNaN(0 / 0)", "isNaN(NaN)", "isNaN(Infinity)"],
-  seealso: ["isNegative", "isNumeric", "isPositive", "isZero"]
+  seealso: ["isNegative", "isNumeric", "isPositive", "isZero", "isFinite", "isBounded"]
+};
+
+// node_modules/mathjs/lib/esm/expression/embeddedDocs/function/utils/isBounded.js
+var isBoundedDocs = {
+  name: "isBounded",
+  category: "Utils",
+  syntax: ["isBounded(x)"],
+  description: "Test whether a value or its entries are bounded.",
+  examples: ["isBounded(Infinity)", "isBounded(bigint(3))", "isBounded([3, -Infinity, -3])"],
+  seealso: ["isFinite", "isNumeric", "isNaN", "isNegative", "isPositive"]
+};
+
+// node_modules/mathjs/lib/esm/expression/embeddedDocs/function/utils/isFinite.js
+var isFiniteDocs = {
+  name: "isFinite",
+  category: "Utils",
+  syntax: ["isFinite(x)"],
+  description: "Test whether a value is finite, elementwise on collections.",
+  examples: ["isFinite(Infinity)", "isFinite(bigint(3))", "isFinite([3, -Infinity, -3])"],
+  seealso: ["isBounded", "isNumeric", "isNaN", "isNegative", "isPositive"]
 };
 
 // node_modules/mathjs/lib/esm/expression/embeddedDocs/function/utils/isNegative.js
@@ -34661,7 +34544,7 @@ var isNumericDocs = {
   syntax: ["isNumeric(x)"],
   description: "Test whether a value is a numeric value. Returns true when the input is a number, BigNumber, Fraction, or boolean.",
   examples: ["isNumeric(2)", 'isNumeric("2")', 'hasNumericValue("2")', "isNumeric(0)", "isNumeric(bignumber(500))", "isNumeric(fraction(0.125))", "isNumeric(2 + 3i)", 'isNumeric([2.3, "foo", false])'],
-  seealso: ["isInteger", "isZero", "isNegative", "isPositive", "isNaN", "hasNumericValue"]
+  seealso: ["isInteger", "isZero", "isNegative", "isPositive", "isNaN", "hasNumericValue", "isFinite", "isBounded"]
 };
 
 // node_modules/mathjs/lib/esm/expression/embeddedDocs/function/utils/isPositive.js
@@ -34811,8 +34694,12 @@ var embeddedDocs = {
     examples: ["vacuumImpedance"]
   },
   coulomb: {
+    description: "Coulomb's constant. Deprecated in favor of coulombConstant",
+    examples: ["coulombConstant"]
+  },
+  coulombConstant: {
     description: "Coulomb's constant",
-    examples: ["coulomb"]
+    examples: ["coulombConstant"]
   },
   elementaryCharge: {
     description: "Elementary charge",
@@ -35040,6 +34927,8 @@ var embeddedDocs = {
   unaryPlus: unaryPlusDocs,
   xgcd: xgcdDocs,
   invmod: invmodDocs,
+  num: numDocs,
+  den: denDocs,
   // functions - bitwise
   bitAnd: bitAndDocs,
   bitNot: bitNotDocs,
@@ -35065,15 +34954,20 @@ var embeddedDocs = {
   // functions - expression
   evaluate: evaluateDocs,
   help: helpDocs,
+  parse: parseDocs,
+  parser: parserDocs,
+  compile: compileDocs,
   // functions - geometry
   distance: distanceDocs,
   intersect: intersectDocs,
   // functions - logical
   and: andDocs,
   not: notDocs,
+  nullish: nullishDocs,
   or: orDocs,
   xor: xorDocs,
   // functions - matrix
+  mapSlices: mapSlicesDocs,
   concat: concatDocs,
   count: countDocs,
   cross: crossDocs,
@@ -35119,6 +35013,7 @@ var embeddedDocs = {
   // functions - numeric
   solveODE: solveODEDocs,
   // functions - probability
+  bernoulli: bernoulliDocs,
   combinations: combinationsDocs,
   combinationsWithRep: combinationsWithRepDocs,
   // distribution: distributionDocs,
@@ -35202,6 +35097,7 @@ var embeddedDocs = {
   tanh: tanhDocs,
   // functions - units
   to: toDocs,
+  toBest: toBestDocs,
   // functions - utils
   clone: cloneDocs,
   format: formatDocs,
@@ -35209,6 +35105,8 @@ var embeddedDocs = {
   oct: octDocs,
   hex: hexDocs,
   isNaN: isNaNDocs,
+  isBounded: isBoundedDocs,
+  isFinite: isFiniteDocs,
   isInteger: isIntegerDocs,
   isNegative: isNegativeDocs,
   isNumeric: isNumericDocs,
@@ -35222,15 +35120,11 @@ var embeddedDocs = {
 };
 
 // node_modules/mathjs/lib/esm/expression/function/help.js
-var name239 = "help";
-var dependencies240 = ["typed", "mathWithTransform", "Help"];
-var createHelp = /* @__PURE__ */ factory(name239, dependencies240, (_ref) => {
-  var {
-    typed: typed3,
-    mathWithTransform: mathWithTransform2,
-    Help: Help2
-  } = _ref;
-  return typed3(name239, {
+var name244 = "help";
+var dependencies245 = ["typed", "mathWithTransform", "Help"];
+var createHelp = /* @__PURE__ */ factory(name244, dependencies245, (_ref) => {
+  var typed3 = _ref.typed, mathWithTransform2 = _ref.mathWithTransform, Help2 = _ref.Help;
+  return typed3(name244, {
     any: function any(search) {
       var prop;
       var searchName = search;
@@ -35253,14 +35147,11 @@ var createHelp = /* @__PURE__ */ factory(name239, dependencies240, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/type/chain/function/chain.js
-var name240 = "chain";
-var dependencies241 = ["typed", "Chain"];
-var createChain = /* @__PURE__ */ factory(name240, dependencies241, (_ref) => {
-  var {
-    typed: typed3,
-    Chain: Chain2
-  } = _ref;
-  return typed3(name240, {
+var name245 = "chain";
+var dependencies246 = ["typed", "Chain"];
+var createChain = /* @__PURE__ */ factory(name245, dependencies246, (_ref) => {
+  var typed3 = _ref.typed, Chain2 = _ref.Chain;
+  return typed3(name245, {
     "": function _() {
       return new Chain2();
     },
@@ -35271,19 +35162,11 @@ var createChain = /* @__PURE__ */ factory(name240, dependencies241, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/det.js
-var name241 = "det";
-var dependencies242 = ["typed", "matrix", "subtractScalar", "multiply", "divideScalar", "isZero", "unaryMinus"];
-var createDet = /* @__PURE__ */ factory(name241, dependencies242, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    subtractScalar: subtractScalar2,
-    multiply: multiply2,
-    divideScalar: divideScalar2,
-    isZero: isZero2,
-    unaryMinus: unaryMinus2
-  } = _ref;
-  return typed3(name241, {
+var name246 = "det";
+var dependencies247 = ["typed", "matrix", "subtractScalar", "multiply", "divideScalar", "isZero", "unaryMinus"];
+var createDet = /* @__PURE__ */ factory(name246, dependencies247, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, subtractScalar2 = _ref.subtractScalar, multiply2 = _ref.multiply, divideScalar2 = _ref.divideScalar, isZero2 = _ref.isZero, unaryMinus2 = _ref.unaryMinus;
+  return typed3(name246, {
     any: function any(x) {
       return clone(x);
     },
@@ -35365,21 +35248,11 @@ var createDet = /* @__PURE__ */ factory(name241, dependencies242, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/inv.js
-var name242 = "inv";
-var dependencies243 = ["typed", "matrix", "divideScalar", "addScalar", "multiply", "unaryMinus", "det", "identity", "abs"];
-var createInv = /* @__PURE__ */ factory(name242, dependencies243, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    divideScalar: divideScalar2,
-    addScalar: addScalar2,
-    multiply: multiply2,
-    unaryMinus: unaryMinus2,
-    det: det2,
-    identity: identity2,
-    abs: abs3
-  } = _ref;
-  return typed3(name242, {
+var name247 = "inv";
+var dependencies248 = ["typed", "matrix", "divideScalar", "addScalar", "multiply", "unaryMinus", "det", "identity", "abs"];
+var createInv = /* @__PURE__ */ factory(name247, dependencies248, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, divideScalar2 = _ref.divideScalar, addScalar2 = _ref.addScalar, multiply2 = _ref.multiply, unaryMinus2 = _ref.unaryMinus, det2 = _ref.det, identity2 = _ref.identity, abs3 = _ref.abs;
+  return typed3(name247, {
     "Array | Matrix": function Array__Matrix(x) {
       var size2 = isMatrix(x) ? x.size() : arraySize(x);
       switch (size2.length) {
@@ -35489,24 +35362,11 @@ var createInv = /* @__PURE__ */ factory(name242, dependencies243, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/pinv.js
-var name243 = "pinv";
-var dependencies244 = ["typed", "matrix", "inv", "deepEqual", "equal", "dotDivide", "dot", "ctranspose", "divideScalar", "multiply", "add", "Complex"];
-var createPinv = /* @__PURE__ */ factory(name243, dependencies244, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    inv: inv2,
-    deepEqual: deepEqual2,
-    equal: equal2,
-    dotDivide: dotDivide2,
-    dot: dot2,
-    ctranspose: ctranspose2,
-    divideScalar: divideScalar2,
-    multiply: multiply2,
-    add: add3,
-    Complex: Complex3
-  } = _ref;
-  return typed3(name243, {
+var name248 = "pinv";
+var dependencies249 = ["typed", "matrix", "inv", "deepEqual", "equal", "dotDivide", "dot", "ctranspose", "divideScalar", "multiply", "add", "Complex"];
+var createPinv = /* @__PURE__ */ factory(name248, dependencies249, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, inv2 = _ref.inv, deepEqual2 = _ref.deepEqual, equal2 = _ref.equal, dotDivide2 = _ref.dotDivide, dot2 = _ref.dot, ctranspose2 = _ref.ctranspose, divideScalar2 = _ref.divideScalar, multiply2 = _ref.multiply, add3 = _ref.add, Complex3 = _ref.Complex;
+  return typed3(name248, {
     "Array | Matrix": function Array__Matrix(x) {
       var size2 = isMatrix(x) ? x.size() : arraySize(x);
       switch (size2.length) {
@@ -35547,10 +35407,7 @@ var createPinv = /* @__PURE__ */ factory(name243, dependencies244, (_ref) => {
     }
   });
   function _pinv(mat, rows, cols) {
-    var {
-      C,
-      F
-    } = _rankFact(mat, rows, cols);
+    var _rankFact2 = _rankFact(mat, rows, cols), C = _rankFact2.C, F = _rankFact2.F;
     var Cpinv = multiply2(inv2(multiply2(ctranspose2(C), C)), ctranspose2(C));
     var Fpinv = multiply2(ctranspose2(F), inv2(multiply2(F, ctranspose2(F))));
     return multiply2(Fpinv, Cpinv);
@@ -35573,7 +35430,9 @@ var createPinv = /* @__PURE__ */ factory(name243, dependencies244, (_ref) => {
           }
         }
       }
-      [M[i2], M[r]] = [M[r], M[i2]];
+      var _ref2 = [M[r], M[i2]];
+      M[i2] = _ref2[0];
+      M[r] = _ref2[1];
       var val = M[r][lead];
       for (var j = 0; j < cols; j++) {
         M[r][j] = dotDivide2(M[r][j], val);
@@ -35608,38 +35467,12 @@ var createPinv = /* @__PURE__ */ factory(name243, dependencies244, (_ref) => {
 
 // node_modules/mathjs/lib/esm/function/matrix/eigs/complexEigs.js
 function createComplexEigs(_ref) {
-  var {
-    addScalar: addScalar2,
-    subtract: subtract2,
-    flatten: flatten3,
-    multiply: multiply2,
-    multiplyScalar: multiplyScalar2,
-    divideScalar: divideScalar2,
-    sqrt: sqrt3,
-    abs: abs3,
-    bignumber: bignumber2,
-    diag: diag2,
-    size: size2,
-    reshape: reshape3,
-    inv: inv2,
-    qr: qr2,
-    usolve: usolve2,
-    usolveAll: usolveAll2,
-    equal: equal2,
-    complex: complex2,
-    larger: larger2,
-    smaller: smaller2,
-    matrixFromColumns: matrixFromColumns2,
-    dot: dot2
-  } = _ref;
+  var addScalar2 = _ref.addScalar, subtract2 = _ref.subtract, flatten3 = _ref.flatten, multiply2 = _ref.multiply, multiplyScalar2 = _ref.multiplyScalar, divideScalar2 = _ref.divideScalar, sqrt3 = _ref.sqrt, abs3 = _ref.abs, bignumber2 = _ref.bignumber, diag2 = _ref.diag, size2 = _ref.size, reshape3 = _ref.reshape, inv2 = _ref.inv, qr2 = _ref.qr, usolve2 = _ref.usolve, usolveAll2 = _ref.usolveAll, equalScalar2 = _ref.equalScalar, isZero2 = _ref.isZero, complex2 = _ref.complex, larger2 = _ref.larger, smaller2 = _ref.smaller, matrixFromColumns2 = _ref.matrixFromColumns, dot2 = _ref.dot;
   function complexEigs(arr, N, prec, type) {
     var findVectors = arguments.length > 4 && arguments[4] !== void 0 ? arguments[4] : true;
     var R = balance(arr, N, prec, type, findVectors);
     reduceToHessenberg(arr, N, prec, type, findVectors, R);
-    var {
-      values,
-      C
-    } = iterateUntilTriangular(arr, N, prec, type, findVectors);
+    var _iterateUntilTriangul = iterateUntilTriangular(arr, N, prec, type, findVectors), values = _iterateUntilTriangul.values, C = _iterateUntilTriangul.C;
     if (findVectors) {
       var eigenvectors = findEigenvectors(arr, N, C, R, values, prec, type);
       return {
@@ -35674,7 +35507,7 @@ function createComplexEigs(_ref) {
           colNorm = addScalar2(colNorm, abs3(arr[j][i2]));
           rowNorm = addScalar2(rowNorm, abs3(arr[i2][j]));
         }
-        if (!equal2(colNorm, 0) && !equal2(rowNorm, 0)) {
+        if (!isZero2(colNorm) && !isZero2(rowNorm)) {
           var f = realone;
           var c = colNorm;
           var rowDivRadix = divideScalar2(rowNorm, radix);
@@ -35782,10 +35615,7 @@ function createComplexEigs(_ref) {
       for (var i2 = 0; i2 < n; i2++) {
         arr[i2][i2] = subtract2(arr[i2][i2], k);
       }
-      var {
-        Q: Q2,
-        R
-      } = qr2(arr);
+      var _qr = qr2(arr), Q2 = _qr.Q, R = _qr.R;
       arr = multiply2(R, Q2);
       for (var _i = 0; _i < n; _i++) {
         arr[_i][_i] = addScalar2(arr[_i][_i], k);
@@ -35856,7 +35686,7 @@ function createComplexEigs(_ref) {
     var uniqueValues = [];
     var multiplicities = [];
     for (var lambda of values) {
-      var i2 = indexOf(uniqueValues, lambda, equal2);
+      var i2 = indexOf(uniqueValues, lambda, equalScalar2);
       if (i2 === -1) {
         uniqueValues.push(lambda);
         multiplicities.push(1);
@@ -36019,20 +35849,7 @@ function createComplexEigs(_ref) {
 
 // node_modules/mathjs/lib/esm/function/matrix/eigs/realSymmetric.js
 function createRealSymmetric(_ref) {
-  var {
-    config: config4,
-    addScalar: addScalar2,
-    subtract: subtract2,
-    abs: abs3,
-    atan: atan4,
-    cos: cos3,
-    sin: sin3,
-    multiplyScalar: multiplyScalar2,
-    inv: inv2,
-    bignumber: bignumber2,
-    multiply: multiply2,
-    add: add3
-  } = _ref;
+  var config4 = _ref.config, addScalar2 = _ref.addScalar, subtract2 = _ref.subtract, abs3 = _ref.abs, atan4 = _ref.atan, cos3 = _ref.cos, sin3 = _ref.sin, multiplyScalar2 = _ref.multiplyScalar, inv2 = _ref.inv, bignumber2 = _ref.bignumber, multiply2 = _ref.multiply, add3 = _ref.add;
   function main(arr, N) {
     var prec = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : config4.relTol;
     var type = arguments.length > 3 ? arguments[3] : void 0;
@@ -36275,51 +36092,16 @@ function createRealSymmetric(_ref) {
 }
 
 // node_modules/mathjs/lib/esm/function/matrix/eigs.js
-var name244 = "eigs";
-var dependencies245 = ["config", "typed", "matrix", "addScalar", "equal", "subtract", "abs", "atan", "cos", "sin", "multiplyScalar", "divideScalar", "inv", "bignumber", "multiply", "add", "larger", "column", "flatten", "number", "complex", "sqrt", "diag", "size", "reshape", "qr", "usolve", "usolveAll", "im", "re", "smaller", "matrixFromColumns", "dot"];
-var createEigs = /* @__PURE__ */ factory(name244, dependencies245, (_ref) => {
-  var {
-    config: config4,
-    typed: typed3,
-    matrix: matrix2,
-    addScalar: addScalar2,
-    subtract: subtract2,
-    equal: equal2,
-    abs: abs3,
-    atan: atan4,
-    cos: cos3,
-    sin: sin3,
-    multiplyScalar: multiplyScalar2,
-    divideScalar: divideScalar2,
-    inv: inv2,
-    bignumber: bignumber2,
-    multiply: multiply2,
-    add: add3,
-    larger: larger2,
-    column: column2,
-    flatten: flatten3,
-    number: number2,
-    complex: complex2,
-    sqrt: sqrt3,
-    diag: diag2,
-    size: size2,
-    reshape: reshape3,
-    qr: qr2,
-    usolve: usolve2,
-    usolveAll: usolveAll2,
-    im: im2,
-    re: re2,
-    smaller: smaller2,
-    matrixFromColumns: matrixFromColumns2,
-    dot: dot2
-  } = _ref;
+var name249 = "eigs";
+var dependencies250 = ["config", "typed", "matrix", "addScalar", "equalScalar", "isZero", "subtract", "abs", "atan", "cos", "sin", "multiplyScalar", "divideScalar", "inv", "bignumber", "multiply", "add", "larger", "column", "flatten", "number", "complex", "sqrt", "diag", "size", "reshape", "qr", "usolve", "usolveAll", "im", "re", "smaller", "matrixFromColumns", "dot"];
+var createEigs = /* @__PURE__ */ factory(name249, dependencies250, (_ref) => {
+  var config4 = _ref.config, typed3 = _ref.typed, matrix2 = _ref.matrix, addScalar2 = _ref.addScalar, subtract2 = _ref.subtract, equalScalar2 = _ref.equalScalar, isZero2 = _ref.isZero, abs3 = _ref.abs, atan4 = _ref.atan, cos3 = _ref.cos, sin3 = _ref.sin, multiplyScalar2 = _ref.multiplyScalar, divideScalar2 = _ref.divideScalar, inv2 = _ref.inv, bignumber2 = _ref.bignumber, multiply2 = _ref.multiply, add3 = _ref.add, larger2 = _ref.larger, column2 = _ref.column, flatten3 = _ref.flatten, number2 = _ref.number, complex2 = _ref.complex, sqrt3 = _ref.sqrt, diag2 = _ref.diag, size2 = _ref.size, reshape3 = _ref.reshape, qr2 = _ref.qr, usolve2 = _ref.usolve, usolveAll2 = _ref.usolveAll, im2 = _ref.im, re2 = _ref.re, smaller2 = _ref.smaller, matrixFromColumns2 = _ref.matrixFromColumns, dot2 = _ref.dot;
   var doRealSymmetric = createRealSymmetric({
     config: config4,
     addScalar: addScalar2,
     subtract: subtract2,
     column: column2,
     flatten: flatten3,
-    equal: equal2,
     abs: abs3,
     atan: atan4,
     cos: cos3,
@@ -36349,7 +36131,8 @@ var createEigs = /* @__PURE__ */ factory(name244, dependencies245, (_ref) => {
     inv: inv2,
     usolve: usolve2,
     usolveAll: usolveAll2,
-    equal: equal2,
+    equalScalar: equalScalar2,
+    isZero: isZero2,
     complex: complex2,
     larger: larger2,
     smaller: smaller2,
@@ -36403,10 +36186,7 @@ var createEigs = /* @__PURE__ */ factory(name244, dependencies245, (_ref) => {
       result.values = matrix2(result.values);
       if (computeVectors) {
         result.eigenvectors = result.eigenvectors.map((_ref2) => {
-          var {
-            value,
-            vector
-          } = _ref2;
+          var value = _ref2.value, vector = _ref2.vector;
           return {
             value,
             vector: matrix2(vector)
@@ -36525,18 +36305,11 @@ var createEigs = /* @__PURE__ */ factory(name244, dependencies245, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/expm.js
-var name245 = "expm";
-var dependencies246 = ["typed", "abs", "add", "identity", "inv", "multiply"];
-var createExpm = /* @__PURE__ */ factory(name245, dependencies246, (_ref) => {
-  var {
-    typed: typed3,
-    abs: abs3,
-    add: add3,
-    identity: identity2,
-    inv: inv2,
-    multiply: multiply2
-  } = _ref;
-  return typed3(name245, {
+var name250 = "expm";
+var dependencies251 = ["typed", "abs", "add", "identity", "inv", "multiply"];
+var createExpm = /* @__PURE__ */ factory(name250, dependencies251, (_ref) => {
+  var typed3 = _ref.typed, abs3 = _ref.abs, add3 = _ref.add, identity2 = _ref.identity, inv2 = _ref.inv, multiply2 = _ref.multiply;
+  return typed3(name250, {
     Matrix: function Matrix2(A) {
       var size2 = A.size();
       if (size2.length !== 2 || size2[0] !== size2[1]) {
@@ -36612,22 +36385,10 @@ var createExpm = /* @__PURE__ */ factory(name245, dependencies246, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/matrix/sqrtm.js
-var name246 = "sqrtm";
-var dependencies247 = ["typed", "abs", "add", "multiply", "map", "sqrt", "subtract", "inv", "size", "max", "identity"];
-var createSqrtm = /* @__PURE__ */ factory(name246, dependencies247, (_ref) => {
-  var {
-    typed: typed3,
-    abs: abs3,
-    add: add3,
-    multiply: multiply2,
-    map: map3,
-    sqrt: sqrt3,
-    subtract: subtract2,
-    inv: inv2,
-    size: size2,
-    max: max3,
-    identity: identity2
-  } = _ref;
+var name251 = "sqrtm";
+var dependencies252 = ["typed", "abs", "add", "multiply", "map", "sqrt", "subtract", "inv", "size", "max", "identity"];
+var createSqrtm = /* @__PURE__ */ factory(name251, dependencies252, (_ref) => {
+  var typed3 = _ref.typed, abs3 = _ref.abs, add3 = _ref.add, multiply2 = _ref.multiply, map3 = _ref.map, sqrt3 = _ref.sqrt, subtract2 = _ref.subtract, inv2 = _ref.inv, size2 = _ref.size, max3 = _ref.max, identity2 = _ref.identity;
   var _maxIterations = 1e3;
   var _tolerance = 1e-6;
   function _denmanBeavers(A) {
@@ -36646,7 +36407,7 @@ var createSqrtm = /* @__PURE__ */ factory(name246, dependencies247, (_ref) => {
     } while (error > _tolerance);
     return Y;
   }
-  return typed3(name246, {
+  return typed3(name251, {
     "Array | Matrix": function Array__Matrix(A) {
       var size3 = isMatrix(A) ? A.size() : arraySize(A);
       switch (size3.length) {
@@ -36673,27 +36434,11 @@ var createSqrtm = /* @__PURE__ */ factory(name246, dependencies247, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/algebra/sylvester.js
-var name247 = "sylvester";
-var dependencies248 = ["typed", "schur", "matrixFromColumns", "matrix", "multiply", "range", "concat", "transpose", "index", "subset", "add", "subtract", "identity", "lusolve", "abs"];
-var createSylvester = /* @__PURE__ */ factory(name247, dependencies248, (_ref) => {
-  var {
-    typed: typed3,
-    schur: schur2,
-    matrixFromColumns: matrixFromColumns2,
-    matrix: matrix2,
-    multiply: multiply2,
-    range: range2,
-    concat: concat3,
-    transpose: transpose2,
-    index: index2,
-    subset: subset2,
-    add: add3,
-    subtract: subtract2,
-    identity: identity2,
-    lusolve: lusolve2,
-    abs: abs3
-  } = _ref;
-  return typed3(name247, {
+var name252 = "sylvester";
+var dependencies253 = ["typed", "schur", "matrixFromColumns", "matrix", "multiply", "range", "concat", "transpose", "index", "subset", "add", "subtract", "identity", "lusolve", "abs"];
+var createSylvester = /* @__PURE__ */ factory(name252, dependencies253, (_ref) => {
+  var typed3 = _ref.typed, schur2 = _ref.schur, matrixFromColumns2 = _ref.matrixFromColumns, matrix2 = _ref.matrix, multiply2 = _ref.multiply, range2 = _ref.range, concat3 = _ref.concat, transpose2 = _ref.transpose, index2 = _ref.index, subset2 = _ref.subset, add3 = _ref.add, subtract2 = _ref.subtract, identity2 = _ref.identity, lusolve2 = _ref.lusolve, abs3 = _ref.abs, config4 = _ref.config;
+  return typed3(name252, {
     "Matrix, Matrix, Matrix": _sylvester,
     "Array, Matrix, Matrix": function Array_Matrix_Matrix(A, B, C) {
       return _sylvester(matrix2(A), B, C);
@@ -36733,7 +36478,7 @@ var createSylvester = /* @__PURE__ */ factory(name247, dependencies248, (_ref) =
     var vc = (a, b) => concat3(a, b, 0);
     for (var k = 0; k < n; k++) {
       if (k < n - 1 && abs3(subset2(G, index2(k + 1, k))) > 1e-5) {
-        var RHS = vc(subset2(D, index2(all, k)), subset2(D, index2(all, k + 1)));
+        var RHS = vc(subset2(D, index2(all, [k])), subset2(D, index2(all, [k + 1])));
         for (var j = 0; j < k; j++) {
           RHS = add3(RHS, vc(multiply2(y[j], subset2(G, index2(j, k))), multiply2(y[j], subset2(G, index2(j, k + 1)))));
         }
@@ -36743,11 +36488,11 @@ var createSylvester = /* @__PURE__ */ factory(name247, dependencies248, (_ref) =
         var gmm = multiply2(identity2(m), multiply2(-1, subset2(G, index2(k + 1, k + 1))));
         var LHS = vc(hc(add3(F, gkk), gmk), hc(gkm, add3(F, gmm)));
         var yAux = lusolve2(LHS, RHS);
-        y[k] = yAux.subset(index2(range2(0, m), 0));
-        y[k + 1] = yAux.subset(index2(range2(m, 2 * m), 0));
+        y[k] = yAux.subset(index2(range2(0, m), [0]));
+        y[k + 1] = yAux.subset(index2(range2(m, 2 * m), [0]));
         k++;
       } else {
-        var _RHS = subset2(D, index2(all, k));
+        var _RHS = subset2(D, index2(all, [k]));
         for (var _j = 0; _j < k; _j++) {
           _RHS = add3(_RHS, multiply2(y[_j], subset2(G, index2(_j, k))));
         }
@@ -36763,19 +36508,11 @@ var createSylvester = /* @__PURE__ */ factory(name247, dependencies248, (_ref) =
 });
 
 // node_modules/mathjs/lib/esm/function/algebra/decomposition/schur.js
-var name248 = "schur";
-var dependencies249 = ["typed", "matrix", "identity", "multiply", "qr", "norm", "subtract"];
-var createSchur = /* @__PURE__ */ factory(name248, dependencies249, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    identity: identity2,
-    multiply: multiply2,
-    qr: qr2,
-    norm: norm2,
-    subtract: subtract2
-  } = _ref;
-  return typed3(name248, {
+var name253 = "schur";
+var dependencies254 = ["typed", "matrix", "identity", "multiply", "qr", "norm", "subtract"];
+var createSchur = /* @__PURE__ */ factory(name253, dependencies254, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, identity2 = _ref.identity, multiply2 = _ref.multiply, qr2 = _ref.qr, norm2 = _ref.norm, subtract2 = _ref.subtract;
+  return typed3(name253, {
     Array: function Array2(X) {
       var r = _schur(matrix2(X));
       return {
@@ -36812,17 +36549,11 @@ var createSchur = /* @__PURE__ */ factory(name248, dependencies249, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/algebra/lyap.js
-var name249 = "lyap";
-var dependencies250 = ["typed", "matrix", "sylvester", "multiply", "transpose"];
-var createLyap = /* @__PURE__ */ factory(name249, dependencies250, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    sylvester: sylvester2,
-    multiply: multiply2,
-    transpose: transpose2
-  } = _ref;
-  return typed3(name249, {
+var name254 = "lyap";
+var dependencies255 = ["typed", "matrix", "sylvester", "multiply", "transpose"];
+var createLyap = /* @__PURE__ */ factory(name254, dependencies255, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, sylvester2 = _ref.sylvester, multiply2 = _ref.multiply, transpose2 = _ref.transpose;
+  return typed3(name254, {
     "Matrix, Matrix": function Matrix_Matrix(A, Q2) {
       return sylvester2(A, transpose2(A), multiply2(-1, Q2));
     },
@@ -36839,23 +36570,16 @@ var createLyap = /* @__PURE__ */ factory(name249, dependencies250, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/arithmetic/divide.js
-var name250 = "divide";
-var dependencies251 = ["typed", "matrix", "multiply", "equalScalar", "divideScalar", "inv"];
-var createDivide = /* @__PURE__ */ factory(name250, dependencies251, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    multiply: multiply2,
-    equalScalar: equalScalar2,
-    divideScalar: divideScalar2,
-    inv: inv2
-  } = _ref;
-  var matAlgo11xS0s = createMatAlgo11xS0s({
-    typed: typed3,
-    equalScalar: equalScalar2
-  });
+var name255 = "divide";
+var dependencies256 = ["typed", "matrix", "multiply", "divideScalar", "inv", "DenseMatrix"];
+var createDivide = /* @__PURE__ */ factory(name255, dependencies256, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, multiply2 = _ref.multiply, divideScalar2 = _ref.divideScalar, inv2 = _ref.inv, DenseMatrix2 = _ref.DenseMatrix;
   var matAlgo14xDs = createMatAlgo14xDs({
     typed: typed3
+  });
+  var matAlgo12xSfs = createMatAlgo12xSfs({
+    typed: typed3,
+    DenseMatrix: DenseMatrix2
   });
   return typed3("divide", extend({
     // we extend the signatures of divideScalar with signatures dealing with matrices
@@ -36866,7 +36590,7 @@ var createDivide = /* @__PURE__ */ factory(name250, dependencies251, (_ref) => {
       return matAlgo14xDs(x, y, divideScalar2, false);
     },
     "SparseMatrix, any": function SparseMatrix_any(x, y) {
-      return matAlgo11xS0s(x, y, divideScalar2, false);
+      return matAlgo12xSfs(x, y, divideScalar2, false);
     },
     "Array, any": function Array_any(x, y) {
       return matAlgo14xDs(matrix2(x), y, divideScalar2, false).valueOf();
@@ -36878,20 +36602,11 @@ var createDivide = /* @__PURE__ */ factory(name250, dependencies251, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/geometry/distance.js
-var name251 = "distance";
-var dependencies252 = ["typed", "addScalar", "subtractScalar", "divideScalar", "multiplyScalar", "deepEqual", "sqrt", "abs"];
-var createDistance = /* @__PURE__ */ factory(name251, dependencies252, (_ref) => {
-  var {
-    typed: typed3,
-    addScalar: addScalar2,
-    subtractScalar: subtractScalar2,
-    multiplyScalar: multiplyScalar2,
-    divideScalar: divideScalar2,
-    deepEqual: deepEqual2,
-    sqrt: sqrt3,
-    abs: abs3
-  } = _ref;
-  return typed3(name251, {
+var name256 = "distance";
+var dependencies257 = ["typed", "addScalar", "subtractScalar", "divideScalar", "multiplyScalar", "deepEqual", "sqrt", "abs"];
+var createDistance = /* @__PURE__ */ factory(name256, dependencies257, (_ref) => {
+  var typed3 = _ref.typed, addScalar2 = _ref.addScalar, subtractScalar2 = _ref.subtractScalar, multiplyScalar2 = _ref.multiplyScalar, divideScalar2 = _ref.divideScalar, deepEqual2 = _ref.deepEqual, sqrt3 = _ref.sqrt, abs3 = _ref.abs;
+  return typed3(name256, {
     "Array, Array, Array": function Array_Array_Array(x, y, z) {
       if (x.length === 2 && y.length === 2 && z.length === 2) {
         if (!_2d(x)) {
@@ -37079,15 +36794,15 @@ var createDistance = /* @__PURE__ */ factory(name251, dependencies252, (_ref) =>
     return true;
   }
   function _distancePointLine2D(x, y, a, b, c) {
-    var num = abs3(addScalar2(addScalar2(multiplyScalar2(a, x), multiplyScalar2(b, y)), c));
-    var den = sqrt3(addScalar2(multiplyScalar2(a, a), multiplyScalar2(b, b)));
-    return divideScalar2(num, den);
+    var num2 = abs3(addScalar2(addScalar2(multiplyScalar2(a, x), multiplyScalar2(b, y)), c));
+    var den2 = sqrt3(addScalar2(multiplyScalar2(a, a), multiplyScalar2(b, b)));
+    return divideScalar2(num2, den2);
   }
   function _distancePointLine3D(x, y, z, x0, y0, z0, a, b, c) {
-    var num = [subtractScalar2(multiplyScalar2(subtractScalar2(y0, y), c), multiplyScalar2(subtractScalar2(z0, z), b)), subtractScalar2(multiplyScalar2(subtractScalar2(z0, z), a), multiplyScalar2(subtractScalar2(x0, x), c)), subtractScalar2(multiplyScalar2(subtractScalar2(x0, x), b), multiplyScalar2(subtractScalar2(y0, y), a))];
-    num = sqrt3(addScalar2(addScalar2(multiplyScalar2(num[0], num[0]), multiplyScalar2(num[1], num[1])), multiplyScalar2(num[2], num[2])));
-    var den = sqrt3(addScalar2(addScalar2(multiplyScalar2(a, a), multiplyScalar2(b, b)), multiplyScalar2(c, c)));
-    return divideScalar2(num, den);
+    var num2 = [subtractScalar2(multiplyScalar2(subtractScalar2(y0, y), c), multiplyScalar2(subtractScalar2(z0, z), b)), subtractScalar2(multiplyScalar2(subtractScalar2(z0, z), a), multiplyScalar2(subtractScalar2(x0, x), c)), subtractScalar2(multiplyScalar2(subtractScalar2(x0, x), b), multiplyScalar2(subtractScalar2(y0, y), a))];
+    num2 = sqrt3(addScalar2(addScalar2(multiplyScalar2(num2[0], num2[0]), multiplyScalar2(num2[1], num2[1])), multiplyScalar2(num2[2], num2[2])));
+    var den2 = sqrt3(addScalar2(addScalar2(multiplyScalar2(a, a), multiplyScalar2(b, b)), multiplyScalar2(c, c)));
+    return divideScalar2(num2, den2);
   }
   function _euclideanDistance(x, y) {
     var vectorSize = x.length;
@@ -37120,26 +36835,10 @@ var createDistance = /* @__PURE__ */ factory(name251, dependencies252, (_ref) =>
 });
 
 // node_modules/mathjs/lib/esm/function/geometry/intersect.js
-var name252 = "intersect";
-var dependencies253 = ["typed", "config", "abs", "add", "addScalar", "matrix", "multiply", "multiplyScalar", "divideScalar", "subtract", "smaller", "equalScalar", "flatten", "isZero", "isNumeric"];
-var createIntersect = /* @__PURE__ */ factory(name252, dependencies253, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    abs: abs3,
-    add: add3,
-    addScalar: addScalar2,
-    matrix: matrix2,
-    multiply: multiply2,
-    multiplyScalar: multiplyScalar2,
-    divideScalar: divideScalar2,
-    subtract: subtract2,
-    smaller: smaller2,
-    equalScalar: equalScalar2,
-    flatten: flatten3,
-    isZero: isZero2,
-    isNumeric: isNumeric2
-  } = _ref;
+var name257 = "intersect";
+var dependencies258 = ["typed", "config", "abs", "add", "addScalar", "matrix", "multiply", "multiplyScalar", "divideScalar", "subtract", "smaller", "equalScalar", "flatten", "isZero", "isNumeric"];
+var createIntersect = /* @__PURE__ */ factory(name257, dependencies258, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, abs3 = _ref.abs, add3 = _ref.add, addScalar2 = _ref.addScalar, matrix2 = _ref.matrix, multiply2 = _ref.multiply, multiplyScalar2 = _ref.multiplyScalar, divideScalar2 = _ref.divideScalar, subtract2 = _ref.subtract, smaller2 = _ref.smaller, equalScalar2 = _ref.equalScalar, flatten3 = _ref.flatten, isZero2 = _ref.isZero, isNumeric2 = _ref.isNumeric;
   return typed3("intersect", {
     "Array, Array, Array": _AAA,
     "Array, Array, Array, Array": _AAAA,
@@ -37201,7 +36900,7 @@ var createIntersect = /* @__PURE__ */ factory(name252, dependencies253, (_ref) =
       }
       return _intersect3d(w[0], w[1], w[2], x[0], x[1], x[2], y[0], y[1], y[2], z[0], z[1], z[2]);
     } else {
-      throw new TypeError("Arrays with two or thee dimensional points expected");
+      throw new TypeError("Arrays with two or three dimensional points expected");
     }
   }
   function _coerceArr(arr) {
@@ -37284,16 +36983,11 @@ var createIntersect = /* @__PURE__ */ factory(name252, dependencies253, (_ref) =
 });
 
 // node_modules/mathjs/lib/esm/function/statistics/sum.js
-var name253 = "sum";
-var dependencies254 = ["typed", "config", "add", "numeric"];
-var createSum = /* @__PURE__ */ factory(name253, dependencies254, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    add: add3,
-    numeric: numeric3
-  } = _ref;
-  return typed3(name253, {
+var name258 = "sum";
+var dependencies259 = ["typed", "config", "add", "numeric"];
+var createSum = /* @__PURE__ */ factory(name258, dependencies259, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, add3 = _ref.add, numeric3 = _ref.numeric;
+  return typed3(name258, {
     // sum([a, b, c, d, ...])
     "Array | Matrix": _sum,
     // sum([a, b, c, d, ...], dim)
@@ -37308,7 +37002,7 @@ var createSum = /* @__PURE__ */ factory(name253, dependencies254, (_ref) => {
   });
   function _sum(array) {
     var sum3;
-    deepForEach(array, function(value) {
+    deepForEach2(array, function(value) {
       try {
         sum3 = sum3 === void 0 ? value : add3(sum3, value);
       } catch (err) {
@@ -37334,15 +37028,11 @@ var createSum = /* @__PURE__ */ factory(name253, dependencies254, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/statistics/cumsum.js
-var name254 = "cumsum";
-var dependencies255 = ["typed", "add", "unaryPlus"];
-var createCumSum = /* @__PURE__ */ factory(name254, dependencies255, (_ref) => {
-  var {
-    typed: typed3,
-    add: add3,
-    unaryPlus: unaryPlus2
-  } = _ref;
-  return typed3(name254, {
+var name259 = "cumsum";
+var dependencies260 = ["typed", "add", "unaryPlus"];
+var createCumSum = /* @__PURE__ */ factory(name259, dependencies260, (_ref) => {
+  var typed3 = _ref.typed, add3 = _ref.add, unaryPlus2 = _ref.unaryPlus;
+  return typed3(name259, {
     // sum([a, b, c, d, ...])
     Array: _cumsum,
     Matrix: function Matrix2(matrix2) {
@@ -37365,7 +37055,7 @@ var createCumSum = /* @__PURE__ */ factory(name254, dependencies255, (_ref) => {
     try {
       return _cumsummap(array);
     } catch (err) {
-      throw improveErrorMessage(err, name254);
+      throw improveErrorMessage(err, name259);
     }
   }
   function _cumsummap(array) {
@@ -37386,7 +37076,7 @@ var createCumSum = /* @__PURE__ */ factory(name254, dependencies255, (_ref) => {
     try {
       return _cumsumDimensional(array, dim);
     } catch (err) {
-      throw improveErrorMessage(err, name254);
+      throw improveErrorMessage(err, name259);
     }
   }
   function _cumsumDimensional(mat, dim) {
@@ -37414,15 +37104,11 @@ var createCumSum = /* @__PURE__ */ factory(name254, dependencies255, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/statistics/mean.js
-var name255 = "mean";
-var dependencies256 = ["typed", "add", "divide"];
-var createMean = /* @__PURE__ */ factory(name255, dependencies256, (_ref) => {
-  var {
-    typed: typed3,
-    add: add3,
-    divide: divide3
-  } = _ref;
-  return typed3(name255, {
+var name260 = "mean";
+var dependencies261 = ["typed", "add", "divide"];
+var createMean = /* @__PURE__ */ factory(name260, dependencies261, (_ref) => {
+  var typed3 = _ref.typed, add3 = _ref.add, divide3 = _ref.divide;
+  return typed3(name260, {
     // mean([a, b, c, d, ...])
     "Array | Matrix": _mean,
     // mean([a, b, c, d, ...], dim)
@@ -37446,42 +37132,36 @@ var createMean = /* @__PURE__ */ factory(name255, dependencies256, (_ref) => {
   }
   function _mean(array) {
     var sum3;
-    var num = 0;
-    deepForEach(array, function(value) {
+    var num2 = 0;
+    deepForEach2(array, function(value) {
       try {
         sum3 = sum3 === void 0 ? value : add3(sum3, value);
-        num++;
+        num2++;
       } catch (err) {
         throw improveErrorMessage(err, "mean", value);
       }
     });
-    if (num === 0) {
+    if (num2 === 0) {
       throw new Error("Cannot calculate the mean of an empty array");
     }
-    return divide3(sum3, num);
+    return divide3(sum3, num2);
   }
 });
 
 // node_modules/mathjs/lib/esm/function/statistics/median.js
-var name256 = "median";
-var dependencies257 = ["typed", "add", "divide", "compare", "partitionSelect"];
-var createMedian = /* @__PURE__ */ factory(name256, dependencies257, (_ref) => {
-  var {
-    typed: typed3,
-    add: add3,
-    divide: divide3,
-    compare: compare2,
-    partitionSelect: partitionSelect2
-  } = _ref;
+var name261 = "median";
+var dependencies262 = ["typed", "add", "unaryPlus", "divide", "compare", "partitionSelect"];
+var createMedian = /* @__PURE__ */ factory(name261, dependencies262, (_ref) => {
+  var typed3 = _ref.typed, add3 = _ref.add, unaryPlus2 = _ref.unaryPlus, divide3 = _ref.divide, compare2 = _ref.compare, partitionSelect2 = _ref.partitionSelect;
   function _median(array) {
     try {
       array = flatten(array.valueOf());
-      var num = array.length;
-      if (num === 0) {
+      var num2 = array.length;
+      if (num2 === 0) {
         throw new Error("Cannot calculate median of an empty array");
       }
-      if (num % 2 === 0) {
-        var mid = num / 2 - 1;
+      if (num2 % 2 === 0) {
+        var mid = num2 / 2 - 1;
         var right = partitionSelect2(array, mid + 1);
         var left = array[mid];
         for (var i2 = 0; i2 < mid; ++i2) {
@@ -37489,26 +37169,17 @@ var createMedian = /* @__PURE__ */ factory(name256, dependencies257, (_ref) => {
             left = array[i2];
           }
         }
-        return middle2(left, right);
+        var sum3 = add3(left, right);
+        return divide3(sum3, typeof sum3 === "bigint" ? 2n : 2);
       } else {
-        var m = partitionSelect2(array, (num - 1) / 2);
-        return middle(m);
+        var m = partitionSelect2(array, (num2 - 1) / 2);
+        return unaryPlus2(m);
       }
     } catch (err) {
       throw improveErrorMessage(err, "median");
     }
   }
-  var middle = typed3({
-    "number | BigNumber | Complex | Unit": function number__BigNumber__Complex__Unit(value) {
-      return value;
-    }
-  });
-  var middle2 = typed3({
-    "number | BigNumber | Complex | Unit, number | BigNumber | Complex | Unit": function number__BigNumber__Complex__Unit_number__BigNumber__Complex__Unit(left, right) {
-      return divide3(add3(left, right), 2);
-    }
-  });
-  return typed3(name256, {
+  return typed3(name261, {
     // median([a, b, c, d, ...])
     "Array | Matrix": _median,
     // median([a, b, c, d, ...], dim)
@@ -37526,17 +37197,11 @@ var createMedian = /* @__PURE__ */ factory(name256, dependencies257, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/statistics/mad.js
-var name257 = "mad";
-var dependencies258 = ["typed", "abs", "map", "median", "subtract"];
-var createMad = /* @__PURE__ */ factory(name257, dependencies258, (_ref) => {
-  var {
-    typed: typed3,
-    abs: abs3,
-    map: map3,
-    median: median2,
-    subtract: subtract2
-  } = _ref;
-  return typed3(name257, {
+var name262 = "mad";
+var dependencies263 = ["typed", "abs", "map", "median", "subtract"];
+var createMad = /* @__PURE__ */ factory(name262, dependencies263, (_ref) => {
+  var typed3 = _ref.typed, abs3 = _ref.abs, map3 = _ref.map, median2 = _ref.median, subtract2 = _ref.subtract;
+  return typed3(name262, {
     // mad([a, b, c, d, ...])
     "Array | Matrix": _mad,
     // mad(a, b, c, d, ...)
@@ -37566,19 +37231,11 @@ var createMad = /* @__PURE__ */ factory(name257, dependencies258, (_ref) => {
 
 // node_modules/mathjs/lib/esm/function/statistics/variance.js
 var DEFAULT_NORMALIZATION = "unbiased";
-var name258 = "variance";
-var dependencies259 = ["typed", "add", "subtract", "multiply", "divide", "apply", "isNaN"];
-var createVariance = /* @__PURE__ */ factory(name258, dependencies259, (_ref) => {
-  var {
-    typed: typed3,
-    add: add3,
-    subtract: subtract2,
-    multiply: multiply2,
-    divide: divide3,
-    apply: apply2,
-    isNaN: isNaN3
-  } = _ref;
-  return typed3(name258, {
+var name263 = "variance";
+var dependencies264 = ["typed", "add", "subtract", "multiply", "divide", "mapSlices", "isNaN"];
+var createVariance = /* @__PURE__ */ factory(name263, dependencies264, (_ref) => {
+  var typed3 = _ref.typed, add3 = _ref.add, subtract2 = _ref.subtract, multiply2 = _ref.multiply, divide3 = _ref.divide, mapSlices2 = _ref.mapSlices, mathIsNaN = _ref.isNaN;
+  return typed3(name263, {
     // variance([a, b, c, d, ...])
     "Array | Matrix": function Array__Matrix(array) {
       return _var(array, DEFAULT_NORMALIZATION);
@@ -37598,36 +37255,36 @@ var createVariance = /* @__PURE__ */ factory(name258, dependencies259, (_ref) =>
   });
   function _var(array, normalization) {
     var sum3;
-    var num = 0;
+    var num2 = 0;
     if (array.length === 0) {
       throw new SyntaxError("Function variance requires one or more parameters (0 provided)");
     }
-    deepForEach(array, function(value) {
+    deepForEach2(array, function(value) {
       try {
         sum3 = sum3 === void 0 ? value : add3(sum3, value);
-        num++;
+        num2++;
       } catch (err) {
         throw improveErrorMessage(err, "variance", value);
       }
     });
-    if (num === 0) throw new Error("Cannot calculate variance of an empty array");
-    var mean2 = divide3(sum3, num);
+    if (num2 === 0) throw new Error("Cannot calculate variance of an empty array");
+    var mean2 = divide3(sum3, num2);
     sum3 = void 0;
-    deepForEach(array, function(value) {
+    deepForEach2(array, function(value) {
       var diff2 = subtract2(value, mean2);
       sum3 = sum3 === void 0 ? multiply2(diff2, diff2) : add3(sum3, multiply2(diff2, diff2));
     });
-    if (isNaN3(sum3)) {
+    if (mathIsNaN(sum3)) {
       return sum3;
     }
     switch (normalization) {
       case "uncorrected":
-        return divide3(sum3, num);
+        return divide3(sum3, num2);
       case "biased":
-        return divide3(sum3, num + 1);
+        return divide3(sum3, num2 + 1);
       case "unbiased": {
         var zero = isBigNumber(sum3) ? sum3.mul(0) : 0;
-        return num === 1 ? zero : divide3(sum3, num - 1);
+        return num2 === 1 ? zero : divide3(sum3, num2 - 1);
       }
       default:
         throw new Error('Unknown normalization "' + normalization + '". Choose "unbiased" (default), "uncorrected", or "biased".');
@@ -37638,7 +37295,7 @@ var createVariance = /* @__PURE__ */ factory(name258, dependencies259, (_ref) =>
       if (array.length === 0) {
         throw new SyntaxError("Function variance requires one or more parameters (0 provided)");
       }
-      return apply2(array, dim, (x) => _var(x, normalization));
+      return mapSlices2(array, dim, (x) => _var(x, normalization));
     } catch (err) {
       throw improveErrorMessage(err, "variance");
     }
@@ -37646,28 +37303,11 @@ var createVariance = /* @__PURE__ */ factory(name258, dependencies259, (_ref) =>
 });
 
 // node_modules/mathjs/lib/esm/function/statistics/quantileSeq.js
-var name259 = "quantileSeq";
-var dependencies260 = ["typed", "?bignumber", "add", "subtract", "divide", "multiply", "partitionSelect", "compare", "isInteger", "smaller", "smallerEq", "larger"];
-var createQuantileSeq = /* @__PURE__ */ factory(name259, dependencies260, (_ref) => {
-  var {
-    typed: typed3,
-    bignumber: bignumber2,
-    add: add3,
-    subtract: subtract2,
-    divide: divide3,
-    multiply: multiply2,
-    partitionSelect: partitionSelect2,
-    compare: compare2,
-    isInteger: isInteger3,
-    smaller: smaller2,
-    smallerEq: smallerEq2,
-    larger: larger2
-  } = _ref;
-  var apply2 = createApply({
-    typed: typed3,
-    isInteger: isInteger3
-  });
-  return typed3(name259, {
+var name264 = "quantileSeq";
+var dependencies265 = ["typed", "?bignumber", "add", "subtract", "divide", "multiply", "partitionSelect", "compare", "isInteger", "smaller", "smallerEq", "larger", "mapSlices"];
+var createQuantileSeq = /* @__PURE__ */ factory(name264, dependencies265, (_ref) => {
+  var typed3 = _ref.typed, bignumber2 = _ref.bignumber, add3 = _ref.add, subtract2 = _ref.subtract, divide3 = _ref.divide, multiply2 = _ref.multiply, partitionSelect2 = _ref.partitionSelect, compare2 = _ref.compare, isInteger4 = _ref.isInteger, smaller2 = _ref.smaller, smallerEq2 = _ref.smallerEq, larger2 = _ref.larger, mapSlices2 = _ref.mapSlices;
+  return typed3(name264, {
     "Array | Matrix, number | BigNumber": (data, p) => _quantileSeqProbNumber(data, p, false),
     "Array | Matrix, number | BigNumber, number": (data, prob, dim) => _quantileSeqDim(data, prob, false, dim, _quantileSeqProbNumber),
     "Array | Matrix, number | BigNumber, boolean": _quantileSeqProbNumber,
@@ -37678,7 +37318,7 @@ var createQuantileSeq = /* @__PURE__ */ factory(name259, dependencies260, (_ref)
     "Array | Matrix, Array | Matrix, boolean, number": (data, prob, sorted, dim) => _quantileSeqDim(data, prob, sorted, dim, _quantileSeqProbCollection)
   });
   function _quantileSeqDim(data, prob, sorted, dim, fn) {
-    return apply2(data, dim, (x) => fn(x, prob, sorted));
+    return mapSlices2(data, dim, (x) => fn(x, prob, sorted));
   }
   function _quantileSeqProbNumber(data, probOrN, sorted) {
     var probArr;
@@ -37690,7 +37330,7 @@ var createQuantileSeq = /* @__PURE__ */ factory(name259, dependencies260, (_ref)
       return isNumber(probOrN) ? _quantileSeq(dataArr, probOrN, sorted) : bignumber2(_quantileSeq(dataArr, probOrN, sorted));
     }
     if (larger2(probOrN, 1)) {
-      if (!isInteger3(probOrN)) {
+      if (!isInteger4(probOrN)) {
         throw new Error("N must be a positive integer");
       }
       if (larger2(probOrN, 4294967295)) {
@@ -37723,7 +37363,7 @@ var createQuantileSeq = /* @__PURE__ */ factory(name259, dependencies260, (_ref)
     var index2 = isNumber(prob) ? prob * (len - 1) : prob.times(len - 1);
     var integerPart = isNumber(prob) ? Math.floor(index2) : index2.floor().toNumber();
     var fracPart = isNumber(prob) ? index2 % 1 : index2.minus(integerPart);
-    if (isInteger3(index2)) {
+    if (isInteger4(index2)) {
       return sorted ? flat[index2] : partitionSelect2(flat, isNumber(prob) ? index2 : index2.valueOf());
     }
     var left;
@@ -37745,16 +37385,11 @@ var createQuantileSeq = /* @__PURE__ */ factory(name259, dependencies260, (_ref)
 });
 
 // node_modules/mathjs/lib/esm/function/statistics/std.js
-var name260 = "std";
-var dependencies261 = ["typed", "map", "sqrt", "variance"];
-var createStd = /* @__PURE__ */ factory(name260, dependencies261, (_ref) => {
-  var {
-    typed: typed3,
-    map: map3,
-    sqrt: sqrt3,
-    variance: variance2
-  } = _ref;
-  return typed3(name260, {
+var name265 = "std";
+var dependencies266 = ["typed", "map", "sqrt", "variance"];
+var createStd = /* @__PURE__ */ factory(name265, dependencies266, (_ref) => {
+  var typed3 = _ref.typed, map3 = _ref.map, sqrt3 = _ref.sqrt, variance2 = _ref.variance;
+  return typed3(name265, {
     // std([a, b, c, d, ...])
     "Array | Matrix": _std,
     // std([a, b, c, d, ...], normalization)
@@ -37790,21 +37425,11 @@ var createStd = /* @__PURE__ */ factory(name260, dependencies261, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/statistics/corr.js
-var name261 = "corr";
-var dependencies262 = ["typed", "matrix", "mean", "sqrt", "sum", "add", "subtract", "multiply", "pow", "divide"];
-var createCorr = /* @__PURE__ */ factory(name261, dependencies262, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    sqrt: sqrt3,
-    sum: sum3,
-    add: add3,
-    subtract: subtract2,
-    multiply: multiply2,
-    pow: pow3,
-    divide: divide3
-  } = _ref;
-  return typed3(name261, {
+var name266 = "corr";
+var dependencies267 = ["typed", "matrix", "mean", "sqrt", "sum", "add", "subtract", "multiply", "pow", "divide"];
+var createCorr = /* @__PURE__ */ factory(name266, dependencies267, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, sqrt3 = _ref.sqrt, sum3 = _ref.sum, add3 = _ref.add, subtract2 = _ref.subtract, multiply2 = _ref.multiply, pow3 = _ref.pow, divide3 = _ref.divide;
+  return typed3(name266, {
     "Array, Array": function Array_Array(A, B) {
       return _corr(A, B);
     },
@@ -37846,14 +37471,63 @@ var createCorr = /* @__PURE__ */ factory(name261, dependencies262, (_ref) => {
   }
 });
 
+// node_modules/mathjs/lib/esm/function/probability/bernoulli.js
+var name267 = "bernoulli";
+var dependencies268 = ["typed", "config", "isInteger", "number", "?BigNumber", "?Fraction"];
+var createBernoulli = /* @__PURE__ */ factory(name267, dependencies268, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, number2 = _ref.number, _BigNumber = _ref.BigNumber, Fraction3 = _ref.Fraction;
+  var numberCache = [void 0];
+  var fractionCache = [void 0];
+  var bigCache = [void 0];
+  var cachedPrecision = 50;
+  return typed3(name267, {
+    number: (index2) => _bernoulli(index2, (n) => n, numberCache, (a, b) => a + b, (a, b) => a * b, (a, b) => a / b),
+    "bigint | Fraction": (index2) => _bernoulli(number2(index2), (n) => new Fraction3(n), fractionCache, (a, b) => a.add(b), (a, b) => a.mul(b), (a, b) => a.div(b)),
+    BigNumber: (index2) => {
+      if (config4.precision !== cachedPrecision) {
+        bigCache = [void 0];
+        cachedPrecision = config4.precision;
+      }
+      return _bernoulli(number2(index2), (n) => new _BigNumber(n), bigCache, (a, b) => a.add(b), (a, b) => a.mul(b), (a, b) => a.div(b));
+    }
+  });
+});
+function _bernoulli(index2, promote, A, plus, times, divide3) {
+  if (index2 < 0 || !isInteger2(index2)) {
+    throw new RangeError("Bernoulli index must be nonnegative integer");
+  }
+  if (index2 === 0) return promote(1);
+  if (index2 === 1) return divide3(promote(-1), promote(2));
+  if (index2 % 2 === 1) return promote(0);
+  var one = promote(1);
+  if (A.length === 1) {
+    A.push([divide3(one, promote(-3)), divide3(one, promote(-2)), divide3(one, promote(6))]);
+  }
+  var half = index2 / 2;
+  var zero = promote(0);
+  var two = promote(2);
+  while (A.length <= half) {
+    var i2 = A.length;
+    var lim = Math.floor((i2 + 1) / 2);
+    var a = zero;
+    for (var m = 1; m < lim; ++m) {
+      a = plus(a, times(A[m][0], A[i2 - m][0]));
+    }
+    a = times(a, two);
+    if (i2 % 2 === 0) a = plus(a, times(A[lim][0], A[lim][0]));
+    a = divide3(a, promote(-(2 * i2 + 1)));
+    var prefactor = divide3(times(A[i2 - 1][1], promote(-i2 * (2 * i2 - 1))), two);
+    A.push([a, prefactor, times(prefactor, a)]);
+  }
+  return A[half][2];
+}
+
 // node_modules/mathjs/lib/esm/function/probability/combinations.js
-var name262 = "combinations";
-var dependencies263 = ["typed"];
-var createCombinations = /* @__PURE__ */ factory(name262, dependencies263, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
-  return typed3(name262, {
+var name268 = "combinations";
+var dependencies269 = ["typed"];
+var createCombinations = /* @__PURE__ */ factory(name268, dependencies269, (_ref) => {
+  var typed3 = _ref.typed;
+  return typed3(name268, {
     "number, number": combinationsNumber,
     "BigNumber, BigNumber": function BigNumber_BigNumber(n, k) {
       var BigNumber2 = n.constructor;
@@ -37886,18 +37560,16 @@ function isPositiveInteger(n) {
 }
 
 // node_modules/mathjs/lib/esm/function/probability/combinationsWithRep.js
-var name263 = "combinationsWithRep";
-var dependencies264 = ["typed"];
-var createCombinationsWithRep = /* @__PURE__ */ factory(name263, dependencies264, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
-  return typed3(name263, {
+var name269 = "combinationsWithRep";
+var dependencies270 = ["typed"];
+var createCombinationsWithRep = /* @__PURE__ */ factory(name269, dependencies270, (_ref) => {
+  var typed3 = _ref.typed;
+  return typed3(name269, {
     "number, number": function number_number(n, k) {
-      if (!isInteger(n) || n < 0) {
+      if (!isInteger2(n) || n < 0) {
         throw new TypeError("Positive integer value expected in function combinationsWithRep");
       }
-      if (!isInteger(k) || k < 0) {
+      if (!isInteger2(k) || k < 0) {
         throw new TypeError("Positive integer value expected in function combinationsWithRep");
       }
       if (n < 1) {
@@ -37940,17 +37612,10 @@ function isPositiveInteger2(n) {
 }
 
 // node_modules/mathjs/lib/esm/function/probability/gamma.js
-var name264 = "gamma";
-var dependencies265 = ["typed", "config", "multiplyScalar", "pow", "BigNumber", "Complex"];
-var createGamma = /* @__PURE__ */ factory(name264, dependencies265, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    multiplyScalar: multiplyScalar2,
-    pow: pow3,
-    BigNumber: _BigNumber,
-    Complex: Complex3
-  } = _ref;
+var name270 = "gamma";
+var dependencies271 = ["typed", "config", "multiplyScalar", "pow", "BigNumber", "Complex"];
+var createGamma = /* @__PURE__ */ factory(name270, dependencies271, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, multiplyScalar2 = _ref.multiplyScalar, pow3 = _ref.pow, _BigNumber = _ref.BigNumber, Complex3 = _ref.Complex;
   function gammaComplex(n) {
     if (n.im === 0) {
       return gammaNumber(n.re);
@@ -37972,7 +37637,7 @@ var createGamma = /* @__PURE__ */ factory(name264, dependencies265, (_ref) => {
     var expt = t.neg().exp();
     return x.mul(twoPiSqrt).mul(tpow).mul(expt);
   }
-  return typed3(name264, {
+  return typed3(name270, {
     number: gammaNumber,
     Complex: gammaComplex,
     BigNumber: function BigNumber2(n) {
@@ -38009,17 +37674,14 @@ var createGamma = /* @__PURE__ */ factory(name264, dependencies265, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/probability/lgamma.js
-var name265 = "lgamma";
-var dependencies266 = ["Complex", "typed"];
-var createLgamma = /* @__PURE__ */ factory(name265, dependencies266, (_ref) => {
-  var {
-    Complex: Complex3,
-    typed: typed3
-  } = _ref;
+var name271 = "lgamma";
+var dependencies272 = ["Complex", "typed"];
+var createLgamma = /* @__PURE__ */ factory(name271, dependencies272, (_ref) => {
+  var Complex3 = _ref.Complex, typed3 = _ref.typed;
   var SMALL_RE = 7;
   var SMALL_IM = 7;
   var coeffs = [-0.029550653594771242, 0.00641025641025641, -0.0019175269175269176, 8417508417508417e-19, -5952380952380953e-19, 7936507936507937e-19, -0.002777777777777778, 0.08333333333333333];
-  return typed3(name265, {
+  return typed3(name271, {
     number: lgammaNumber,
     Complex: lgammaComplex,
     BigNumber: function BigNumber2() {
@@ -38080,14 +37742,11 @@ var createLgamma = /* @__PURE__ */ factory(name265, dependencies266, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/probability/factorial.js
-var name266 = "factorial";
-var dependencies267 = ["typed", "gamma"];
-var createFactorial = /* @__PURE__ */ factory(name266, dependencies267, (_ref) => {
-  var {
-    typed: typed3,
-    gamma: gamma2
-  } = _ref;
-  return typed3(name266, {
+var name272 = "factorial";
+var dependencies273 = ["typed", "gamma"];
+var createFactorial = /* @__PURE__ */ factory(name272, dependencies273, (_ref) => {
+  var typed3 = _ref.typed, gamma2 = _ref.gamma;
+  return typed3(name272, {
     number: function number2(n) {
       if (n < 0) {
         throw new Error("Value must be non-negative");
@@ -38100,26 +37759,16 @@ var createFactorial = /* @__PURE__ */ factory(name266, dependencies267, (_ref) =
       }
       return gamma2(n.plus(1));
     },
-    "Array | Matrix": typed3.referToSelf((self2) => (n) => deepMap(n, self2))
+    "Array | Matrix": typed3.referToSelf((self2) => (n) => deepMap2(n, self2))
   });
 });
 
 // node_modules/mathjs/lib/esm/function/probability/kldivergence.js
-var name267 = "kldivergence";
-var dependencies268 = ["typed", "matrix", "divide", "sum", "multiply", "map", "dotDivide", "log", "isNumeric"];
-var createKldivergence = /* @__PURE__ */ factory(name267, dependencies268, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    divide: divide3,
-    sum: sum3,
-    multiply: multiply2,
-    map: map3,
-    dotDivide: dotDivide2,
-    log: log4,
-    isNumeric: isNumeric2
-  } = _ref;
-  return typed3(name267, {
+var name273 = "kldivergence";
+var dependencies274 = ["typed", "matrix", "divide", "sum", "multiply", "map", "dotDivide", "log", "isNumeric"];
+var createKldivergence = /* @__PURE__ */ factory(name273, dependencies274, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, divide3 = _ref.divide, sum3 = _ref.sum, multiply2 = _ref.multiply, map3 = _ref.map, dotDivide2 = _ref.dotDivide, log4 = _ref.log, isNumeric2 = _ref.isNumeric;
+  return typed3(name273, {
     "Array, Array": function Array_Array(q, p) {
       return _kldiv(matrix2(q), matrix2(p));
     },
@@ -38165,49 +37814,54 @@ var createKldivergence = /* @__PURE__ */ factory(name267, dependencies268, (_ref
 });
 
 // node_modules/mathjs/lib/esm/function/probability/multinomial.js
-var name268 = "multinomial";
-var dependencies269 = ["typed", "add", "divide", "multiply", "factorial", "isInteger", "isPositive"];
-var createMultinomial = /* @__PURE__ */ factory(name268, dependencies269, (_ref) => {
-  var {
-    typed: typed3,
-    add: add3,
-    divide: divide3,
-    multiply: multiply2,
-    factorial: factorial2,
-    isInteger: isInteger3,
-    isPositive: isPositive2
-  } = _ref;
-  return typed3(name268, {
-    "Array | Matrix": function Array__Matrix(a) {
-      var sum3 = 0;
-      var denom = 1;
-      deepForEach(a, function(ai) {
-        if (!isInteger3(ai) || !isPositive2(ai)) {
-          throw new TypeError("Positive integer value expected in function multinomial");
-        }
-        sum3 = add3(sum3, ai);
-        denom = multiply2(denom, factorial2(ai));
-      });
-      return divide3(factorial2(sum3), denom);
+var name274 = "multinomial";
+var dependencies275 = ["typed", "add", "multiply", "combinations", "isInteger", "isNegative", "size"];
+var createMultinomial = /* @__PURE__ */ factory(name274, dependencies275, (_ref) => {
+  var typed3 = _ref.typed, add3 = _ref.add, multiply2 = _ref.multiply, combinations2 = _ref.combinations, isInteger4 = _ref.isInteger, isNegative2 = _ref.isNegative, size2 = _ref.size;
+  function nonnegativeInteger(ai) {
+    if (!isInteger4(ai) || isNegative2(ai)) {
+      throw new TypeError("Nonnegative integer value expected in function multinomial, " + "but got ".concat(ai));
     }
+    return ai;
+  }
+  return typed3(name274, {
+    // There ought to be a standard Numeric alias... Is this enough?
+    // Is there a better way?
+    "...number | BigNumber | bigint | Fraction": _multinomial,
+    "Array | Matrix": _multinomial
   });
+  function _multinomial(a) {
+    var dimensions = size2(a);
+    if (dimensions.length !== 1) {
+      throw new DimensionError(dimensions.length, 1);
+    }
+    if (dimensions[0] === 0) {
+      return 1;
+    }
+    var entries = a.valueOf();
+    var sum3 = nonnegativeInteger(entries[0]);
+    var result = combinations2(sum3, sum3);
+    for (var i2 = 1; i2 < entries.length; i2++) {
+      var ai = nonnegativeInteger(entries[i2]);
+      sum3 = add3(sum3, ai);
+      result = multiply2(result, combinations2(sum3, ai));
+    }
+    return result;
+  }
 });
 
 // node_modules/mathjs/lib/esm/function/probability/permutations.js
-var name269 = "permutations";
-var dependencies270 = ["typed", "factorial"];
-var createPermutations = /* @__PURE__ */ factory(name269, dependencies270, (_ref) => {
-  var {
-    typed: typed3,
-    factorial: factorial2
-  } = _ref;
-  return typed3(name269, {
+var name275 = "permutations";
+var dependencies276 = ["typed", "factorial"];
+var createPermutations = /* @__PURE__ */ factory(name275, dependencies276, (_ref) => {
+  var typed3 = _ref.typed, factorial2 = _ref.factorial;
+  return typed3(name275, {
     "number | BigNumber": factorial2,
     "number, number": function number_number(n, k) {
-      if (!isInteger(n) || n < 0) {
+      if (!isInteger2(n) || n < 0) {
         throw new TypeError("Positive integer value expected in function permutations");
       }
-      if (!isInteger(k) || k < 0) {
+      if (!isInteger2(k) || k < 0) {
         throw new TypeError("Positive integer value expected in function permutations");
       }
       if (k > n) {
@@ -38253,14 +37907,10 @@ function createRng(randomSeed) {
 }
 
 // node_modules/mathjs/lib/esm/function/probability/pickRandom.js
-var name270 = "pickRandom";
-var dependencies271 = ["typed", "config", "?on"];
-var createPickRandom = /* @__PURE__ */ factory(name270, dependencies271, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    on
-  } = _ref;
+var name276 = "pickRandom";
+var dependencies277 = ["typed", "config", "?on"];
+var createPickRandom = /* @__PURE__ */ factory(name276, dependencies277, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, on = _ref.on;
   var rng = createRng(config4.randomSeed);
   if (on) {
     on("config", function(curr, prev) {
@@ -38269,7 +37919,7 @@ var createPickRandom = /* @__PURE__ */ factory(name270, dependencies271, (_ref) 
       }
     });
   }
-  return typed3(name270, {
+  return typed3(name276, {
     "Array | Matrix": function Array__Matrix(possibles) {
       return _pickRandom(possibles, {});
     },
@@ -38300,11 +37950,7 @@ var createPickRandom = /* @__PURE__ */ factory(name270, dependencies271, (_ref) 
     }
   });
   function _pickRandom(possibles, _ref2) {
-    var {
-      number: number2,
-      weights,
-      elementWise = true
-    } = _ref2;
+    var number2 = _ref2.number, weights = _ref2.weights, _ref2$elementWise = _ref2.elementWise, elementWise = _ref2$elementWise === void 0 ? true : _ref2$elementWise;
     var single = typeof number2 === "undefined";
     if (single) {
       number2 = 1;
@@ -38369,14 +38015,10 @@ function randomMatrix(size2, random3) {
 }
 
 // node_modules/mathjs/lib/esm/function/probability/random.js
-var name271 = "random";
-var dependencies272 = ["typed", "config", "?on"];
-var createRandom = /* @__PURE__ */ factory(name271, dependencies272, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    on
-  } = _ref;
+var name277 = "random";
+var dependencies278 = ["typed", "config", "?on"];
+var createRandom = /* @__PURE__ */ factory(name277, dependencies278, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, on = _ref.on;
   var rng = createRng(config4.randomSeed);
   if (on) {
     on("config", function(curr, prev) {
@@ -38385,7 +38027,7 @@ var createRandom = /* @__PURE__ */ factory(name271, dependencies272, (_ref) => {
       }
     });
   }
-  return typed3(name271, {
+  return typed3(name277, {
     "": () => _random(0, 1),
     number: (max3) => _random(0, max3),
     "number, number": (min3, max3) => _random(min3, max3),
@@ -38403,14 +38045,10 @@ var createRandom = /* @__PURE__ */ factory(name271, dependencies272, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/probability/randomInt.js
-var name272 = "randomInt";
-var dependencies273 = ["typed", "config", "?on"];
-var createRandomInt = /* @__PURE__ */ factory(name272, dependencies273, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    on
-  } = _ref;
+var name278 = "randomInt";
+var dependencies279 = ["typed", "config", "log2", "?on"];
+var createRandomInt = /* @__PURE__ */ factory(name278, dependencies279, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, log25 = _ref.log2, on = _ref.on;
   var rng = createRng(config4.randomSeed);
   if (on) {
     on("config", function(curr, prev) {
@@ -38419,10 +38057,12 @@ var createRandomInt = /* @__PURE__ */ factory(name272, dependencies273, (_ref) =
       }
     });
   }
-  return typed3(name272, {
-    "": () => _randomInt(0, 1),
+  return typed3(name278, {
+    "": () => _randomInt(0, 2),
     number: (max3) => _randomInt(0, max3),
     "number, number": (min3, max3) => _randomInt(min3, max3),
+    bigint: (max3) => _randomBigint(0n, max3),
+    "bigint, bigint": _randomBigint,
     "Array | Matrix": (size2) => _randomIntMatrix(size2, 0, 1),
     "Array | Matrix, number": (size2, max3) => _randomIntMatrix(size2, 0, max3),
     "Array | Matrix, number, number": (size2, min3, max3) => _randomIntMatrix(size2, min3, max3)
@@ -38434,78 +38074,85 @@ var createRandomInt = /* @__PURE__ */ factory(name272, dependencies273, (_ref) =
   function _randomInt(min3, max3) {
     return Math.floor(min3 + rng() * (max3 - min3));
   }
+  function _randomBigint(min3, max3) {
+    var simpleCutoff = 2n ** 30n;
+    var width = max3 - min3;
+    if (width <= simpleCutoff) {
+      return min3 + BigInt(_randomInt(0, Number(width)));
+    }
+    var bits = log25(width);
+    var picked = width;
+    while (picked >= width) {
+      picked = 0n;
+      for (var i2 = 0; i2 < bits; ++i2) {
+        picked = 2n * picked + (rng() < 0.5 ? 0n : 1n);
+      }
+    }
+    return min3 + picked;
+  }
 });
 
 // node_modules/mathjs/lib/esm/function/combinatorics/stirlingS2.js
-var name273 = "stirlingS2";
-var dependencies274 = ["typed", "addScalar", "subtractScalar", "multiplyScalar", "divideScalar", "pow", "factorial", "combinations", "isNegative", "isInteger", "number", "?bignumber", "larger"];
-var createStirlingS2 = /* @__PURE__ */ factory(name273, dependencies274, (_ref) => {
-  var {
-    typed: typed3,
-    addScalar: addScalar2,
-    subtractScalar: subtractScalar2,
-    multiplyScalar: multiplyScalar2,
-    divideScalar: divideScalar2,
-    pow: pow3,
-    factorial: factorial2,
-    combinations: combinations2,
-    isNegative: isNegative2,
-    isInteger: isInteger3,
-    number: number2,
-    bignumber: bignumber2,
-    larger: larger2
-  } = _ref;
-  var smallCache = [];
-  var bigCache = [];
-  return typed3(name273, {
-    "number | BigNumber, number | BigNumber": function number__BigNumber_number__BigNumber(n, k) {
-      if (!isInteger3(n) || isNegative2(n) || !isInteger3(k) || isNegative2(k)) {
+var name279 = "stirlingS2";
+var dependencies280 = ["typed", "addScalar", "subtractScalar", "multiplyScalar", "divideScalar", "pow", "factorial", "combinations", "isNegative", "isInteger", "number", "?bignumber", "?bigint", "larger", "typeOf"];
+var createStirlingS2 = /* @__PURE__ */ factory(name279, dependencies280, (_ref) => {
+  var typed3 = _ref.typed, addScalar2 = _ref.addScalar, subtractScalar2 = _ref.subtractScalar, multiplyScalar2 = _ref.multiplyScalar, divideScalar2 = _ref.divideScalar, pow3 = _ref.pow, factorial2 = _ref.factorial, combinations2 = _ref.combinations, isNegative2 = _ref.isNegative, isInteger4 = _ref.isInteger, number2 = _ref.number, bignumber2 = _ref.bignumber, bigint2 = _ref.bigint, larger2 = _ref.larger, typeOf3 = _ref.typeOf;
+  var caches = {
+    number: [],
+    bignumber: [],
+    bigint: []
+  };
+  return typed3(name279, {
+    "number | BigNumber | bigint, number | BigNumber | bigint": function number__BigNumber__bigint_number__BigNumber__bigint(n, k) {
+      if (!isInteger4(n) || isNegative2(n) || !isInteger4(k) || isNegative2(k)) {
         throw new TypeError("Non-negative integer value expected in function stirlingS2");
       } else if (larger2(k, n)) {
         throw new TypeError("k must be less than or equal to n in function stirlingS2");
       }
-      var big = !(isNumber(n) && isNumber(k));
-      var cache = big ? bigCache : smallCache;
-      var make = big ? bignumber2 : number2;
-      var nn = number2(n);
-      var nk = number2(k);
-      if (cache[nn] && cache[nn].length > nk) {
-        return cache[nn][nk];
+      var cache = caches.number;
+      var make = number2;
+      if (typeOf3(n) === "bigint" || typeOf3(k) === "bigint") {
+        cache = caches.bigint;
+        make = bigint2;
+      } else if (typeOf3(n) === "BigNumber" || typeOf3(k) === "BigNumber") {
+        cache = caches.bignumber;
+        make = bignumber2;
       }
-      for (var m = 0; m <= nn; ++m) {
-        if (!cache[m]) {
-          cache[m] = [m === 0 ? make(1) : make(0)];
-        }
-        if (m === 0) continue;
-        var row2 = cache[m];
-        var prev = cache[m - 1];
-        for (var i2 = row2.length; i2 <= m && i2 <= nk; ++i2) {
-          if (i2 === m) {
-            row2[i2] = 1;
-          } else {
-            row2[i2] = addScalar2(multiplyScalar2(make(i2), prev[i2]), prev[i2 - 1]);
+      n = number2(n);
+      k = number2(k);
+      if (cache[n] && cache[n].length > k) {
+        return cache[n][k];
+      }
+      if (n >= cache.length || k >= cache[n].length) {
+        for (var m = 0; m <= n; ++m) {
+          if (!cache[m]) {
+            cache[m] = [m === 0 ? make(1) : make(0)];
+          }
+          if (m === 0) continue;
+          var row2 = cache[m];
+          var prev = cache[m - 1];
+          for (var i2 = row2.length; i2 <= m && i2 <= k; ++i2) {
+            if (i2 === m) {
+              row2[i2] = make(1);
+            } else {
+              row2[i2] = addScalar2(multiplyScalar2(make(i2), prev[i2]), prev[i2 - 1]);
+            }
           }
         }
       }
-      return cache[nn][nk];
+      return cache[n][k];
     }
   });
 });
 
 // node_modules/mathjs/lib/esm/function/combinatorics/bellNumbers.js
-var name274 = "bellNumbers";
-var dependencies275 = ["typed", "addScalar", "isNegative", "isInteger", "stirlingS2"];
-var createBellNumbers = /* @__PURE__ */ factory(name274, dependencies275, (_ref) => {
-  var {
-    typed: typed3,
-    addScalar: addScalar2,
-    isNegative: isNegative2,
-    isInteger: isInteger3,
-    stirlingS2: stirlingS22
-  } = _ref;
-  return typed3(name274, {
+var name280 = "bellNumbers";
+var dependencies281 = ["typed", "addScalar", "isNegative", "isInteger", "stirlingS2"];
+var createBellNumbers = /* @__PURE__ */ factory(name280, dependencies281, (_ref) => {
+  var typed3 = _ref.typed, addScalar2 = _ref.addScalar, isNegative2 = _ref.isNegative, isInteger4 = _ref.isInteger, stirlingS22 = _ref.stirlingS2;
+  return typed3(name280, {
     "number | BigNumber": function number__BigNumber(n) {
-      if (!isInteger3(n) || isNegative2(n)) {
+      if (!isInteger4(n) || isNegative2(n)) {
         throw new TypeError("Non-negative integer value expected in function bellNumbers");
       }
       var result = 0;
@@ -38518,44 +38165,54 @@ var createBellNumbers = /* @__PURE__ */ factory(name274, dependencies275, (_ref)
 });
 
 // node_modules/mathjs/lib/esm/function/combinatorics/catalan.js
-var name275 = "catalan";
-var dependencies276 = ["typed", "addScalar", "divideScalar", "multiplyScalar", "combinations", "isNegative", "isInteger"];
-var createCatalan = /* @__PURE__ */ factory(name275, dependencies276, (_ref) => {
-  var {
-    typed: typed3,
-    addScalar: addScalar2,
-    divideScalar: divideScalar2,
-    multiplyScalar: multiplyScalar2,
-    combinations: combinations2,
-    isNegative: isNegative2,
-    isInteger: isInteger3
-  } = _ref;
-  return typed3(name275, {
-    "number | BigNumber": function number__BigNumber(n) {
-      if (!isInteger3(n) || isNegative2(n)) {
+var name281 = "catalan";
+var dependencies282 = ["typed", "multiplyScalar", "divideScalar", "isNegative", "isInteger", "number", "typeOf", "?bignumber", "?bigint"];
+var exactCatalans = ["1", "1", "2", "5", "14", "42", "132", "429", "1430", "4862", "16796", "58786", "208012", "742900", "2674440", "9694845", "35357670", "129644790", "477638700", "1767263190", "6564120420", "24466267020", "91482563640", "343059613650", "1289904147324", "4861946401452", "18367353072152", "69533550916004", "263747951750360", "1002242216651368", "3814986502092304"];
+var createCatalan = /* @__PURE__ */ factory(name281, dependencies282, (_ref) => {
+  var typed3 = _ref.typed, multiplyScalar2 = _ref.multiplyScalar, divideScalar2 = _ref.divideScalar, isNegative2 = _ref.isNegative, isInteger4 = _ref.isInteger, number2 = _ref.number, typeOf3 = _ref.typeOf, bignumber2 = _ref.bignumber, bigint2 = _ref.bigint;
+  var caches = {
+    number: [],
+    bignumber: [],
+    bigint: []
+  };
+  return typed3(name281, {
+    "number | BigNumber | bigint": function number__BigNumber__bigint(n) {
+      if (!isInteger4(n) || isNegative2(n)) {
         throw new TypeError("Non-negative integer value expected in function catalan");
       }
-      return divideScalar2(combinations2(multiplyScalar2(n, 2), n), addScalar2(n, 1));
+      var cache = caches.number;
+      var make = number2;
+      var inputType = typeOf3(n);
+      if (inputType === "bigint") {
+        cache = caches.bigint;
+        make = bigint2;
+      } else if (inputType === "BigNumber") {
+        cache = caches.bignumber;
+        make = bignumber2;
+      }
+      var index2 = number2(n);
+      if (cache.length === 0) {
+        for (var value of exactCatalans) {
+          cache.push(make(value));
+        }
+      }
+      var two = make(2);
+      for (var i2 = cache.length - 1; i2 < index2; i2++) {
+        cache.push(divideScalar2(multiplyScalar2(multiplyScalar2(cache[i2], two), make(2 * i2 + 1)), make(i2 + 2)));
+      }
+      return cache[index2];
     }
   });
 });
 
 // node_modules/mathjs/lib/esm/function/combinatorics/composition.js
-var name276 = "composition";
-var dependencies277 = ["typed", "addScalar", "combinations", "isNegative", "isPositive", "isInteger", "larger"];
-var createComposition = /* @__PURE__ */ factory(name276, dependencies277, (_ref) => {
-  var {
-    typed: typed3,
-    addScalar: addScalar2,
-    combinations: combinations2,
-    isPositive: isPositive2,
-    isNegative: isNegative2,
-    isInteger: isInteger3,
-    larger: larger2
-  } = _ref;
-  return typed3(name276, {
+var name282 = "composition";
+var dependencies283 = ["typed", "addScalar", "combinations", "isNegative", "isPositive", "isInteger", "larger"];
+var createComposition = /* @__PURE__ */ factory(name282, dependencies283, (_ref) => {
+  var typed3 = _ref.typed, addScalar2 = _ref.addScalar, combinations2 = _ref.combinations, isPositive2 = _ref.isPositive, isNegative2 = _ref.isNegative, isInteger4 = _ref.isInteger, larger2 = _ref.larger;
+  return typed3(name282, {
     "number | BigNumber, number | BigNumber": function number__BigNumber_number__BigNumber(n, k) {
-      if (!isInteger3(n) || !isPositive2(n) || !isInteger3(k) || !isPositive2(k)) {
+      if (!isInteger4(n) || !isPositive2(n) || !isInteger4(k) || !isPositive2(k)) {
         throw new TypeError("Positive integer value expected in function composition");
       } else if (larger2(k, n)) {
         throw new TypeError("k must be less than or equal to n in function composition");
@@ -38566,13 +38223,10 @@ var createComposition = /* @__PURE__ */ factory(name276, dependencies277, (_ref)
 });
 
 // node_modules/mathjs/lib/esm/function/algebra/leafCount.js
-var name277 = "leafCount";
-var dependencies278 = ["parse", "typed"];
-var createLeafCount = /* @__PURE__ */ factory(name277, dependencies278, (_ref) => {
-  var {
-    parse: parse4,
-    typed: typed3
-  } = _ref;
+var name283 = "leafCount";
+var dependencies284 = ["parse", "typed"];
+var createLeafCount = /* @__PURE__ */ factory(name283, dependencies284, (_ref) => {
+  var parse4 = _ref.parse, typed3 = _ref.typed;
   function countLeaves(node) {
     var count2 = 0;
     node.forEach((n) => {
@@ -38580,7 +38234,7 @@ var createLeafCount = /* @__PURE__ */ factory(name277, dependencies278, (_ref) =
     });
     return count2 || 1;
   }
-  return typed3(name277, {
+  return typed3(name283, {
     Node: function Node2(expr) {
       return countLeaves(expr);
     }
@@ -38626,14 +38280,10 @@ function _objectSpread3(e3) {
   }
   return e3;
 }
-var name278 = "simplifyUtil";
-var dependencies279 = ["FunctionNode", "OperatorNode", "SymbolNode"];
-var createUtil = /* @__PURE__ */ factory(name278, dependencies279, (_ref) => {
-  var {
-    FunctionNode: FunctionNode2,
-    OperatorNode: OperatorNode2,
-    SymbolNode: SymbolNode2
-  } = _ref;
+var name284 = "simplifyUtil";
+var dependencies285 = ["FunctionNode", "OperatorNode", "SymbolNode"];
+var createUtil = /* @__PURE__ */ factory(name284, dependencies285, (_ref) => {
+  var FunctionNode2 = _ref.FunctionNode, OperatorNode2 = _ref.OperatorNode, SymbolNode2 = _ref.SymbolNode;
   var T = true;
   var F = false;
   var defaultName = "defaultF";
@@ -38709,23 +38359,23 @@ var createUtil = /* @__PURE__ */ factory(name278, dependencies279, (_ref) => {
   };
   function hasProperty(nodeOrName, property) {
     var context = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : defaultContext;
-    var name315 = defaultName;
+    var name324 = defaultName;
     if (typeof nodeOrName === "string") {
-      name315 = nodeOrName;
+      name324 = nodeOrName;
     } else if (isOperatorNode(nodeOrName)) {
-      name315 = nodeOrName.fn.toString();
+      name324 = nodeOrName.fn.toString();
     } else if (isFunctionNode(nodeOrName)) {
-      name315 = nodeOrName.name;
+      name324 = nodeOrName.name;
     } else if (isParenthesisNode(nodeOrName)) {
-      name315 = "paren";
+      name324 = "paren";
     }
-    if (hasOwnProperty(context, name315)) {
-      var properties2 = context[name315];
+    if (hasOwnProperty(context, name324)) {
+      var properties2 = context[name324];
       if (hasOwnProperty(properties2, property)) {
         return properties2[property];
       }
-      if (hasOwnProperty(defaultContext, name315)) {
-        return defaultContext[name315][property];
+      if (hasOwnProperty(defaultContext, name324)) {
+        return defaultContext[name324][property];
       }
     }
     if (hasOwnProperty(context, defaultName)) {
@@ -38735,8 +38385,8 @@ var createUtil = /* @__PURE__ */ factory(name278, dependencies279, (_ref) => {
       }
       return defaultContext[defaultName][property];
     }
-    if (hasOwnProperty(defaultContext, name315)) {
-      var _properties2 = defaultContext[name315];
+    if (hasOwnProperty(defaultContext, name324)) {
+      var _properties2 = defaultContext[name324];
       if (hasOwnProperty(_properties2, property)) {
         return _properties2[property];
       }
@@ -38859,43 +38509,15 @@ var createUtil = /* @__PURE__ */ factory(name278, dependencies279, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/algebra/simplify.js
-var name279 = "simplify";
-var dependencies280 = ["typed", "parse", "equal", "resolve", "simplifyConstant", "simplifyCore", "AccessorNode", "ArrayNode", "ConstantNode", "FunctionNode", "IndexNode", "ObjectNode", "OperatorNode", "ParenthesisNode", "SymbolNode"];
-var createSimplify = /* @__PURE__ */ factory(name279, dependencies280, (_ref) => {
-  var {
-    typed: typed3,
-    parse: parse4,
-    equal: equal2,
-    resolve: resolve2,
-    simplifyConstant: simplifyConstant2,
-    simplifyCore: simplifyCore2,
-    AccessorNode: AccessorNode2,
-    ArrayNode: ArrayNode2,
-    ConstantNode: ConstantNode2,
-    FunctionNode: FunctionNode2,
-    IndexNode: IndexNode2,
-    ObjectNode: ObjectNode2,
-    OperatorNode: OperatorNode2,
-    ParenthesisNode: ParenthesisNode2,
-    SymbolNode: SymbolNode2
-  } = _ref;
-  var {
-    hasProperty,
-    isCommutative,
-    isAssociative,
-    mergeContext,
-    flatten: flatten3,
-    unflattenr,
-    unflattenl,
-    createMakeNodeFunction,
-    defaultContext,
-    realContext,
-    positiveContext
-  } = createUtil({
+var name285 = "simplify";
+var dependencies286 = ["typed", "parse", "equal", "resolve", "simplifyConstant", "simplifyCore", "AccessorNode", "ArrayNode", "ConstantNode", "FunctionNode", "IndexNode", "ObjectNode", "OperatorNode", "ParenthesisNode", "SymbolNode", "replacer"];
+var createSimplify = /* @__PURE__ */ factory(name285, dependencies286, (_ref) => {
+  var typed3 = _ref.typed, parse4 = _ref.parse, equal2 = _ref.equal, resolve2 = _ref.resolve, simplifyConstant2 = _ref.simplifyConstant, simplifyCore2 = _ref.simplifyCore, AccessorNode2 = _ref.AccessorNode, ArrayNode2 = _ref.ArrayNode, ConstantNode2 = _ref.ConstantNode, FunctionNode2 = _ref.FunctionNode, IndexNode2 = _ref.IndexNode, ObjectNode2 = _ref.ObjectNode, OperatorNode2 = _ref.OperatorNode, ParenthesisNode2 = _ref.ParenthesisNode, SymbolNode2 = _ref.SymbolNode, replacer2 = _ref.replacer;
+  var _createUtil = createUtil({
     FunctionNode: FunctionNode2,
     OperatorNode: OperatorNode2,
     SymbolNode: SymbolNode2
-  });
+  }), hasProperty = _createUtil.hasProperty, isCommutative = _createUtil.isCommutative, isAssociative = _createUtil.isAssociative, mergeContext = _createUtil.mergeContext, flatten3 = _createUtil.flatten, unflattenr = _createUtil.unflattenr, unflattenl = _createUtil.unflattenl, createMakeNodeFunction = _createUtil.createMakeNodeFunction, defaultContext = _createUtil.defaultContext, realContext = _createUtil.realContext, positiveContext = _createUtil.positiveContext;
   typed3.addConversion({
     from: "Object",
     to: "Map",
@@ -39667,7 +39289,7 @@ var createSimplify = /* @__PURE__ */ factory(name279, dependencies280, (_ref) =>
     var uniqueSets = [];
     var unique = {};
     for (var i2 = 0; i2 < sets.length; i2++) {
-      var s = JSON.stringify(sets[i2]);
+      var s = JSON.stringify(sets[i2], replacer2);
       if (!unique[s]) {
         unique[s] = true;
         uniqueSets.push(sets[i2]);
@@ -39843,35 +39465,15 @@ var createSimplify = /* @__PURE__ */ factory(name279, dependencies280, (_ref) =>
 });
 
 // node_modules/mathjs/lib/esm/function/algebra/simplifyConstant.js
-var name280 = "simplifyConstant";
-var dependencies281 = ["typed", "config", "mathWithTransform", "matrix", "?fraction", "?bignumber", "AccessorNode", "ArrayNode", "ConstantNode", "FunctionNode", "IndexNode", "ObjectNode", "OperatorNode", "SymbolNode"];
-var createSimplifyConstant = /* @__PURE__ */ factory(name280, dependencies281, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    mathWithTransform: mathWithTransform2,
-    matrix: matrix2,
-    fraction: fraction2,
-    bignumber: bignumber2,
-    AccessorNode: AccessorNode2,
-    ArrayNode: ArrayNode2,
-    ConstantNode: ConstantNode2,
-    FunctionNode: FunctionNode2,
-    IndexNode: IndexNode2,
-    ObjectNode: ObjectNode2,
-    OperatorNode: OperatorNode2,
-    SymbolNode: SymbolNode2
-  } = _ref;
-  var {
-    isCommutative,
-    isAssociative,
-    allChildren,
-    createMakeNodeFunction
-  } = createUtil({
+var name286 = "simplifyConstant";
+var dependencies287 = ["typed", "config", "mathWithTransform", "matrix", "isBounded", "?fraction", "?bignumber", "AccessorNode", "ArrayNode", "ConstantNode", "FunctionNode", "IndexNode", "ObjectNode", "OperatorNode", "SymbolNode"];
+var createSimplifyConstant = /* @__PURE__ */ factory(name286, dependencies287, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, mathWithTransform2 = _ref.mathWithTransform, matrix2 = _ref.matrix, isBounded2 = _ref.isBounded, fraction2 = _ref.fraction, bignumber2 = _ref.bignumber, AccessorNode2 = _ref.AccessorNode, ArrayNode2 = _ref.ArrayNode, ConstantNode2 = _ref.ConstantNode, FunctionNode2 = _ref.FunctionNode, IndexNode2 = _ref.IndexNode, ObjectNode2 = _ref.ObjectNode, OperatorNode2 = _ref.OperatorNode, SymbolNode2 = _ref.SymbolNode;
+  var _createUtil = createUtil({
     FunctionNode: FunctionNode2,
     OperatorNode: OperatorNode2,
     SymbolNode: SymbolNode2
-  });
+  }), isCommutative = _createUtil.isCommutative, isAssociative = _createUtil.isAssociative, allChildren = _createUtil.allChildren, createMakeNodeFunction = _createUtil.createMakeNodeFunction;
   var simplifyConstant2 = typed3("simplifyConstant", {
     Node: (node) => _ensureNode(foldFraction(node, {})),
     "Node, Object": function Node_Object(expr, options) {
@@ -39936,7 +39538,7 @@ var createSimplifyConstant = /* @__PURE__ */ factory(name280, dependencies281, (
   }
   function _exactFraction(n, options) {
     var exactFractions = options && options.exactFractions !== false;
-    if (exactFractions && isFinite(n) && fraction2) {
+    if (exactFractions && isBounded2(n) && fraction2) {
       var f = fraction2(n);
       var fractionsLimit = options && typeof options.fractionsLimit === "number" ? options.fractionsLimit : Infinity;
       if (f.valueOf() === n && f.n < fractionsLimit && f.d < fractionsLimit) {
@@ -39996,17 +39598,10 @@ var createSimplifyConstant = /* @__PURE__ */ factory(name280, dependencies281, (
     return new OperatorNode2("-", "unaryMinus", [n]);
   }
   function _fractionToNode(f) {
-    var n;
-    var vn = f.s * f.n;
-    if (vn < 0) {
-      n = new OperatorNode2("-", "unaryMinus", [new ConstantNode2(-vn)]);
-    } else {
-      n = new ConstantNode2(vn);
-    }
-    if (f.d === 1) {
-      return n;
-    }
-    return new OperatorNode2("/", "divide", [n, new ConstantNode2(f.d)]);
+    var fromBigInt = (value) => config4.number === "BigNumber" && bignumber2 ? bignumber2(value) : Number(value);
+    var numeratorValue = f.s * f.n;
+    var numeratorNode = numeratorValue < 0n ? new OperatorNode2("-", "unaryMinus", [new ConstantNode2(-fromBigInt(numeratorValue))]) : new ConstantNode2(fromBigInt(numeratorValue));
+    return f.d === 1n ? numeratorNode : new OperatorNode2("/", "divide", [numeratorNode, new ConstantNode2(fromBigInt(f.d))]);
   }
   function _foldAccessor(obj, index2, options) {
     if (!isIndexNode(index2)) {
@@ -40218,29 +39813,10 @@ var createSimplifyConstant = /* @__PURE__ */ factory(name280, dependencies281, (
 });
 
 // node_modules/mathjs/lib/esm/function/algebra/simplifyCore.js
-var name281 = "simplifyCore";
-var dependencies282 = ["typed", "parse", "equal", "isZero", "add", "subtract", "multiply", "divide", "pow", "AccessorNode", "ArrayNode", "ConstantNode", "FunctionNode", "IndexNode", "ObjectNode", "OperatorNode", "ParenthesisNode", "SymbolNode"];
-var createSimplifyCore = /* @__PURE__ */ factory(name281, dependencies282, (_ref) => {
-  var {
-    typed: typed3,
-    parse: parse4,
-    equal: equal2,
-    isZero: isZero2,
-    add: add3,
-    subtract: subtract2,
-    multiply: multiply2,
-    divide: divide3,
-    pow: pow3,
-    AccessorNode: AccessorNode2,
-    ArrayNode: ArrayNode2,
-    ConstantNode: ConstantNode2,
-    FunctionNode: FunctionNode2,
-    IndexNode: IndexNode2,
-    ObjectNode: ObjectNode2,
-    OperatorNode: OperatorNode2,
-    ParenthesisNode: ParenthesisNode2,
-    SymbolNode: SymbolNode2
-  } = _ref;
+var name287 = "simplifyCore";
+var dependencies288 = ["typed", "parse", "equal", "isZero", "add", "subtract", "multiply", "divide", "pow", "AccessorNode", "ArrayNode", "ConstantNode", "FunctionNode", "IndexNode", "ObjectNode", "OperatorNode", "ParenthesisNode", "SymbolNode"];
+var createSimplifyCore = /* @__PURE__ */ factory(name287, dependencies288, (_ref) => {
+  var typed3 = _ref.typed, parse4 = _ref.parse, equal2 = _ref.equal, isZero2 = _ref.isZero, add3 = _ref.add, subtract2 = _ref.subtract, multiply2 = _ref.multiply, divide3 = _ref.divide, pow3 = _ref.pow, AccessorNode2 = _ref.AccessorNode, ArrayNode2 = _ref.ArrayNode, ConstantNode2 = _ref.ConstantNode, FunctionNode2 = _ref.FunctionNode, IndexNode2 = _ref.IndexNode, ObjectNode2 = _ref.ObjectNode, OperatorNode2 = _ref.OperatorNode, ParenthesisNode2 = _ref.ParenthesisNode, SymbolNode2 = _ref.SymbolNode;
   var node0 = new ConstantNode2(0);
   var node1 = new ConstantNode2(1);
   var nodeT = new ConstantNode2(true);
@@ -40248,14 +39824,11 @@ var createSimplifyCore = /* @__PURE__ */ factory(name281, dependencies282, (_ref
   function isAlwaysBoolean(node) {
     return isOperatorNode(node) && ["and", "not", "or"].includes(node.op);
   }
-  var {
-    hasProperty,
-    isCommutative
-  } = createUtil({
+  var _createUtil = createUtil({
     FunctionNode: FunctionNode2,
     OperatorNode: OperatorNode2,
     SymbolNode: SymbolNode2
-  });
+  }), hasProperty = _createUtil.hasProperty, isCommutative = _createUtil.isCommutative;
   function _simplifyCore(nodeToSimplify) {
     var options = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {};
     var context = options ? options.context : void 0;
@@ -40263,16 +39836,13 @@ var createSimplifyCore = /* @__PURE__ */ factory(name281, dependencies282, (_ref
       if (isFunctionNode(nodeToSimplify) && nodeToSimplify.args.length === 1) {
         return _simplifyCore(nodeToSimplify.args[0], options);
       }
-      var simpChild = false;
+      var firstChild = false;
       var childCount = 0;
       nodeToSimplify.forEach((c) => {
-        ++childCount;
-        if (childCount === 1) {
-          simpChild = _simplifyCore(c, options);
-        }
+        if (++childCount === 1) firstChild = c;
       });
       if (childCount === 1) {
-        return simpChild;
+        return _simplifyCore(firstChild, options);
       }
     }
     var node = nodeToSimplify;
@@ -40442,24 +40012,17 @@ var createSimplifyCore = /* @__PURE__ */ factory(name281, dependencies282, (_ref
     }
     return node;
   }
-  return typed3(name281, {
+  return typed3(name287, {
     Node: _simplifyCore,
     "Node,Object": _simplifyCore
   });
 });
 
 // node_modules/mathjs/lib/esm/function/algebra/resolve.js
-var name282 = "resolve";
-var dependencies283 = ["typed", "parse", "ConstantNode", "FunctionNode", "OperatorNode", "ParenthesisNode"];
-var createResolve = /* @__PURE__ */ factory(name282, dependencies283, (_ref) => {
-  var {
-    typed: typed3,
-    parse: parse4,
-    ConstantNode: ConstantNode2,
-    FunctionNode: FunctionNode2,
-    OperatorNode: OperatorNode2,
-    ParenthesisNode: ParenthesisNode2
-  } = _ref;
+var name288 = "resolve";
+var dependencies289 = ["typed", "parse", "ConstantNode", "FunctionNode", "OperatorNode", "ParenthesisNode"];
+var createResolve = /* @__PURE__ */ factory(name288, dependencies289, (_ref) => {
+  var typed3 = _ref.typed, parse4 = _ref.parse, ConstantNode2 = _ref.ConstantNode, FunctionNode2 = _ref.FunctionNode, OperatorNode2 = _ref.OperatorNode, ParenthesisNode2 = _ref.ParenthesisNode;
   function _resolve(node, scope) {
     var within = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : /* @__PURE__ */ new Set();
     if (!scope) {
@@ -40513,52 +40076,43 @@ var createResolve = /* @__PURE__ */ factory(name282, dependencies283, (_ref) => 
 });
 
 // node_modules/mathjs/lib/esm/function/algebra/symbolicEqual.js
-var name283 = "symbolicEqual";
-var dependencies284 = ["parse", "simplify", "typed", "OperatorNode"];
-var createSymbolicEqual = /* @__PURE__ */ factory(name283, dependencies284, (_ref) => {
-  var {
-    parse: parse4,
-    simplify: simplify2,
-    typed: typed3,
-    OperatorNode: OperatorNode2
-  } = _ref;
+var name289 = "symbolicEqual";
+var dependencies290 = ["parse", "simplify", "typed", "OperatorNode"];
+var createSymbolicEqual = /* @__PURE__ */ factory(name289, dependencies290, (_ref) => {
+  var parse4 = _ref.parse, simplify2 = _ref.simplify, typed3 = _ref.typed, OperatorNode2 = _ref.OperatorNode;
   function _symbolicEqual(e1, e22) {
     var options = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : {};
     var diff2 = new OperatorNode2("-", "subtract", [e1, e22]);
     var simplified = simplify2(diff2, {}, options);
     return isConstantNode(simplified) && !simplified.value;
   }
-  return typed3(name283, {
+  return typed3(name289, {
     "Node, Node": _symbolicEqual,
     "Node, Node, Object": _symbolicEqual
   });
 });
 
 // node_modules/mathjs/lib/esm/function/algebra/derivative.js
-var name284 = "derivative";
-var dependencies285 = ["typed", "config", "parse", "simplify", "equal", "isZero", "numeric", "ConstantNode", "FunctionNode", "OperatorNode", "ParenthesisNode", "SymbolNode"];
-var createDerivative = /* @__PURE__ */ factory(name284, dependencies285, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    parse: parse4,
-    simplify: simplify2,
-    equal: equal2,
-    isZero: isZero2,
-    numeric: numeric3,
-    ConstantNode: ConstantNode2,
-    FunctionNode: FunctionNode2,
-    OperatorNode: OperatorNode2,
-    ParenthesisNode: ParenthesisNode2,
-    SymbolNode: SymbolNode2
-  } = _ref;
+var name290 = "derivative";
+var dependencies291 = ["typed", "config", "parse", "simplify", "equal", "isZero", "numeric", "ConstantNode", "FunctionNode", "OperatorNode", "ParenthesisNode", "SymbolNode"];
+var createDerivative = /* @__PURE__ */ factory(name290, dependencies291, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, parse4 = _ref.parse, simplify2 = _ref.simplify, equal2 = _ref.equal, isZero2 = _ref.isZero, numeric3 = _ref.numeric, ConstantNode2 = _ref.ConstantNode, FunctionNode2 = _ref.FunctionNode, OperatorNode2 = _ref.OperatorNode, ParenthesisNode2 = _ref.ParenthesisNode, SymbolNode2 = _ref.SymbolNode;
   function plainDerivative(expr, variable) {
     var options = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : {
       simplify: true
     };
-    var constNodes = {};
-    constTag(constNodes, expr, variable.name);
-    var res = _derivative(expr, constNodes);
+    var cache = /* @__PURE__ */ new Map();
+    var variableName = variable.name;
+    function isConstCached(node) {
+      var cached = cache.get(node);
+      if (cached !== void 0) {
+        return cached;
+      }
+      var res2 = _isConst(isConstCached, node, variableName);
+      cache.set(node, res2);
+      return res2;
+    }
+    var res = _derivative(expr, isConstCached);
     return options.simplify ? simplify2(res) : res;
   }
   function parseIdentifier(string2) {
@@ -40568,7 +40122,7 @@ var createDerivative = /* @__PURE__ */ factory(name284, dependencies285, (_ref) 
     }
     return symbol;
   }
-  var derivative2 = typed3(name284, {
+  var derivative2 = typed3(name290, {
     "Node, SymbolNode": plainDerivative,
     "Node, SymbolNode, Object": plainDerivative,
     "Node, string": (node, symbol) => plainDerivative(node, parseIdentifier(symbol)),
@@ -40577,9 +40131,8 @@ var createDerivative = /* @__PURE__ */ factory(name284, dependencies285, (_ref) 
     'Node, SymbolNode, ConstantNode': function (expr, variable, {order}) {
       let res = expr
       for (let i = 0; i < order; i++) {
-        let constNodes = {}
-        constTag(constNodes, expr, variable.name)
-        res = _derivative(res, constNodes)
+        <create caching isConst>
+        res = _derivative(res, isConst)
       }
       return res
     }
@@ -40617,63 +40170,47 @@ var createDerivative = /* @__PURE__ */ factory(name284, dependencies285, (_ref) 
       return d + "\\left[".concat(expr, "\\right]");
     }
   });
-  var constTag = typed3("constTag", {
-    "Object, ConstantNode, string": function Object_ConstantNode_string(constNodes, node) {
-      constNodes[node] = true;
+  var _isConst = typed3("_isConst", {
+    "function, ConstantNode, string": function function_ConstantNode_string() {
       return true;
     },
-    "Object, SymbolNode, string": function Object_SymbolNode_string(constNodes, node, varName) {
-      if (node.name !== varName) {
-        constNodes[node] = true;
-        return true;
-      }
-      return false;
+    "function, SymbolNode, string": function function_SymbolNode_string(isConst, node, varName) {
+      return node.name !== varName;
     },
-    "Object, ParenthesisNode, string": function Object_ParenthesisNode_string(constNodes, node, varName) {
-      return constTag(constNodes, node.content, varName);
+    "function, ParenthesisNode, string": function function_ParenthesisNode_string(isConst, node, varName) {
+      return isConst(node.content, varName);
     },
-    "Object, FunctionAssignmentNode, string": function Object_FunctionAssignmentNode_string(constNodes, node, varName) {
+    "function, FunctionAssignmentNode, string": function function_FunctionAssignmentNode_string(isConst, node, varName) {
       if (!node.params.includes(varName)) {
-        constNodes[node] = true;
         return true;
       }
-      return constTag(constNodes, node.expr, varName);
+      return isConst(node.expr, varName);
     },
-    "Object, FunctionNode | OperatorNode, string": function Object_FunctionNode__OperatorNode_string(constNodes, node, varName) {
-      if (node.args.length > 0) {
-        var isConst = constTag(constNodes, node.args[0], varName);
-        for (var i2 = 1; i2 < node.args.length; ++i2) {
-          isConst = constTag(constNodes, node.args[i2], varName) && isConst;
-        }
-        if (isConst) {
-          constNodes[node] = true;
-          return true;
-        }
-      }
-      return false;
+    "function, FunctionNode | OperatorNode, string": function function_FunctionNode__OperatorNode_string(isConst, node, varName) {
+      return node.args.every((arg2) => isConst(arg2, varName));
     }
   });
   var _derivative = typed3("_derivative", {
-    "ConstantNode, Object": function ConstantNode_Object(node) {
+    "ConstantNode, function": function ConstantNode_function() {
       return createConstantNode2(0);
     },
-    "SymbolNode, Object": function SymbolNode_Object(node, constNodes) {
-      if (constNodes[node] !== void 0) {
+    "SymbolNode, function": function SymbolNode_function(node, isConst) {
+      if (isConst(node)) {
         return createConstantNode2(0);
       }
       return createConstantNode2(1);
     },
-    "ParenthesisNode, Object": function ParenthesisNode_Object(node, constNodes) {
-      return new ParenthesisNode2(_derivative(node.content, constNodes));
+    "ParenthesisNode, function": function ParenthesisNode_function(node, isConst) {
+      return new ParenthesisNode2(_derivative(node.content, isConst));
     },
-    "FunctionAssignmentNode, Object": function FunctionAssignmentNode_Object(node, constNodes) {
-      if (constNodes[node] !== void 0) {
+    "FunctionAssignmentNode, function": function FunctionAssignmentNode_function(node, isConst) {
+      if (isConst(node)) {
         return createConstantNode2(0);
       }
-      return _derivative(node.expr, constNodes);
+      return _derivative(node.expr, isConst);
     },
-    "FunctionNode, Object": function FunctionNode_Object(node, constNodes) {
-      if (constNodes[node] !== void 0) {
+    "FunctionNode, function": function FunctionNode_function(node, isConst) {
+      if (isConst(node)) {
         return createConstantNode2(0);
       }
       var arg0 = node.args[0];
@@ -40693,8 +40230,7 @@ var createDerivative = /* @__PURE__ */ factory(name284, dependencies285, (_ref) 
             funcDerivative = new OperatorNode2("*", "multiply", [createConstantNode2(2), new FunctionNode2("sqrt", [arg0])]);
           } else if (node.args.length === 2) {
             arg1 = new OperatorNode2("/", "divide", [createConstantNode2(1), node.args[1]]);
-            constNodes[arg1] = constNodes[node.args[1]];
-            return _derivative(new OperatorNode2("^", "pow", [arg0, arg1]), constNodes);
+            return _derivative(new OperatorNode2("^", "pow", [arg0, arg1]), isConst);
           }
           break;
         case "log10":
@@ -40704,17 +40240,16 @@ var createDerivative = /* @__PURE__ */ factory(name284, dependencies285, (_ref) 
           if (!arg1 && node.args.length === 1) {
             funcDerivative = arg0.clone();
             div2 = true;
-          } else if (node.args.length === 1 && arg1 || node.args.length === 2 && constNodes[node.args[1]] !== void 0) {
+          } else if (node.args.length === 1 && arg1 || node.args.length === 2 && isConst(node.args[1])) {
             funcDerivative = new OperatorNode2("*", "multiply", [arg0.clone(), new FunctionNode2("log", [arg1 || node.args[1]])]);
             div2 = true;
           } else if (node.args.length === 2) {
-            return _derivative(new OperatorNode2("/", "divide", [new FunctionNode2("log", [arg0]), new FunctionNode2("log", [node.args[1]])]), constNodes);
+            return _derivative(new OperatorNode2("/", "divide", [new FunctionNode2("log", [arg0]), new FunctionNode2("log", [node.args[1]])]), isConst);
           }
           break;
         case "pow":
           if (node.args.length === 2) {
-            constNodes[arg1] = constNodes[node.args[1]];
-            return _derivative(new OperatorNode2("^", "pow", [arg0, node.args[1]]), constNodes);
+            return _derivative(new OperatorNode2("^", "pow", [arg0, node.args[1]]), isConst);
           }
           break;
         case "exp":
@@ -40812,7 +40347,6 @@ var createDerivative = /* @__PURE__ */ factory(name284, dependencies285, (_ref) 
           break;
         case "acoth":
           div2 = true;
-          negative = true;
           funcDerivative = new OperatorNode2("-", "subtract", [createConstantNode2(1), new OperatorNode2("^", "pow", [arg0.clone(), createConstantNode2(2)])]);
           break;
         case "abs":
@@ -40831,80 +40365,80 @@ var createDerivative = /* @__PURE__ */ factory(name284, dependencies285, (_ref) 
         op = "*";
         func = "multiply";
       }
-      var chainDerivative = _derivative(arg0, constNodes);
+      var chainDerivative = _derivative(arg0, isConst);
       if (negative) {
         chainDerivative = new OperatorNode2("-", "unaryMinus", [chainDerivative]);
       }
       return new OperatorNode2(op, func, [chainDerivative, funcDerivative]);
     },
-    "OperatorNode, Object": function OperatorNode_Object(node, constNodes) {
-      if (constNodes[node] !== void 0) {
+    "OperatorNode, function": function OperatorNode_function(node, isConst) {
+      if (isConst(node)) {
         return createConstantNode2(0);
       }
       if (node.op === "+") {
         return new OperatorNode2(node.op, node.fn, node.args.map(function(arg2) {
-          return _derivative(arg2, constNodes);
+          return _derivative(arg2, isConst);
         }));
       }
       if (node.op === "-") {
         if (node.isUnary()) {
-          return new OperatorNode2(node.op, node.fn, [_derivative(node.args[0], constNodes)]);
+          return new OperatorNode2(node.op, node.fn, [_derivative(node.args[0], isConst)]);
         }
         if (node.isBinary()) {
-          return new OperatorNode2(node.op, node.fn, [_derivative(node.args[0], constNodes), _derivative(node.args[1], constNodes)]);
+          return new OperatorNode2(node.op, node.fn, [_derivative(node.args[0], isConst), _derivative(node.args[1], isConst)]);
         }
       }
       if (node.op === "*") {
         var constantTerms = node.args.filter(function(arg2) {
-          return constNodes[arg2] !== void 0;
+          return isConst(arg2);
         });
         if (constantTerms.length > 0) {
           var nonConstantTerms = node.args.filter(function(arg2) {
-            return constNodes[arg2] === void 0;
+            return !isConst(arg2);
           });
           var nonConstantNode = nonConstantTerms.length === 1 ? nonConstantTerms[0] : new OperatorNode2("*", "multiply", nonConstantTerms);
-          var newArgs = constantTerms.concat(_derivative(nonConstantNode, constNodes));
+          var newArgs = constantTerms.concat(_derivative(nonConstantNode, isConst));
           return new OperatorNode2("*", "multiply", newArgs);
         }
         return new OperatorNode2("+", "add", node.args.map(function(argOuter) {
           return new OperatorNode2("*", "multiply", node.args.map(function(argInner) {
-            return argInner === argOuter ? _derivative(argInner, constNodes) : argInner.clone();
+            return argInner === argOuter ? _derivative(argInner, isConst) : argInner.clone();
           }));
         }));
       }
       if (node.op === "/" && node.isBinary()) {
         var arg0 = node.args[0];
         var arg1 = node.args[1];
-        if (constNodes[arg1] !== void 0) {
-          return new OperatorNode2("/", "divide", [_derivative(arg0, constNodes), arg1]);
+        if (isConst(arg1)) {
+          return new OperatorNode2("/", "divide", [_derivative(arg0, isConst), arg1]);
         }
-        if (constNodes[arg0] !== void 0) {
-          return new OperatorNode2("*", "multiply", [new OperatorNode2("-", "unaryMinus", [arg0]), new OperatorNode2("/", "divide", [_derivative(arg1, constNodes), new OperatorNode2("^", "pow", [arg1.clone(), createConstantNode2(2)])])]);
+        if (isConst(arg0)) {
+          return new OperatorNode2("*", "multiply", [new OperatorNode2("-", "unaryMinus", [arg0]), new OperatorNode2("/", "divide", [_derivative(arg1, isConst), new OperatorNode2("^", "pow", [arg1.clone(), createConstantNode2(2)])])]);
         }
-        return new OperatorNode2("/", "divide", [new OperatorNode2("-", "subtract", [new OperatorNode2("*", "multiply", [_derivative(arg0, constNodes), arg1.clone()]), new OperatorNode2("*", "multiply", [arg0.clone(), _derivative(arg1, constNodes)])]), new OperatorNode2("^", "pow", [arg1.clone(), createConstantNode2(2)])]);
+        return new OperatorNode2("/", "divide", [new OperatorNode2("-", "subtract", [new OperatorNode2("*", "multiply", [_derivative(arg0, isConst), arg1.clone()]), new OperatorNode2("*", "multiply", [arg0.clone(), _derivative(arg1, isConst)])]), new OperatorNode2("^", "pow", [arg1.clone(), createConstantNode2(2)])]);
       }
       if (node.op === "^" && node.isBinary()) {
         var _arg = node.args[0];
         var _arg2 = node.args[1];
-        if (constNodes[_arg] !== void 0) {
+        if (isConst(_arg)) {
           if (isConstantNode(_arg) && (isZero2(_arg.value) || equal2(_arg.value, 1))) {
             return createConstantNode2(0);
           }
-          return new OperatorNode2("*", "multiply", [node, new OperatorNode2("*", "multiply", [new FunctionNode2("log", [_arg.clone()]), _derivative(_arg2.clone(), constNodes)])]);
+          return new OperatorNode2("*", "multiply", [node, new OperatorNode2("*", "multiply", [new FunctionNode2("log", [_arg.clone()]), _derivative(_arg2.clone(), isConst)])]);
         }
-        if (constNodes[_arg2] !== void 0) {
+        if (isConst(_arg2)) {
           if (isConstantNode(_arg2)) {
             if (isZero2(_arg2.value)) {
               return createConstantNode2(0);
             }
             if (equal2(_arg2.value, 1)) {
-              return _derivative(_arg, constNodes);
+              return _derivative(_arg, isConst);
             }
           }
           var powMinusOne = new OperatorNode2("^", "pow", [_arg.clone(), new OperatorNode2("-", "subtract", [_arg2, createConstantNode2(1)])]);
-          return new OperatorNode2("*", "multiply", [_arg2.clone(), new OperatorNode2("*", "multiply", [_derivative(_arg, constNodes), powMinusOne])]);
+          return new OperatorNode2("*", "multiply", [_arg2.clone(), new OperatorNode2("*", "multiply", [_derivative(_arg, isConst), powMinusOne])]);
         }
-        return new OperatorNode2("*", "multiply", [new OperatorNode2("^", "pow", [_arg.clone(), _arg2.clone()]), new OperatorNode2("+", "add", [new OperatorNode2("*", "multiply", [_derivative(_arg, constNodes), new OperatorNode2("/", "divide", [_arg2.clone(), _arg.clone()])]), new OperatorNode2("*", "multiply", [_derivative(_arg2, constNodes), new FunctionNode2("log", [_arg.clone()])])])]);
+        return new OperatorNode2("*", "multiply", [new OperatorNode2("^", "pow", [_arg.clone(), _arg2.clone()]), new OperatorNode2("+", "add", [new OperatorNode2("*", "multiply", [_derivative(_arg, isConst), new OperatorNode2("/", "divide", [_arg2.clone(), _arg.clone()])]), new OperatorNode2("*", "multiply", [_derivative(_arg2, isConst), new FunctionNode2("log", [_arg.clone()])])])]);
       }
       throw new Error('Cannot process operator "' + node.op + '" in derivative: the operator is not supported, undefined, or the number of arguments passed to it are not supported');
     }
@@ -40916,37 +40450,10 @@ var createDerivative = /* @__PURE__ */ factory(name284, dependencies285, (_ref) 
 });
 
 // node_modules/mathjs/lib/esm/function/algebra/rationalize.js
-var name285 = "rationalize";
-var dependencies286 = ["config", "typed", "equal", "isZero", "add", "subtract", "multiply", "divide", "pow", "parse", "simplifyConstant", "simplifyCore", "simplify", "?bignumber", "?fraction", "mathWithTransform", "matrix", "AccessorNode", "ArrayNode", "ConstantNode", "FunctionNode", "IndexNode", "ObjectNode", "OperatorNode", "SymbolNode", "ParenthesisNode"];
-var createRationalize = /* @__PURE__ */ factory(name285, dependencies286, (_ref) => {
-  var {
-    config: config4,
-    typed: typed3,
-    equal: equal2,
-    isZero: isZero2,
-    add: add3,
-    subtract: subtract2,
-    multiply: multiply2,
-    divide: divide3,
-    pow: pow3,
-    parse: parse4,
-    simplifyConstant: simplifyConstant2,
-    simplifyCore: simplifyCore2,
-    simplify: simplify2,
-    fraction: fraction2,
-    bignumber: bignumber2,
-    mathWithTransform: mathWithTransform2,
-    matrix: matrix2,
-    AccessorNode: AccessorNode2,
-    ArrayNode: ArrayNode2,
-    ConstantNode: ConstantNode2,
-    FunctionNode: FunctionNode2,
-    IndexNode: IndexNode2,
-    ObjectNode: ObjectNode2,
-    OperatorNode: OperatorNode2,
-    SymbolNode: SymbolNode2,
-    ParenthesisNode: ParenthesisNode2
-  } = _ref;
+var name291 = "rationalize";
+var dependencies292 = ["config", "typed", "equal", "isZero", "add", "subtract", "multiply", "divide", "pow", "parse", "simplifyConstant", "simplifyCore", "simplify", "?bignumber", "?fraction", "mathWithTransform", "matrix", "AccessorNode", "ArrayNode", "ConstantNode", "FunctionNode", "IndexNode", "ObjectNode", "OperatorNode", "SymbolNode", "ParenthesisNode"];
+var createRationalize = /* @__PURE__ */ factory(name291, dependencies292, (_ref) => {
+  var config4 = _ref.config, typed3 = _ref.typed, equal2 = _ref.equal, isZero2 = _ref.isZero, add3 = _ref.add, subtract2 = _ref.subtract, multiply2 = _ref.multiply, divide3 = _ref.divide, pow3 = _ref.pow, parse4 = _ref.parse, simplifyConstant2 = _ref.simplifyConstant, simplifyCore2 = _ref.simplifyCore, simplify2 = _ref.simplify, fraction2 = _ref.fraction, bignumber2 = _ref.bignumber, mathWithTransform2 = _ref.mathWithTransform, matrix2 = _ref.matrix, AccessorNode2 = _ref.AccessorNode, ArrayNode2 = _ref.ArrayNode, ConstantNode2 = _ref.ConstantNode, FunctionNode2 = _ref.FunctionNode, IndexNode2 = _ref.IndexNode, ObjectNode2 = _ref.ObjectNode, OperatorNode2 = _ref.OperatorNode, SymbolNode2 = _ref.SymbolNode, ParenthesisNode2 = _ref.ParenthesisNode;
   function _rationalize(expr) {
     var scope = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {};
     var detailed = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : false;
@@ -41010,7 +40517,7 @@ var createRationalize = /* @__PURE__ */ factory(name285, dependencies286, (_ref)
     retRationalize.expression = expr;
     return retRationalize;
   }
-  return typed3(name285, {
+  return typed3(name291, {
     Node: _rationalize,
     "Node, boolean": (expr, detailed) => _rationalize(expr, {}, detailed),
     "Node, Object": _rationalize,
@@ -41034,7 +40541,7 @@ var createRationalize = /* @__PURE__ */ factory(name285, dependencies286, (_ref)
         throw new Error("There is an unsolved function call");
       } else if (tp === "OperatorNode") {
         if (node2.op === "^") {
-          if (node2.args[1].type !== "ConstantNode" || !isInteger(parseFloat(node2.args[1].value))) {
+          if (node2.args[1].type !== "ConstantNode" || !isInteger2(parseFloat(node2.args[1].value))) {
             throw new Error("There is a non-integer exponent");
           } else {
             recPoly(node2.args[0]);
@@ -41355,7 +40862,7 @@ var createRationalize = /* @__PURE__ */ factory(name285, dependencies286, (_ref)
       if (node.op === "^") {
         if ((node.args[0].type === "ParenthesisNode" || node.args[0].type === "OperatorNode") && node.args[1].type === "ConstantNode") {
           val = parseFloat(node.args[1].value);
-          does = val >= 2 && isInteger(val);
+          does = val >= 2 && isInteger2(val);
         }
       }
       if (does) {
@@ -41491,7 +40998,7 @@ var createRationalize = /* @__PURE__ */ factory(name285, dependencies286, (_ref)
         }
         if (noPai.op === "^") {
           if (o2.noFil !== 1) throw new Error("Constant cannot be powered");
-          if (!isInteger(valor) || valor <= 0) {
+          if (!isInteger2(valor) || valor <= 0) {
             throw new Error("Non-integer exponent is not allowed");
           }
           for (var _i2 = maxExpo + 1; _i2 < valor; _i2++) coefficients[_i2] = 0;
@@ -41512,17 +41019,11 @@ var createRationalize = /* @__PURE__ */ factory(name285, dependencies286, (_ref)
 });
 
 // node_modules/mathjs/lib/esm/function/signal/zpk2tf.js
-var name286 = "zpk2tf";
-var dependencies287 = ["typed", "add", "multiply", "Complex", "number"];
-var createZpk2tf = /* @__PURE__ */ factory(name286, dependencies287, (_ref) => {
-  var {
-    typed: typed3,
-    add: add3,
-    multiply: multiply2,
-    Complex: Complex3,
-    number: number2
-  } = _ref;
-  return typed3(name286, {
+var name292 = "zpk2tf";
+var dependencies293 = ["typed", "add", "multiply", "Complex", "number"];
+var createZpk2tf = /* @__PURE__ */ factory(name292, dependencies293, (_ref) => {
+  var typed3 = _ref.typed, add3 = _ref.add, multiply2 = _ref.multiply, Complex3 = _ref.Complex, number2 = _ref.number;
+  return typed3(name292, {
     "Array,Array,number": function ArrayArrayNumber(z, p, k) {
       return _zpk2tf(z, p, k);
     },
@@ -41543,22 +41044,22 @@ var createZpk2tf = /* @__PURE__ */ factory(name286, dependencies287, (_ref) => {
     if (p.some((el) => el.type === "BigNumber")) {
       p = p.map((el) => number2(el));
     }
-    var num = [Complex3(1, 0)];
-    var den = [Complex3(1, 0)];
+    var num2 = [Complex3(1, 0)];
+    var den2 = [Complex3(1, 0)];
     for (var i2 = 0; i2 < z.length; i2++) {
       var zero = z[i2];
       if (typeof zero === "number") zero = Complex3(zero, 0);
-      num = _multiply(num, [Complex3(1, 0), Complex3(-zero.re, -zero.im)]);
+      num2 = _multiply(num2, [Complex3(1, 0), Complex3(-zero.re, -zero.im)]);
     }
     for (var _i = 0; _i < p.length; _i++) {
       var pole = p[_i];
       if (typeof pole === "number") pole = Complex3(pole, 0);
-      den = _multiply(den, [Complex3(1, 0), Complex3(-pole.re, -pole.im)]);
+      den2 = _multiply(den2, [Complex3(1, 0), Complex3(-pole.re, -pole.im)]);
     }
-    for (var _i2 = 0; _i2 < num.length; _i2++) {
-      num[_i2] = multiply2(num[_i2], k);
+    for (var _i2 = 0; _i2 < num2.length; _i2++) {
+      num2[_i2] = multiply2(num2[_i2], k);
     }
-    return [num, den];
+    return [num2, den2];
   }
   function _multiply(a, b) {
     var c = [];
@@ -41575,18 +41076,11 @@ var createZpk2tf = /* @__PURE__ */ factory(name286, dependencies287, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/function/signal/freqz.js
-var name287 = "freqz";
-var dependencies288 = ["typed", "add", "multiply", "Complex", "divide", "matrix"];
-var createFreqz = /* @__PURE__ */ factory(name287, dependencies288, (_ref) => {
-  var {
-    typed: typed3,
-    add: add3,
-    multiply: multiply2,
-    Complex: Complex3,
-    divide: divide3,
-    matrix: matrix2
-  } = _ref;
-  return typed3(name287, {
+var name293 = "freqz";
+var dependencies294 = ["typed", "add", "multiply", "Complex", "divide", "matrix"];
+var createFreqz = /* @__PURE__ */ factory(name293, dependencies294, (_ref) => {
+  var typed3 = _ref.typed, add3 = _ref.add, multiply2 = _ref.multiply, Complex3 = _ref.Complex, divide3 = _ref.divide, matrix2 = _ref.matrix;
+  return typed3(name293, {
     "Array, Array": function Array_Array(b, a) {
       var w = createBins(512);
       return _freqz(b, a, w);
@@ -41603,19 +41097,14 @@ var createFreqz = /* @__PURE__ */ factory(name287, dependencies288, (_ref) => {
     },
     "Matrix, Matrix": function Matrix_Matrix(b, a) {
       var _w = createBins(512);
-      var {
-        w,
-        h
-      } = _freqz(b.valueOf(), a.valueOf(), _w);
+      var _freqz2 = _freqz(b.valueOf(), a.valueOf(), _w), w = _freqz2.w, h = _freqz2.h;
       return {
         w: matrix2(w),
         h: matrix2(h)
       };
     },
     "Matrix, Matrix, Matrix": function Matrix_Matrix_Matrix(b, a, w) {
-      var {
-        h
-      } = _freqz(b.valueOf(), a.valueOf(), w.valueOf());
+      var _freqz3 = _freqz(b.valueOf(), a.valueOf(), w.valueOf()), h = _freqz3.h;
       return {
         h: matrix2(h),
         w: matrix2(w)
@@ -41626,9 +41115,7 @@ var createFreqz = /* @__PURE__ */ factory(name287, dependencies288, (_ref) => {
         throw new Error("w must be a positive number");
       }
       var _w = createBins(w);
-      var {
-        h
-      } = _freqz(b.valueOf(), a.valueOf(), _w);
+      var _freqz4 = _freqz(b.valueOf(), a.valueOf(), _w), h = _freqz4.h;
       return {
         h: matrix2(h),
         w: matrix2(_w)
@@ -41636,8 +41123,8 @@ var createFreqz = /* @__PURE__ */ factory(name287, dependencies288, (_ref) => {
     }
   });
   function _freqz(b, a, w) {
-    var num = [];
-    var den = [];
+    var num2 = [];
+    var den2 = [];
     for (var i2 = 0; i2 < w.length; i2++) {
       var sumNum = Complex3(0, 0);
       var sumDen = Complex3(0, 0);
@@ -41647,12 +41134,12 @@ var createFreqz = /* @__PURE__ */ factory(name287, dependencies288, (_ref) => {
       for (var _j = 0; _j < a.length; _j++) {
         sumDen = add3(sumDen, multiply2(a[_j], Complex3(Math.cos(-_j * w[i2]), Math.sin(-_j * w[i2]))));
       }
-      num.push(sumNum);
-      den.push(sumDen);
+      num2.push(sumNum);
+      den2.push(sumDen);
     }
     var h = [];
-    for (var _i = 0; _i < num.length; _i++) {
-      h.push(divide3(num[_i], den[_i]));
+    for (var _i = 0; _i < num2.length; _i++) {
+      h.push(divide3(num2[_i], den2[_i]));
     }
     return {
       h,
@@ -41669,12 +41156,10 @@ var createFreqz = /* @__PURE__ */ factory(name287, dependencies288, (_ref) => {
 });
 
 // node_modules/mathjs/lib/esm/json/reviver.js
-var name288 = "reviver";
-var dependencies289 = ["classes"];
-var createReviver = /* @__PURE__ */ factory(name288, dependencies289, (_ref) => {
-  var {
-    classes: classes2
-  } = _ref;
+var name294 = "reviver";
+var dependencies295 = ["classes"];
+var createReviver = /* @__PURE__ */ factory(name294, dependencies295, (_ref) => {
+  var classes2 = _ref.classes;
   return function reviver2(key, value) {
     var constructor = classes2[value && value.mathjs];
     if (constructor && typeof constructor.fromJSON === "function") {
@@ -41685,11 +41170,11 @@ var createReviver = /* @__PURE__ */ factory(name288, dependencies289, (_ref) => 
 });
 
 // node_modules/mathjs/lib/esm/json/replacer.js
-var name289 = "replacer";
-var dependencies290 = [];
-var createReplacer = /* @__PURE__ */ factory(name289, dependencies290, () => {
+var name295 = "replacer";
+var dependencies296 = [];
+var createReplacer = /* @__PURE__ */ factory(name295, dependencies296, () => {
   return function replacer2(key, value) {
-    if (typeof value === "number" && (!isFinite(value) || isNaN(value))) {
+    if (typeof value === "number" && (!Number.isFinite(value) || isNaN(value))) {
       return {
         mathjs: "number",
         value: String(value)
@@ -41706,110 +41191,72 @@ var createReplacer = /* @__PURE__ */ factory(name289, dependencies290, () => {
 });
 
 // node_modules/mathjs/lib/esm/version.js
-var version = "13.2.3";
+var version = "15.3.0";
 
 // node_modules/mathjs/lib/esm/constants.js
 var createTrue = /* @__PURE__ */ factory("true", [], () => true);
 var createFalse = /* @__PURE__ */ factory("false", [], () => false);
 var createNull = /* @__PURE__ */ factory("null", [], () => null);
 var createInfinity = /* @__PURE__ */ recreateFactory("Infinity", ["config", "?BigNumber"], (_ref) => {
-  var {
-    config: config4,
-    BigNumber: BigNumber2
-  } = _ref;
+  var config4 = _ref.config, BigNumber2 = _ref.BigNumber;
   return config4.number === "BigNumber" ? new BigNumber2(Infinity) : Infinity;
 });
 var createNaN = /* @__PURE__ */ recreateFactory("NaN", ["config", "?BigNumber"], (_ref2) => {
-  var {
-    config: config4,
-    BigNumber: BigNumber2
-  } = _ref2;
+  var config4 = _ref2.config, BigNumber2 = _ref2.BigNumber;
   return config4.number === "BigNumber" ? new BigNumber2(NaN) : NaN;
 });
 var createPi = /* @__PURE__ */ recreateFactory("pi", ["config", "?BigNumber"], (_ref3) => {
-  var {
-    config: config4,
-    BigNumber: BigNumber2
-  } = _ref3;
+  var config4 = _ref3.config, BigNumber2 = _ref3.BigNumber;
   return config4.number === "BigNumber" ? createBigNumberPi(BigNumber2) : pi;
 });
 var createTau = /* @__PURE__ */ recreateFactory("tau", ["config", "?BigNumber"], (_ref4) => {
-  var {
-    config: config4,
-    BigNumber: BigNumber2
-  } = _ref4;
+  var config4 = _ref4.config, BigNumber2 = _ref4.BigNumber;
   return config4.number === "BigNumber" ? createBigNumberTau(BigNumber2) : tau;
 });
 var createE = /* @__PURE__ */ recreateFactory("e", ["config", "?BigNumber"], (_ref5) => {
-  var {
-    config: config4,
-    BigNumber: BigNumber2
-  } = _ref5;
+  var config4 = _ref5.config, BigNumber2 = _ref5.BigNumber;
   return config4.number === "BigNumber" ? createBigNumberE(BigNumber2) : e;
 });
 var createPhi = /* @__PURE__ */ recreateFactory("phi", ["config", "?BigNumber"], (_ref6) => {
-  var {
-    config: config4,
-    BigNumber: BigNumber2
-  } = _ref6;
+  var config4 = _ref6.config, BigNumber2 = _ref6.BigNumber;
   return config4.number === "BigNumber" ? createBigNumberPhi(BigNumber2) : phi;
 });
 var createLN2 = /* @__PURE__ */ recreateFactory("LN2", ["config", "?BigNumber"], (_ref7) => {
-  var {
-    config: config4,
-    BigNumber: BigNumber2
-  } = _ref7;
+  var config4 = _ref7.config, BigNumber2 = _ref7.BigNumber;
   return config4.number === "BigNumber" ? new BigNumber2(2).ln() : Math.LN2;
 });
 var createLN10 = /* @__PURE__ */ recreateFactory("LN10", ["config", "?BigNumber"], (_ref8) => {
-  var {
-    config: config4,
-    BigNumber: BigNumber2
-  } = _ref8;
+  var config4 = _ref8.config, BigNumber2 = _ref8.BigNumber;
   return config4.number === "BigNumber" ? new BigNumber2(10).ln() : Math.LN10;
 });
 var createLOG2E = /* @__PURE__ */ recreateFactory("LOG2E", ["config", "?BigNumber"], (_ref9) => {
-  var {
-    config: config4,
-    BigNumber: BigNumber2
-  } = _ref9;
+  var config4 = _ref9.config, BigNumber2 = _ref9.BigNumber;
   return config4.number === "BigNumber" ? new BigNumber2(1).div(new BigNumber2(2).ln()) : Math.LOG2E;
 });
-var createLOG10E = /* @__PURE__ */ recreateFactory("LOG10E", ["config", "?BigNumber"], (_ref10) => {
-  var {
-    config: config4,
-    BigNumber: BigNumber2
-  } = _ref10;
+var createLOG10E = /* @__PURE__ */ recreateFactory("LOG10E", ["config", "?BigNumber"], (_ref0) => {
+  var config4 = _ref0.config, BigNumber2 = _ref0.BigNumber;
   return config4.number === "BigNumber" ? new BigNumber2(1).div(new BigNumber2(10).ln()) : Math.LOG10E;
 });
 var createSQRT1_2 = /* @__PURE__ */ recreateFactory(
   // eslint-disable-line camelcase
   "SQRT1_2",
   ["config", "?BigNumber"],
-  (_ref11) => {
-    var {
-      config: config4,
-      BigNumber: BigNumber2
-    } = _ref11;
+  (_ref1) => {
+    var config4 = _ref1.config, BigNumber2 = _ref1.BigNumber;
     return config4.number === "BigNumber" ? new BigNumber2("0.5").sqrt() : Math.SQRT1_2;
   }
 );
-var createSQRT2 = /* @__PURE__ */ recreateFactory("SQRT2", ["config", "?BigNumber"], (_ref12) => {
-  var {
-    config: config4,
-    BigNumber: BigNumber2
-  } = _ref12;
+var createSQRT2 = /* @__PURE__ */ recreateFactory("SQRT2", ["config", "?BigNumber"], (_ref10) => {
+  var config4 = _ref10.config, BigNumber2 = _ref10.BigNumber;
   return config4.number === "BigNumber" ? new BigNumber2(2).sqrt() : Math.SQRT2;
 });
-var createI = /* @__PURE__ */ recreateFactory("i", ["Complex"], (_ref13) => {
-  var {
-    Complex: Complex3
-  } = _ref13;
+var createI = /* @__PURE__ */ recreateFactory("i", ["Complex"], (_ref11) => {
+  var Complex3 = _ref11.Complex;
   return Complex3.I;
 });
 var createVersion = /* @__PURE__ */ factory("version", [], () => version);
-function recreateFactory(name315, dependencies316, create) {
-  return factory(name315, dependencies316, create, {
+function recreateFactory(name324, dependencies325, create) {
+  return factory(name324, dependencies325, create, {
     recreateOnConfigChange: true
   });
 }
@@ -41823,6 +41270,7 @@ var createMagneticConstant = /* @__PURE__ */ unitFactory("magneticConstant", "1.
 var createElectricConstant = /* @__PURE__ */ unitFactory("electricConstant", "8.8541878128e-12", "F m^-1");
 var createVacuumImpedance = /* @__PURE__ */ unitFactory("vacuumImpedance", "376.730313667", "ohm");
 var createCoulomb = /* @__PURE__ */ unitFactory("coulomb", "8.987551792261171e9", "N m^2 C^-2");
+var createCoulombConstant = /* @__PURE__ */ unitFactory("coulombConstant", "8.987551792261171e9", "N m^2 C^-2");
 var createElementaryCharge = /* @__PURE__ */ unitFactory("elementaryCharge", "1.602176634e-19", "C");
 var createBohrMagneton = /* @__PURE__ */ unitFactory("bohrMagneton", "9.2740100783e-24", "J T^-1");
 var createConductanceQuantum = /* @__PURE__ */ unitFactory("conductanceQuantum", "7.748091729863649e-5", "S");
@@ -41865,44 +41313,55 @@ var createPlanckMass = /* @__PURE__ */ unitFactory("planckMass", "2.176435e-8", 
 var createPlanckTime = /* @__PURE__ */ unitFactory("planckTime", "5.391245e-44", "s");
 var createPlanckCharge = /* @__PURE__ */ unitFactory("planckCharge", "1.87554603778e-18", "C");
 var createPlanckTemperature = /* @__PURE__ */ unitFactory("planckTemperature", "1.416785e+32", "K");
-function unitFactory(name315, valueStr, unitStr) {
-  var dependencies316 = ["config", "Unit", "BigNumber"];
-  return factory(name315, dependencies316, (_ref) => {
-    var {
-      config: config4,
-      Unit: Unit2,
-      BigNumber: BigNumber2
-    } = _ref;
+function unitFactory(name324, valueStr, unitStr) {
+  var dependencies325 = ["config", "Unit", "BigNumber"];
+  return factory(name324, dependencies325, (_ref) => {
+    var config4 = _ref.config, Unit2 = _ref.Unit, BigNumber2 = _ref.BigNumber;
     var value = config4.number === "BigNumber" ? new BigNumber2(valueStr) : parseFloat(valueStr);
     var unit2 = new Unit2(value, unitStr);
     unit2.fixPrefix = true;
     return unit2;
   });
 }
-function numberFactory(name315, value) {
-  var dependencies316 = ["config", "BigNumber"];
-  return factory(name315, dependencies316, (_ref2) => {
-    var {
-      config: config4,
-      BigNumber: BigNumber2
-    } = _ref2;
+function numberFactory(name324, value) {
+  var dependencies325 = ["config", "BigNumber"];
+  return factory(name324, dependencies325, (_ref2) => {
+    var config4 = _ref2.config, BigNumber2 = _ref2.BigNumber;
     return config4.number === "BigNumber" ? new BigNumber2(value) : value;
   });
 }
 
-// node_modules/mathjs/lib/esm/expression/transform/apply.transform.js
-var name290 = "apply";
-var dependencies291 = ["typed", "isInteger"];
-var createApplyTransform = /* @__PURE__ */ factory(name290, dependencies291, (_ref) => {
-  var {
+// node_modules/mathjs/lib/esm/expression/transform/mapSlices.transform.js
+function ownKeys4(e3, r) {
+  var t = Object.keys(e3);
+  if (Object.getOwnPropertySymbols) {
+    var o = Object.getOwnPropertySymbols(e3);
+    r && (o = o.filter(function(r2) {
+      return Object.getOwnPropertyDescriptor(e3, r2).enumerable;
+    })), t.push.apply(t, o);
+  }
+  return t;
+}
+function _objectSpread4(e3) {
+  for (var r = 1; r < arguments.length; r++) {
+    var t = null != arguments[r] ? arguments[r] : {};
+    r % 2 ? ownKeys4(Object(t), true).forEach(function(r2) {
+      _defineProperty(e3, r2, t[r2]);
+    }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e3, Object.getOwnPropertyDescriptors(t)) : ownKeys4(Object(t)).forEach(function(r2) {
+      Object.defineProperty(e3, r2, Object.getOwnPropertyDescriptor(t, r2));
+    });
+  }
+  return e3;
+}
+var name296 = "mapSlices";
+var dependencies297 = ["typed", "isInteger"];
+var createMapSlicesTransform = /* @__PURE__ */ factory(name296, dependencies297, (_ref) => {
+  var typed3 = _ref.typed, isInteger4 = _ref.isInteger;
+  var mapSlices2 = createMapSlices({
     typed: typed3,
-    isInteger: isInteger3
-  } = _ref;
-  var apply2 = createApply({
-    typed: typed3,
-    isInteger: isInteger3
+    isInteger: isInteger4
   });
-  return typed3("apply", {
+  return typed3("mapSlices", {
     "...any": function any(args) {
       var dim = args[1];
       if (isNumber(dim)) {
@@ -41911,26 +41370,21 @@ var createApplyTransform = /* @__PURE__ */ factory(name290, dependencies291, (_r
         args[1] = dim.minus(1);
       }
       try {
-        return apply2.apply(null, args);
+        return mapSlices2.apply(null, args);
       } catch (err) {
         throw errorTransform(err);
       }
     }
   });
-}, {
+}, _objectSpread4({
   isTransformFunction: true
-});
+}, createMapSlices.meta));
 
 // node_modules/mathjs/lib/esm/expression/transform/column.transform.js
-var name291 = "column";
-var dependencies292 = ["typed", "Index", "matrix", "range"];
-var createColumnTransform = /* @__PURE__ */ factory(name291, dependencies292, (_ref) => {
-  var {
-    typed: typed3,
-    Index: Index2,
-    matrix: matrix2,
-    range: range2
-  } = _ref;
+var name297 = "column";
+var dependencies298 = ["typed", "Index", "matrix", "range"];
+var createColumnTransform = /* @__PURE__ */ factory(name297, dependencies298, (_ref) => {
+  var typed3 = _ref.typed, Index2 = _ref.Index, matrix2 = _ref.matrix, range2 = _ref.range;
   var column2 = createColumn({
     typed: typed3,
     Index: Index2,
@@ -41963,23 +41417,21 @@ function compileInlineExpression(expression, math2, scope) {
   if (!symbol) {
     throw new Error('No undefined variable found in inline expression "' + expression + '"');
   }
-  var name315 = symbol.name;
+  var name324 = symbol.name;
   var argsScope = /* @__PURE__ */ new Map();
-  var subScope = new PartitionedMap(scope, argsScope, /* @__PURE__ */ new Set([name315]));
+  var subScope = new PartitionedMap(scope, argsScope, /* @__PURE__ */ new Set([name324]));
   var eq = expression.compile();
   return function inlineExpression(x) {
-    argsScope.set(name315, x);
+    argsScope.set(name324, x);
     return eq.evaluate(subScope);
   };
 }
 
 // node_modules/mathjs/lib/esm/expression/transform/utils/transformCallback.js
-var name292 = "transformCallback";
-var dependencies293 = ["typed"];
-var createTransformCallback = /* @__PURE__ */ factory(name292, dependencies293, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
+var name298 = "transformCallback";
+var dependencies299 = ["typed"];
+var createTransformCallback = /* @__PURE__ */ factory(name298, dependencies299, (_ref) => {
+  var typed3 = _ref.typed;
   return function(callback, numberOfArrays) {
     if (typed3.isTypedFunction(callback)) {
       return _transformTypedCallbackFunction(callback, numberOfArrays);
@@ -41989,7 +41441,7 @@ var createTransformCallback = /* @__PURE__ */ factory(name292, dependencies293, 
   };
   function _transformTypedCallbackFunction(typedFunction2, numberOfArrays) {
     var signatures = Object.fromEntries(Object.entries(typedFunction2.signatures).map((_ref2) => {
-      var [signature, callbackFunction] = _ref2;
+      var _ref3 = _slicedToArray(_ref2, 2), signature = _ref3[0], callbackFunction = _ref3[1];
       var numberOfCallbackInputs = signature.split(",").length;
       if (typed3.isTypedFunction(callbackFunction)) {
         return [signature, _transformTypedCallbackFunction(callbackFunction, numberOfArrays)];
@@ -42035,12 +41487,10 @@ function _transformDims(dims) {
 }
 
 // node_modules/mathjs/lib/esm/expression/transform/filter.transform.js
-var name293 = "filter";
-var dependencies294 = ["typed"];
-var createFilterTransform = /* @__PURE__ */ factory(name293, dependencies294, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
+var name299 = "filter";
+var dependencies300 = ["typed"];
+var createFilterTransform = /* @__PURE__ */ factory(name299, dependencies300, (_ref) => {
+  var typed3 = _ref.typed;
   function filterTransform(args, math2, scope) {
     var filter3 = createFilter({
       typed: typed3
@@ -42079,12 +41529,10 @@ var createFilterTransform = /* @__PURE__ */ factory(name293, dependencies294, (_
 });
 
 // node_modules/mathjs/lib/esm/expression/transform/forEach.transform.js
-var name294 = "forEach";
-var dependencies295 = ["typed"];
-var createForEachTransform = /* @__PURE__ */ factory(name294, dependencies295, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
+var name300 = "forEach";
+var dependencies301 = ["typed"];
+var createForEachTransform = /* @__PURE__ */ factory(name300, dependencies301, (_ref) => {
+  var typed3 = _ref.typed;
   var forEach3 = createForEach({
     typed: typed3
   });
@@ -42123,13 +41571,10 @@ var createForEachTransform = /* @__PURE__ */ factory(name294, dependencies295, (
 });
 
 // node_modules/mathjs/lib/esm/expression/transform/index.transform.js
-var name295 = "index";
-var dependencies296 = ["Index", "getMatrixDataType"];
-var createIndexTransform = /* @__PURE__ */ factory(name295, dependencies296, (_ref) => {
-  var {
-    Index: Index2,
-    getMatrixDataType: getMatrixDataType2
-  } = _ref;
+var name301 = "index";
+var dependencies302 = ["Index", "getMatrixDataType"];
+var createIndexTransform = /* @__PURE__ */ factory(name301, dependencies302, (_ref) => {
+  var Index2 = _ref.Index, getMatrixDataType2 = _ref.getMatrixDataType;
   return function indexTransform() {
     var args = [];
     for (var i2 = 0, ii = arguments.length; i2 < ii; i2++) {
@@ -42147,13 +41592,13 @@ var createIndexTransform = /* @__PURE__ */ factory(name295, dependencies296, (_r
             return v - 1;
           });
         }
-      } else if (isNumber(arg2)) {
+      } else if (isNumber(arg2) || isBigInt(arg2)) {
         arg2--;
       } else if (isBigNumber(arg2)) {
         arg2 = arg2.toNumber() - 1;
       } else if (typeof arg2 === "string") {
       } else {
-        throw new TypeError("Dimension must be an Array, Matrix, number, string, or Range");
+        throw new TypeError("Dimension must be an Array, Matrix, number, bigint, string, or Range");
       }
       args[i2] = arg2;
     }
@@ -42166,12 +41611,10 @@ var createIndexTransform = /* @__PURE__ */ factory(name295, dependencies296, (_r
 });
 
 // node_modules/mathjs/lib/esm/expression/transform/map.transform.js
-var name296 = "map";
-var dependencies297 = ["typed"];
-var createMapTransform = /* @__PURE__ */ factory(name296, dependencies297, (_ref) => {
-  var {
-    typed: typed3
-  } = _ref;
+var name302 = "map";
+var dependencies303 = ["typed"];
+var createMapTransform = /* @__PURE__ */ factory(name302, dependencies303, (_ref) => {
+  var typed3 = _ref.typed;
   var map3 = createMap2({
     typed: typed3
   });
@@ -42223,31 +41666,29 @@ function isNumberOrBigNumber(n) {
 
 // node_modules/mathjs/lib/esm/expression/transform/utils/lastDimToZeroBase.js
 function lastDimToZeroBase(args) {
-  if (args.length === 2 && isCollection(args[0])) {
-    args = args.slice();
-    var dim = args[1];
-    if (isNumberOrBigNumber(dim)) {
-      args[1] = dimToZeroBase(dim);
+  if (args.length >= 2 && isCollection(args[0])) {
+    for (var i2 = args.length - 1; i2 >= 1; i2--) {
+      if (isNumberOrBigNumber(args[i2])) {
+        args = args.slice();
+        args[i2] = dimToZeroBase(args[i2]);
+        break;
+      }
     }
   }
   return args;
 }
 
 // node_modules/mathjs/lib/esm/expression/transform/max.transform.js
-var name297 = "max";
-var dependencies298 = ["typed", "config", "numeric", "larger"];
-var createMaxTransform = /* @__PURE__ */ factory(name297, dependencies298, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    numeric: numeric3,
-    larger: larger2
-  } = _ref;
+var name303 = "max";
+var dependencies304 = ["typed", "config", "numeric", "larger", "isNaN"];
+var createMaxTransform = /* @__PURE__ */ factory(name303, dependencies304, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, numeric3 = _ref.numeric, larger2 = _ref.larger, mathIsNaN = _ref.isNaN;
   var max3 = createMax({
     typed: typed3,
     config: config4,
     numeric: numeric3,
-    larger: larger2
+    larger: larger2,
+    isNaN: mathIsNaN
   });
   return typed3("max", {
     "...any": function any(args) {
@@ -42264,14 +41705,10 @@ var createMaxTransform = /* @__PURE__ */ factory(name297, dependencies298, (_ref
 });
 
 // node_modules/mathjs/lib/esm/expression/transform/mean.transform.js
-var name298 = "mean";
-var dependencies299 = ["typed", "add", "divide"];
-var createMeanTransform = /* @__PURE__ */ factory(name298, dependencies299, (_ref) => {
-  var {
-    typed: typed3,
-    add: add3,
-    divide: divide3
-  } = _ref;
+var name304 = "mean";
+var dependencies305 = ["typed", "add", "divide"];
+var createMeanTransform = /* @__PURE__ */ factory(name304, dependencies305, (_ref) => {
+  var typed3 = _ref.typed, add3 = _ref.add, divide3 = _ref.divide;
   var mean2 = createMean({
     typed: typed3,
     add: add3,
@@ -42292,20 +41729,16 @@ var createMeanTransform = /* @__PURE__ */ factory(name298, dependencies299, (_re
 });
 
 // node_modules/mathjs/lib/esm/expression/transform/min.transform.js
-var name299 = "min";
-var dependencies300 = ["typed", "config", "numeric", "smaller"];
-var createMinTransform = /* @__PURE__ */ factory(name299, dependencies300, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    numeric: numeric3,
-    smaller: smaller2
-  } = _ref;
+var name305 = "min";
+var dependencies306 = ["typed", "config", "numeric", "smaller", "isNaN"];
+var createMinTransform = /* @__PURE__ */ factory(name305, dependencies306, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, numeric3 = _ref.numeric, smaller2 = _ref.smaller, mathIsNaN = _ref.isNaN;
   var min3 = createMin({
     typed: typed3,
     config: config4,
     numeric: numeric3,
-    smaller: smaller2
+    smaller: smaller2,
+    isNaN: mathIsNaN
   });
   return typed3("min", {
     "...any": function any(args) {
@@ -42322,31 +41755,22 @@ var createMinTransform = /* @__PURE__ */ factory(name299, dependencies300, (_ref
 });
 
 // node_modules/mathjs/lib/esm/expression/transform/range.transform.js
-var name300 = "range";
-var dependencies301 = ["typed", "config", "?matrix", "?bignumber", "smaller", "smallerEq", "larger", "largerEq", "add", "isPositive"];
-var createRangeTransform = /* @__PURE__ */ factory(name300, dependencies301, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    matrix: matrix2,
-    bignumber: bignumber2,
-    smaller: smaller2,
-    smallerEq: smallerEq2,
-    larger: larger2,
-    largerEq: largerEq2,
-    add: add3,
-    isPositive: isPositive2
-  } = _ref;
+var name306 = "range";
+var dependencies307 = ["typed", "config", "?matrix", "?bignumber", "equal", "smaller", "smallerEq", "larger", "largerEq", "add", "isZero", "isPositive"];
+var createRangeTransform = /* @__PURE__ */ factory(name306, dependencies307, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, matrix2 = _ref.matrix, bignumber2 = _ref.bignumber, equal2 = _ref.equal, smaller2 = _ref.smaller, smallerEq2 = _ref.smallerEq, larger2 = _ref.larger, largerEq2 = _ref.largerEq, add3 = _ref.add, isZero2 = _ref.isZero, isPositive2 = _ref.isPositive;
   var range2 = createRange({
     typed: typed3,
     config: config4,
     matrix: matrix2,
     bignumber: bignumber2,
+    equal: equal2,
     smaller: smaller2,
     smallerEq: smallerEq2,
     larger: larger2,
     largerEq: largerEq2,
     add: add3,
+    isZero: isZero2,
     isPositive: isPositive2
   });
   return typed3("range", {
@@ -42364,15 +41788,10 @@ var createRangeTransform = /* @__PURE__ */ factory(name300, dependencies301, (_r
 });
 
 // node_modules/mathjs/lib/esm/expression/transform/row.transform.js
-var name301 = "row";
-var dependencies302 = ["typed", "Index", "matrix", "range"];
-var createRowTransform = /* @__PURE__ */ factory(name301, dependencies302, (_ref) => {
-  var {
-    typed: typed3,
-    Index: Index2,
-    matrix: matrix2,
-    range: range2
-  } = _ref;
+var name307 = "row";
+var dependencies308 = ["typed", "Index", "matrix", "range"];
+var createRowTransform = /* @__PURE__ */ factory(name307, dependencies308, (_ref) => {
+  var typed3 = _ref.typed, Index2 = _ref.Index, matrix2 = _ref.matrix, range2 = _ref.range;
   var row2 = createRow({
     typed: typed3,
     Index: Index2,
@@ -42398,15 +41817,10 @@ var createRowTransform = /* @__PURE__ */ factory(name301, dependencies302, (_ref
 });
 
 // node_modules/mathjs/lib/esm/expression/transform/subset.transform.js
-var name302 = "subset";
-var dependencies303 = ["typed", "matrix", "zeros", "add"];
-var createSubsetTransform = /* @__PURE__ */ factory(name302, dependencies303, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    zeros: zeros3,
-    add: add3
-  } = _ref;
+var name308 = "subset";
+var dependencies309 = ["typed", "matrix", "zeros", "add"];
+var createSubsetTransform = /* @__PURE__ */ factory(name308, dependencies309, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, zeros3 = _ref.zeros, add3 = _ref.add;
   var subset2 = createSubset({
     typed: typed3,
     matrix: matrix2,
@@ -42427,18 +41841,14 @@ var createSubsetTransform = /* @__PURE__ */ factory(name302, dependencies303, (_
 });
 
 // node_modules/mathjs/lib/esm/expression/transform/concat.transform.js
-var name303 = "concat";
-var dependencies304 = ["typed", "matrix", "isInteger"];
-var createConcatTransform = /* @__PURE__ */ factory(name303, dependencies304, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    isInteger: isInteger3
-  } = _ref;
+var name309 = "concat";
+var dependencies310 = ["typed", "matrix", "isInteger"];
+var createConcatTransform = /* @__PURE__ */ factory(name309, dependencies310, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, isInteger4 = _ref.isInteger;
   var concat3 = createConcat({
     typed: typed3,
     matrix: matrix2,
-    isInteger: isInteger3
+    isInteger: isInteger4
   });
   return typed3("concat", {
     "...any": function any(args) {
@@ -42461,16 +41871,10 @@ var createConcatTransform = /* @__PURE__ */ factory(name303, dependencies304, (_
 });
 
 // node_modules/mathjs/lib/esm/expression/transform/diff.transform.js
-var name304 = "diff";
-var dependencies305 = ["typed", "matrix", "subtract", "number", "bignumber"];
-var createDiffTransform = /* @__PURE__ */ factory(name304, dependencies305, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    subtract: subtract2,
-    number: number2,
-    bignumber: bignumber2
-  } = _ref;
+var name310 = "diff";
+var dependencies311 = ["typed", "matrix", "subtract", "number", "bignumber"];
+var createDiffTransform = /* @__PURE__ */ factory(name310, dependencies311, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, subtract2 = _ref.subtract, number2 = _ref.number, bignumber2 = _ref.bignumber;
   var diff2 = createDiff({
     typed: typed3,
     matrix: matrix2,
@@ -42478,7 +41882,7 @@ var createDiffTransform = /* @__PURE__ */ factory(name304, dependencies305, (_re
     number: number2,
     bignumber: bignumber2
   });
-  return typed3(name304, {
+  return typed3(name310, {
     "...any": function any(args) {
       args = lastDimToZeroBase(args);
       try {
@@ -42493,15 +41897,10 @@ var createDiffTransform = /* @__PURE__ */ factory(name304, dependencies305, (_re
 });
 
 // node_modules/mathjs/lib/esm/expression/transform/std.transform.js
-var name305 = "std";
-var dependencies306 = ["typed", "map", "sqrt", "variance"];
-var createStdTransform = /* @__PURE__ */ factory(name305, dependencies306, (_ref) => {
-  var {
-    typed: typed3,
-    map: map3,
-    sqrt: sqrt3,
-    variance: variance2
-  } = _ref;
+var name311 = "std";
+var dependencies312 = ["typed", "map", "sqrt", "variance"];
+var createStdTransform = /* @__PURE__ */ factory(name311, dependencies312, (_ref) => {
+  var typed3 = _ref.typed, map3 = _ref.map, sqrt3 = _ref.sqrt, variance2 = _ref.variance;
   var std2 = createStd({
     typed: typed3,
     map: map3,
@@ -42523,22 +41922,17 @@ var createStdTransform = /* @__PURE__ */ factory(name305, dependencies306, (_ref
 });
 
 // node_modules/mathjs/lib/esm/expression/transform/sum.transform.js
-var name306 = "sum";
-var dependencies307 = ["typed", "config", "add", "numeric"];
-var createSumTransform = /* @__PURE__ */ factory(name306, dependencies307, (_ref) => {
-  var {
-    typed: typed3,
-    config: config4,
-    add: add3,
-    numeric: numeric3
-  } = _ref;
+var name312 = "sum";
+var dependencies313 = ["typed", "config", "add", "numeric"];
+var createSumTransform = /* @__PURE__ */ factory(name312, dependencies313, (_ref) => {
+  var typed3 = _ref.typed, config4 = _ref.config, add3 = _ref.add, numeric3 = _ref.numeric;
   var sum3 = createSum({
     typed: typed3,
     config: config4,
     add: add3,
     numeric: numeric3
   });
-  return typed3(name306, {
+  return typed3(name312, {
     "...any": function any(args) {
       args = lastDimToZeroBase(args);
       try {
@@ -42553,23 +41947,10 @@ var createSumTransform = /* @__PURE__ */ factory(name306, dependencies307, (_ref
 });
 
 // node_modules/mathjs/lib/esm/expression/transform/quantileSeq.transform.js
-var name307 = "quantileSeq";
-var dependencies308 = ["typed", "bignumber", "add", "subtract", "divide", "multiply", "partitionSelect", "compare", "isInteger", "smaller", "smallerEq", "larger"];
-var createQuantileSeqTransform = /* @__PURE__ */ factory(name307, dependencies308, (_ref) => {
-  var {
-    typed: typed3,
-    bignumber: bignumber2,
-    add: add3,
-    subtract: subtract2,
-    divide: divide3,
-    multiply: multiply2,
-    partitionSelect: partitionSelect2,
-    compare: compare2,
-    isInteger: isInteger3,
-    smaller: smaller2,
-    smallerEq: smallerEq2,
-    larger: larger2
-  } = _ref;
+var name313 = "quantileSeq";
+var dependencies314 = ["typed", "bignumber", "add", "subtract", "divide", "multiply", "partitionSelect", "compare", "isInteger", "smaller", "smallerEq", "larger", "mapSlices"];
+var createQuantileSeqTransform = /* @__PURE__ */ factory(name313, dependencies314, (_ref) => {
+  var typed3 = _ref.typed, bignumber2 = _ref.bignumber, add3 = _ref.add, subtract2 = _ref.subtract, divide3 = _ref.divide, multiply2 = _ref.multiply, partitionSelect2 = _ref.partitionSelect, compare2 = _ref.compare, isInteger4 = _ref.isInteger, smaller2 = _ref.smaller, smallerEq2 = _ref.smallerEq, larger2 = _ref.larger, mapSlices2 = _ref.mapSlices;
   var quantileSeq2 = createQuantileSeq({
     typed: typed3,
     bignumber: bignumber2,
@@ -42579,10 +41960,11 @@ var createQuantileSeqTransform = /* @__PURE__ */ factory(name307, dependencies30
     multiply: multiply2,
     partitionSelect: partitionSelect2,
     compare: compare2,
-    isInteger: isInteger3,
+    isInteger: isInteger4,
     smaller: smaller2,
     smallerEq: smallerEq2,
-    larger: larger2
+    larger: larger2,
+    mapSlices: mapSlices2
   });
   return typed3("quantileSeq", {
     "Array | Matrix, number | BigNumber": quantileSeq2,
@@ -42602,20 +41984,16 @@ var createQuantileSeqTransform = /* @__PURE__ */ factory(name307, dependencies30
 });
 
 // node_modules/mathjs/lib/esm/expression/transform/cumsum.transform.js
-var name308 = "cumsum";
-var dependencies309 = ["typed", "add", "unaryPlus"];
-var createCumSumTransform = /* @__PURE__ */ factory(name308, dependencies309, (_ref) => {
-  var {
-    typed: typed3,
-    add: add3,
-    unaryPlus: unaryPlus2
-  } = _ref;
+var name314 = "cumsum";
+var dependencies315 = ["typed", "add", "unaryPlus"];
+var createCumSumTransform = /* @__PURE__ */ factory(name314, dependencies315, (_ref) => {
+  var typed3 = _ref.typed, add3 = _ref.add, unaryPlus2 = _ref.unaryPlus;
   var cumsum2 = createCumSum({
     typed: typed3,
     add: add3,
     unaryPlus: unaryPlus2
   });
-  return typed3(name308, {
+  return typed3(name314, {
     "...any": function any(args) {
       if (args.length === 2 && isCollection(args[0])) {
         var dim = args[1];
@@ -42637,28 +42015,20 @@ var createCumSumTransform = /* @__PURE__ */ factory(name308, dependencies309, (_
 });
 
 // node_modules/mathjs/lib/esm/expression/transform/variance.transform.js
-var name309 = "variance";
-var dependencies310 = ["typed", "add", "subtract", "multiply", "divide", "apply", "isNaN"];
-var createVarianceTransform = /* @__PURE__ */ factory(name309, dependencies310, (_ref) => {
-  var {
-    typed: typed3,
-    add: add3,
-    subtract: subtract2,
-    multiply: multiply2,
-    divide: divide3,
-    apply: apply2,
-    isNaN: isNaN3
-  } = _ref;
+var name315 = "variance";
+var dependencies316 = ["typed", "add", "subtract", "multiply", "divide", "mapSlices", "isNaN"];
+var createVarianceTransform = /* @__PURE__ */ factory(name315, dependencies316, (_ref) => {
+  var typed3 = _ref.typed, add3 = _ref.add, subtract2 = _ref.subtract, multiply2 = _ref.multiply, divide3 = _ref.divide, mapSlices2 = _ref.mapSlices, mathIsNaN = _ref.isNaN;
   var variance2 = createVariance({
     typed: typed3,
     add: add3,
     subtract: subtract2,
     multiply: multiply2,
     divide: divide3,
-    apply: apply2,
-    isNaN: isNaN3
+    mapSlices: mapSlices2,
+    isNaN: mathIsNaN
   });
-  return typed3(name309, {
+  return typed3(name315, {
     "...any": function any(args) {
       args = lastDimToZeroBase(args);
       try {
@@ -42673,22 +42043,17 @@ var createVarianceTransform = /* @__PURE__ */ factory(name309, dependencies310, 
 });
 
 // node_modules/mathjs/lib/esm/expression/transform/print.transform.js
-var name310 = "print";
-var dependencies311 = ["typed", "matrix", "zeros", "add"];
-var createPrintTransform = /* @__PURE__ */ factory(name310, dependencies311, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    zeros: zeros3,
-    add: add3
-  } = _ref;
+var name316 = "print";
+var dependencies317 = ["typed", "matrix", "zeros", "add"];
+var createPrintTransform = /* @__PURE__ */ factory(name316, dependencies317, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, zeros3 = _ref.zeros, add3 = _ref.add;
   var print2 = createPrint({
     typed: typed3,
     matrix: matrix2,
     zeros: zeros3,
     add: add3
   });
-  return typed3(name310, {
+  return typed3(name316, {
     "string, Object | Array": function string_Object__Array(template, values) {
       return print2(_convertTemplateToZeroBasedIndex(template), values);
     },
@@ -42714,21 +42079,15 @@ var createPrintTransform = /* @__PURE__ */ factory(name310, dependencies311, (_r
 });
 
 // node_modules/mathjs/lib/esm/expression/transform/and.transform.js
-var name311 = "and";
-var dependencies312 = ["typed", "matrix", "zeros", "add", "equalScalar", "not", "concat"];
-var createAndTransform = /* @__PURE__ */ factory(name311, dependencies312, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    equalScalar: equalScalar2,
-    zeros: zeros3,
-    not: not2,
-    concat: concat3
-  } = _ref;
+var name317 = "and";
+var dependencies318 = ["typed", "matrix", "zeros", "add", "equalScalar", "isZero", "not", "concat"];
+var createAndTransform = /* @__PURE__ */ factory(name317, dependencies318, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, equalScalar2 = _ref.equalScalar, isZero2 = _ref.isZero, zeros3 = _ref.zeros, not2 = _ref.not, concat3 = _ref.concat;
   var and2 = createAnd({
     typed: typed3,
     matrix: matrix2,
     equalScalar: equalScalar2,
+    isZero: isZero2,
     zeros: zeros3,
     not: not2,
     concat: concat3
@@ -42748,16 +42107,10 @@ var createAndTransform = /* @__PURE__ */ factory(name311, dependencies312, (_ref
 });
 
 // node_modules/mathjs/lib/esm/expression/transform/or.transform.js
-var name312 = "or";
-var dependencies313 = ["typed", "matrix", "equalScalar", "DenseMatrix", "concat"];
-var createOrTransform = /* @__PURE__ */ factory(name312, dependencies313, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    equalScalar: equalScalar2,
-    DenseMatrix: DenseMatrix2,
-    concat: concat3
-  } = _ref;
+var name318 = "or";
+var dependencies319 = ["typed", "matrix", "equalScalar", "DenseMatrix", "concat"];
+var createOrTransform = /* @__PURE__ */ factory(name318, dependencies319, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, equalScalar2 = _ref.equalScalar, DenseMatrix2 = _ref.DenseMatrix, concat3 = _ref.concat;
   var or2 = createOr({
     typed: typed3,
     matrix: matrix2,
@@ -42779,22 +42132,42 @@ var createOrTransform = /* @__PURE__ */ factory(name312, dependencies313, (_ref)
   isTransformFunction: true
 });
 
-// node_modules/mathjs/lib/esm/expression/transform/bitAnd.transform.js
-var name313 = "bitAnd";
-var dependencies314 = ["typed", "matrix", "zeros", "add", "equalScalar", "not", "concat"];
-var createBitAndTransform = /* @__PURE__ */ factory(name313, dependencies314, (_ref) => {
-  var {
+// node_modules/mathjs/lib/esm/expression/transform/nullish.transform.js
+var name319 = "nullish";
+var dependencies320 = ["typed", "matrix", "size", "flatten", "deepEqual"];
+var createNullishTransform = /* @__PURE__ */ factory(name319, dependencies320, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, size2 = _ref.size, flatten3 = _ref.flatten, deepEqual2 = _ref.deepEqual;
+  var nullish2 = createNullish({
     typed: typed3,
     matrix: matrix2,
-    equalScalar: equalScalar2,
-    zeros: zeros3,
-    not: not2,
-    concat: concat3
-  } = _ref;
+    size: size2,
+    flatten: flatten3,
+    deepEqual: deepEqual2
+  });
+  function nullishTransform(args, math2, scope) {
+    var left = args[0].compile().evaluate(scope);
+    if (!isCollection(left) && left != null && left !== void 0) {
+      return left;
+    }
+    var right = args[1].compile().evaluate(scope);
+    return nullish2(left, right);
+  }
+  nullishTransform.rawArgs = true;
+  return nullishTransform;
+}, {
+  isTransformFunction: true
+});
+
+// node_modules/mathjs/lib/esm/expression/transform/bitAnd.transform.js
+var name320 = "bitAnd";
+var dependencies321 = ["typed", "matrix", "zeros", "add", "equalScalar", "isZero", "not", "concat"];
+var createBitAndTransform = /* @__PURE__ */ factory(name320, dependencies321, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, equalScalar2 = _ref.equalScalar, isZero2 = _ref.isZero, zeros3 = _ref.zeros, not2 = _ref.not, concat3 = _ref.concat;
   var bitAnd2 = createBitAnd({
     typed: typed3,
     matrix: matrix2,
     equalScalar: equalScalar2,
+    isZero: isZero2,
     zeros: zeros3,
     not: not2,
     concat: concat3
@@ -42819,16 +42192,10 @@ var createBitAndTransform = /* @__PURE__ */ factory(name313, dependencies314, (_
 });
 
 // node_modules/mathjs/lib/esm/expression/transform/bitOr.transform.js
-var name314 = "bitOr";
-var dependencies315 = ["typed", "matrix", "equalScalar", "DenseMatrix", "concat"];
-var createBitOrTransform = /* @__PURE__ */ factory(name314, dependencies315, (_ref) => {
-  var {
-    typed: typed3,
-    matrix: matrix2,
-    equalScalar: equalScalar2,
-    DenseMatrix: DenseMatrix2,
-    concat: concat3
-  } = _ref;
+var name321 = "bitOr";
+var dependencies322 = ["typed", "matrix", "equalScalar", "DenseMatrix", "concat"];
+var createBitOrTransform = /* @__PURE__ */ factory(name321, dependencies322, (_ref) => {
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, equalScalar2 = _ref.equalScalar, DenseMatrix2 = _ref.DenseMatrix, concat3 = _ref.concat;
   var bitOr2 = createBitOr({
     typed: typed3,
     matrix: matrix2,
@@ -42856,6 +42223,33 @@ var createBitOrTransform = /* @__PURE__ */ factory(name314, dependencies315, (_r
   return bitOrTransform;
 }, {
   isTransformFunction: true
+});
+
+// node_modules/mathjs/lib/esm/function/fraction/num.js
+var name322 = "num";
+var dependencies323 = ["typed", "fraction"];
+var createNum = /* @__PURE__ */ factory(name322, dependencies323, (_ref) => {
+  var typed3 = _ref.typed, fraction2 = _ref.fraction;
+  return typed3(name322, {
+    Fraction: (x) => x.s * x.n,
+    BigNumber: (x) => {
+      var f = fraction2(x);
+      return f.s * f.n;
+    },
+    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap2(x, self2))
+  });
+});
+
+// node_modules/mathjs/lib/esm/function/fraction/den.js
+var name323 = "den";
+var dependencies324 = ["typed", "fraction"];
+var createDen = /* @__PURE__ */ factory(name323, dependencies324, (_ref) => {
+  var typed3 = _ref.typed, fraction2 = _ref.fraction;
+  return typed3(name323, {
+    Fraction: (x) => x.d,
+    BigNumber: (x) => fraction2(x).d,
+    "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap2(x, self2))
+  });
 });
 
 // node_modules/mathjs/lib/esm/entry/pureFunctionsAny.generated.js
@@ -42915,7 +42309,8 @@ var tau2 = /* @__PURE__ */ createTau({
 var _true = /* @__PURE__ */ createTrue({});
 var version2 = /* @__PURE__ */ createVersion({});
 var DenseMatrix = /* @__PURE__ */ createDenseMatrixClass({
-  Matrix
+  Matrix,
+  config
 });
 var efimovFactor = /* @__PURE__ */ createEfimovFactor({
   BigNumber,
@@ -43057,19 +42452,16 @@ var hex = /* @__PURE__ */ createHex({
 var im = /* @__PURE__ */ createIm({
   typed: typed2
 });
-var isInteger2 = /* @__PURE__ */ createIsInteger({
+var isBounded = /* @__PURE__ */ createIsBounded({
   typed: typed2
 });
-var isNegative = /* @__PURE__ */ createIsNegative({
-  config,
+var isNaN2 = /* @__PURE__ */ createIsNaN({
   typed: typed2
 });
-var isPositive = /* @__PURE__ */ createIsPositive({
-  config,
+var isNumeric = /* @__PURE__ */ createIsNumeric({
   typed: typed2
 });
-var isZero = /* @__PURE__ */ createIsZero({
-  equalScalar,
+var isPrime = /* @__PURE__ */ createIsPrime({
   typed: typed2
 });
 var LOG2E = /* @__PURE__ */ createLOG2E({
@@ -43091,6 +42483,11 @@ var log24 = /* @__PURE__ */ createLog2({
   typed: typed2
 });
 var map2 = /* @__PURE__ */ createMap2({
+  typed: typed2
+});
+var mode = /* @__PURE__ */ createMode({
+  isNaN: isNaN2,
+  isNumeric,
   typed: typed2
 });
 var multiplyScalar = /* @__PURE__ */ createMultiplyScalar({
@@ -43133,9 +42530,7 @@ var sign3 = /* @__PURE__ */ createSign({
 var sin2 = /* @__PURE__ */ createSin({
   typed: typed2
 });
-var SparseMatrix = /* @__PURE__ */ createSparseMatrixClass({
-  Matrix,
-  equalScalar,
+var size = /* @__PURE__ */ createSize({
   typed: typed2
 });
 var splitUnit = /* @__PURE__ */ createSplitUnit({
@@ -43153,6 +42548,9 @@ var subtractScalar = /* @__PURE__ */ createSubtractScalar({
 var tan2 = /* @__PURE__ */ createTan({
   typed: typed2
 });
+var toBest = /* @__PURE__ */ createToBest({
+  typed: typed2
+});
 var typeOf2 = /* @__PURE__ */ createTypeOf({
   typed: typed2
 });
@@ -43163,10 +42561,6 @@ var acosh3 = /* @__PURE__ */ createAcosh({
 });
 var acsch = /* @__PURE__ */ createAcsch({
   BigNumber,
-  typed: typed2
-});
-var apply = /* @__PURE__ */ createApply({
-  isInteger: isInteger2,
   typed: typed2
 });
 var asec = /* @__PURE__ */ createAsec({
@@ -43189,14 +42583,33 @@ var csch = /* @__PURE__ */ createCsch({
   BigNumber,
   typed: typed2
 });
-var isNaN2 = /* @__PURE__ */ createIsNaN({
+var dot = /* @__PURE__ */ createDot({
+  addScalar,
+  conj,
+  multiplyScalar,
+  size,
   typed: typed2
 });
-var isPrime = /* @__PURE__ */ createIsPrime({
+var hasNumericValue = /* @__PURE__ */ createHasNumericValue({
+  isNumeric,
+  typed: typed2
+});
+var isFinite2 = /* @__PURE__ */ createIsFinite({
+  isBounded,
+  map: map2,
+  typed: typed2
+});
+var isNegative = /* @__PURE__ */ createIsNegative({
+  config,
+  typed: typed2
+});
+var isZero = /* @__PURE__ */ createIsZero({
+  equalScalar,
   typed: typed2
 });
 var randomInt = /* @__PURE__ */ createRandomInt({
   config,
+  log2: log24,
   typed: typed2
 });
 var sech = /* @__PURE__ */ createSech({
@@ -43204,10 +42617,6 @@ var sech = /* @__PURE__ */ createSech({
   typed: typed2
 });
 var sinh4 = /* @__PURE__ */ createSinh({
-  typed: typed2
-});
-var sparse = /* @__PURE__ */ createSparse({
-  SparseMatrix,
   typed: typed2
 });
 var sqrt2 = /* @__PURE__ */ createSqrt({
@@ -43230,6 +42639,11 @@ var acoth = /* @__PURE__ */ createAcoth({
   config,
   typed: typed2
 });
+var asin2 = /* @__PURE__ */ createAsin({
+  Complex: Complex2,
+  config,
+  typed: typed2
+});
 var bin = /* @__PURE__ */ createBin({
   format: format4,
   typed: typed2
@@ -43242,23 +42656,16 @@ var fraction = /* @__PURE__ */ createFraction({
   Fraction: Fraction2,
   typed: typed2
 });
-var isNumeric = /* @__PURE__ */ createIsNumeric({
+var isPositive = /* @__PURE__ */ createIsPositive({
+  config,
   typed: typed2
 });
-var matrix = /* @__PURE__ */ createMatrix({
-  DenseMatrix,
-  Matrix,
-  SparseMatrix,
+var num = /* @__PURE__ */ createNum({
+  fraction,
   typed: typed2
 });
-var matrixFromFunction = /* @__PURE__ */ createMatrixFromFunction({
-  isZero,
-  matrix,
-  typed: typed2
-});
-var mode = /* @__PURE__ */ createMode({
-  isNaN: isNaN2,
-  isNumeric,
+var den = /* @__PURE__ */ createDen({
+  fraction,
   typed: typed2
 });
 var numeric2 = /* @__PURE__ */ createNumeric({
@@ -43272,18 +42679,100 @@ var prod = /* @__PURE__ */ createProd({
   numeric: numeric2,
   typed: typed2
 });
-var reshape2 = /* @__PURE__ */ createReshape({
-  isInteger: isInteger2,
+var SparseMatrix = /* @__PURE__ */ createSparseMatrixClass({
+  Matrix,
+  isZero,
+  numeric: numeric2,
+  typed: typed2
+});
+var unaryPlus = /* @__PURE__ */ createUnaryPlus({
+  config,
+  numeric: numeric2,
+  typed: typed2
+});
+var count = /* @__PURE__ */ createCount({
+  prod,
+  size,
+  typed: typed2
+});
+var divideScalar = /* @__PURE__ */ createDivideScalar({
+  numeric: numeric2,
+  typed: typed2
+});
+var log3 = /* @__PURE__ */ createLog({
+  Complex: Complex2,
+  config,
+  divideScalar,
+  typeOf: typeOf2,
+  typed: typed2
+});
+var matrix = /* @__PURE__ */ createMatrix({
+  DenseMatrix,
+  Matrix,
+  SparseMatrix,
+  typed: typed2
+});
+var matrixFromFunction = /* @__PURE__ */ createMatrixFromFunction({
+  isZero,
   matrix,
   typed: typed2
 });
-var size = /* @__PURE__ */ createSize({
+var multiply = /* @__PURE__ */ createMultiply({
+  addScalar,
+  dot,
+  isZero,
   matrix,
+  multiplyScalar,
+  typed: typed2
+});
+var nthRoot = /* @__PURE__ */ createNthRoot({
+  BigNumber,
+  matrix,
+  typed: typed2
+});
+var ones = /* @__PURE__ */ createOnes({
+  BigNumber,
   config,
+  matrix,
+  typed: typed2
+});
+var resize2 = /* @__PURE__ */ createResize({
+  config,
+  matrix
+});
+var smaller = /* @__PURE__ */ createSmaller({
+  DenseMatrix,
+  SparseMatrix,
+  bignumber,
+  config,
+  matrix,
+  typed: typed2
+});
+var sparse = /* @__PURE__ */ createSparse({
+  SparseMatrix,
+  typed: typed2
+});
+var subtract = /* @__PURE__ */ createSubtract({
+  DenseMatrix,
+  matrix,
+  subtractScalar,
+  typed: typed2
+});
+var to = /* @__PURE__ */ createTo({
+  matrix,
   typed: typed2
 });
 var transpose = /* @__PURE__ */ createTranspose({
   matrix,
+  typed: typed2
+});
+var usolve = /* @__PURE__ */ createUsolve({
+  DenseMatrix,
+  divideScalar,
+  isZero,
+  matrix,
+  multiplyScalar,
+  subtractScalar,
   typed: typed2
 });
 var xgcd = /* @__PURE__ */ createXgcd({
@@ -43298,9 +42787,31 @@ var zeros2 = /* @__PURE__ */ createZeros({
   matrix,
   typed: typed2
 });
-var asin2 = /* @__PURE__ */ createAsin({
-  Complex: Complex2,
-  config,
+var add2 = /* @__PURE__ */ createAdd({
+  DenseMatrix,
+  addScalar,
+  matrix,
+  typed: typed2
+});
+var atan22 = /* @__PURE__ */ createAtan2({
+  BigNumber,
+  DenseMatrix,
+  matrix,
+  typed: typed2
+});
+var bitAnd = /* @__PURE__ */ createBitAnd({
+  matrix,
+  typed: typed2
+});
+var bitOr = /* @__PURE__ */ createBitOr({
+  DenseMatrix,
+  matrix,
+  typed: typed2
+});
+var bitXor2 = /* @__PURE__ */ createBitXor({
+  DenseMatrix,
+  SparseMatrix,
+  matrix,
   typed: typed2
 });
 var cbrt4 = /* @__PURE__ */ createCbrt({
@@ -43313,243 +42824,22 @@ var cbrt4 = /* @__PURE__ */ createCbrt({
   typed: typed2,
   unaryMinus
 });
-var concat2 = /* @__PURE__ */ createConcat({
-  isInteger: isInteger2,
-  matrix,
-  typed: typed2
-});
-var count = /* @__PURE__ */ createCount({
-  prod,
-  size,
-  typed: typed2
-});
-var ctranspose = /* @__PURE__ */ createCtranspose({
-  conj,
-  transpose,
-  typed: typed2
-});
-var diag = /* @__PURE__ */ createDiag({
-  DenseMatrix,
-  SparseMatrix,
-  matrix,
-  typed: typed2
-});
-var divideScalar = /* @__PURE__ */ createDivideScalar({
-  numeric: numeric2,
-  typed: typed2
-});
-var dotDivide = /* @__PURE__ */ createDotDivide({
-  DenseMatrix,
-  concat: concat2,
-  divideScalar,
-  equalScalar,
-  matrix,
-  typed: typed2
-});
-var equal = /* @__PURE__ */ createEqual({
-  DenseMatrix,
-  concat: concat2,
-  equalScalar,
-  matrix,
-  typed: typed2
-});
-var hasNumericValue = /* @__PURE__ */ createHasNumericValue({
-  isNumeric,
-  typed: typed2
-});
-var identity = /* @__PURE__ */ createIdentity({
-  BigNumber,
-  DenseMatrix,
-  SparseMatrix,
-  config,
-  matrix,
-  typed: typed2
-});
-var kron = /* @__PURE__ */ createKron({
-  matrix,
-  multiplyScalar,
-  typed: typed2
-});
-var largerEq = /* @__PURE__ */ createLargerEq({
-  DenseMatrix,
-  concat: concat2,
-  config,
-  matrix,
-  typed: typed2
-});
-var leftShift = /* @__PURE__ */ createLeftShift({
-  DenseMatrix,
-  concat: concat2,
-  equalScalar,
-  matrix,
-  typed: typed2,
-  zeros: zeros2
-});
-var lsolve = /* @__PURE__ */ createLsolve({
-  DenseMatrix,
-  divideScalar,
-  equalScalar,
-  matrix,
-  multiplyScalar,
-  subtractScalar,
-  typed: typed2
-});
-var matrixFromColumns = /* @__PURE__ */ createMatrixFromColumns({
-  flatten: flatten2,
-  matrix,
-  size,
-  typed: typed2
-});
-var nthRoot = /* @__PURE__ */ createNthRoot({
-  BigNumber,
-  concat: concat2,
-  equalScalar,
-  matrix,
-  typed: typed2
-});
-var ones = /* @__PURE__ */ createOnes({
-  BigNumber,
-  config,
-  matrix,
-  typed: typed2
-});
-var qr = /* @__PURE__ */ createQr({
-  addScalar,
-  complex,
-  conj,
-  divideScalar,
-  equal,
-  identity,
-  isZero,
-  matrix,
-  multiplyScalar,
-  sign: sign3,
-  sqrt: sqrt2,
-  subtractScalar,
-  typed: typed2,
-  unaryMinus,
-  zeros: zeros2
-});
-var resize2 = /* @__PURE__ */ createResize({
-  config,
-  matrix
-});
-var rightArithShift = /* @__PURE__ */ createRightArithShift({
-  DenseMatrix,
-  concat: concat2,
-  equalScalar,
-  matrix,
-  typed: typed2,
-  zeros: zeros2
-});
-var round2 = /* @__PURE__ */ createRound({
-  BigNumber,
-  DenseMatrix,
-  config,
-  equalScalar,
-  matrix,
-  typed: typed2,
-  zeros: zeros2
-});
-var smaller = /* @__PURE__ */ createSmaller({
-  DenseMatrix,
-  concat: concat2,
-  config,
-  matrix,
-  typed: typed2
-});
-var subtract = /* @__PURE__ */ createSubtract({
-  DenseMatrix,
-  concat: concat2,
-  equalScalar,
-  matrix,
-  subtractScalar,
-  typed: typed2,
-  unaryMinus
-});
-var to = /* @__PURE__ */ createTo({
-  concat: concat2,
-  matrix,
-  typed: typed2
-});
-var unaryPlus = /* @__PURE__ */ createUnaryPlus({
-  config,
-  numeric: numeric2,
-  typed: typed2
-});
-var usolve = /* @__PURE__ */ createUsolve({
-  DenseMatrix,
-  divideScalar,
-  equalScalar,
-  matrix,
-  multiplyScalar,
-  subtractScalar,
-  typed: typed2
-});
-var xor = /* @__PURE__ */ createXor({
-  DenseMatrix,
-  concat: concat2,
-  matrix,
-  typed: typed2
-});
-var add2 = /* @__PURE__ */ createAdd({
-  DenseMatrix,
-  SparseMatrix,
-  addScalar,
-  concat: concat2,
-  equalScalar,
-  matrix,
-  typed: typed2
-});
-var atan22 = /* @__PURE__ */ createAtan2({
-  BigNumber,
-  DenseMatrix,
-  concat: concat2,
-  equalScalar,
-  matrix,
-  typed: typed2
-});
-var bitAnd = /* @__PURE__ */ createBitAnd({
-  concat: concat2,
-  equalScalar,
-  matrix,
-  typed: typed2
-});
-var bitOr = /* @__PURE__ */ createBitOr({
-  DenseMatrix,
-  concat: concat2,
-  equalScalar,
-  matrix,
-  typed: typed2
-});
-var bitXor2 = /* @__PURE__ */ createBitXor({
-  DenseMatrix,
-  concat: concat2,
-  matrix,
-  typed: typed2
-});
-var catalan = /* @__PURE__ */ createCatalan({
-  addScalar,
-  combinations,
-  divideScalar,
-  isInteger: isInteger2,
-  isNegative,
-  multiplyScalar,
-  typed: typed2
-});
 var compare = /* @__PURE__ */ createCompare({
   BigNumber,
   DenseMatrix,
   Fraction: Fraction2,
-  concat: concat2,
   config,
-  equalScalar,
   matrix,
   typed: typed2
 });
 var compareText2 = /* @__PURE__ */ createCompareText({
-  concat: concat2,
   matrix,
+  typed: typed2
+});
+var cross = /* @__PURE__ */ createCross({
+  matrix,
+  multiply,
+  subtract,
   typed: typed2
 });
 var cumsum = /* @__PURE__ */ createCumSum({
@@ -43557,57 +42847,34 @@ var cumsum = /* @__PURE__ */ createCumSum({
   typed: typed2,
   unaryPlus
 });
-var deepEqual = /* @__PURE__ */ createDeepEqual({
-  equal,
-  typed: typed2
-});
-var diff = /* @__PURE__ */ createDiff({
-  matrix,
-  number,
-  subtract,
-  typed: typed2
-});
-var distance = /* @__PURE__ */ createDistance({
-  abs: abs2,
-  addScalar,
-  deepEqual,
+var det = /* @__PURE__ */ createDet({
   divideScalar,
-  multiplyScalar,
-  sqrt: sqrt2,
-  subtractScalar,
-  typed: typed2
-});
-var dot = /* @__PURE__ */ createDot({
-  addScalar,
-  conj,
-  multiplyScalar,
-  size,
-  typed: typed2
-});
-var equalText = /* @__PURE__ */ createEqualText({
-  compareText: compareText2,
   isZero,
+  matrix,
+  multiply,
+  subtractScalar,
+  typed: typed2,
+  unaryMinus
+});
+var diag = /* @__PURE__ */ createDiag({
+  DenseMatrix,
+  SparseMatrix,
+  matrix,
   typed: typed2
 });
-var floor2 = /* @__PURE__ */ createFloor({
+var dotDivide = /* @__PURE__ */ createDotDivide({
   DenseMatrix,
-  config,
-  equalScalar,
+  SparseMatrix,
+  divideScalar,
   matrix,
-  round: round2,
-  typed: typed2,
-  zeros: zeros2
+  typed: typed2
 });
-var gcd2 = /* @__PURE__ */ createGcd({
-  BigNumber,
+var equal = /* @__PURE__ */ createEqual({
   DenseMatrix,
-  concat: concat2,
-  config,
+  SparseMatrix,
   equalScalar,
   matrix,
-  round: round2,
-  typed: typed2,
-  zeros: zeros2
+  typed: typed2
 });
 var hypot3 = /* @__PURE__ */ createHypot({
   abs: abs2,
@@ -43627,29 +42894,60 @@ var Index = /* @__PURE__ */ createIndexClass({
   ImmutableDenseMatrix,
   getMatrixDataType
 });
-var larger = /* @__PURE__ */ createLarger({
+var intersect = /* @__PURE__ */ createIntersect({
+  abs: abs2,
+  add: add2,
+  addScalar,
+  config,
+  divideScalar,
+  equalScalar,
+  flatten: flatten2,
+  isNumeric,
+  isZero,
+  matrix,
+  multiply,
+  multiplyScalar,
+  smaller,
+  subtract,
+  typed: typed2
+});
+var isInteger3 = /* @__PURE__ */ createIsInteger({
+  equal,
+  typed: typed2
+});
+var kron = /* @__PURE__ */ createKron({
+  matrix,
+  multiplyScalar,
+  typed: typed2
+});
+var largerEq = /* @__PURE__ */ createLargerEq({
   DenseMatrix,
-  concat: concat2,
+  SparseMatrix,
   config,
   matrix,
   typed: typed2
 });
-var log3 = /* @__PURE__ */ createLog({
-  Complex: Complex2,
-  config,
-  divideScalar,
-  typed: typed2
+var leftShift = /* @__PURE__ */ createLeftShift({
+  DenseMatrix,
+  isZero,
+  matrix,
+  typed: typed2,
+  zeros: zeros2
 });
-var lsolveAll = /* @__PURE__ */ createLsolveAll({
+var lsolve = /* @__PURE__ */ createLsolve({
   DenseMatrix,
   divideScalar,
-  equalScalar,
+  isZero,
   matrix,
   multiplyScalar,
   subtractScalar,
   typed: typed2
 });
-var matrixFromRows = /* @__PURE__ */ createMatrixFromRows({
+var mapSlices = /* @__PURE__ */ createMapSlices({
+  isInteger: isInteger3,
+  typed: typed2
+});
+var matrixFromColumns = /* @__PURE__ */ createMatrixFromColumns({
   flatten: flatten2,
   matrix,
   size,
@@ -43657,26 +42955,18 @@ var matrixFromRows = /* @__PURE__ */ createMatrixFromRows({
 });
 var min2 = /* @__PURE__ */ createMin({
   config,
+  isNaN: isNaN2,
   numeric: numeric2,
   smaller,
   typed: typed2
 });
-var mod2 = /* @__PURE__ */ createMod({
-  DenseMatrix,
-  concat: concat2,
-  config,
-  equalScalar,
-  matrix,
-  round: round2,
-  typed: typed2,
-  zeros: zeros2
-});
-var multiply = /* @__PURE__ */ createMultiply({
-  addScalar,
-  dot,
-  equalScalar,
-  matrix,
-  multiplyScalar,
+var multinomial = /* @__PURE__ */ createMultinomial({
+  add: add2,
+  combinations,
+  isInteger: isInteger3,
+  isNegative,
+  multiply,
+  size,
   typed: typed2
 });
 var nthRoots = /* @__PURE__ */ createNthRoots({
@@ -43687,8 +42977,6 @@ var nthRoots = /* @__PURE__ */ createNthRoots({
 });
 var or = /* @__PURE__ */ createOr({
   DenseMatrix,
-  concat: concat2,
-  equalScalar,
   matrix,
   typed: typed2
 });
@@ -43698,24 +42986,32 @@ var partitionSelect = /* @__PURE__ */ createPartitionSelect({
   isNumeric,
   typed: typed2
 });
-var rightLogShift = /* @__PURE__ */ createRightLogShift({
+var reshape2 = /* @__PURE__ */ createReshape({
+  isInteger: isInteger3,
+  matrix,
+  typed: typed2
+});
+var rightArithShift = /* @__PURE__ */ createRightArithShift({
   DenseMatrix,
-  concat: concat2,
-  equalScalar,
+  isZero,
   matrix,
   typed: typed2,
   zeros: zeros2
 });
-var slu = /* @__PURE__ */ createSlu({
+var round2 = /* @__PURE__ */ createRound({
+  BigNumber,
+  DenseMatrix,
+  config,
+  isZero,
+  matrix,
+  typed: typed2,
+  zeros: zeros2
+});
+var smallerEq = /* @__PURE__ */ createSmallerEq({
+  DenseMatrix,
   SparseMatrix,
-  abs: abs2,
-  add: add2,
-  divideScalar,
-  larger,
-  largerEq,
-  multiply,
-  subtract,
-  transpose,
+  config,
+  matrix,
   typed: typed2
 });
 var subset = /* @__PURE__ */ createSubset({
@@ -43738,10 +43034,16 @@ var trace = /* @__PURE__ */ createTrace({
 var usolveAll = /* @__PURE__ */ createUsolveAll({
   DenseMatrix,
   divideScalar,
-  equalScalar,
+  isZero,
   matrix,
   multiplyScalar,
   subtractScalar,
+  typed: typed2
+});
+var xor = /* @__PURE__ */ createXor({
+  DenseMatrix,
+  SparseMatrix,
+  matrix,
   typed: typed2
 });
 var zpk2tf = /* @__PURE__ */ createZpk2tf({
@@ -43751,99 +43053,107 @@ var zpk2tf = /* @__PURE__ */ createZpk2tf({
   number,
   typed: typed2
 });
-var ceil2 = /* @__PURE__ */ createCeil({
-  DenseMatrix,
+var bernoulli = /* @__PURE__ */ createBernoulli({
+  BigNumber,
+  Fraction: Fraction2,
   config,
-  equalScalar,
-  matrix,
-  round: round2,
-  typed: typed2,
-  zeros: zeros2
+  isInteger: isInteger3,
+  number,
+  typed: typed2
+});
+var catalan = /* @__PURE__ */ createCatalan({
+  bigint,
+  bignumber,
+  divideScalar,
+  isInteger: isInteger3,
+  isNegative,
+  multiplyScalar,
+  number,
+  typeOf: typeOf2,
+  typed: typed2
 });
 var compareNatural = /* @__PURE__ */ createCompareNatural({
   compare,
   typed: typed2
 });
-var composition = /* @__PURE__ */ createComposition({
-  addScalar,
-  combinations,
-  isInteger: isInteger2,
-  isNegative,
-  isPositive,
-  larger,
+var concat2 = /* @__PURE__ */ createConcat({
+  isInteger: isInteger3,
+  matrix,
   typed: typed2
 });
-var cross = /* @__PURE__ */ createCross({
+var ctranspose = /* @__PURE__ */ createCtranspose({
+  conj,
+  transpose,
+  typed: typed2
+});
+var deepEqual = /* @__PURE__ */ createDeepEqual({
+  equal,
+  typed: typed2
+});
+var diff = /* @__PURE__ */ createDiff({
   matrix,
-  multiply,
+  number,
   subtract,
   typed: typed2
 });
-var det = /* @__PURE__ */ createDet({
-  divideScalar,
-  isZero,
-  matrix,
-  multiply,
-  subtractScalar,
-  typed: typed2,
-  unaryMinus
-});
 var dotMultiply = /* @__PURE__ */ createDotMultiply({
-  concat: concat2,
-  equalScalar,
   matrix,
   multiplyScalar,
   typed: typed2
 });
-var FibonacciHeap = /* @__PURE__ */ createFibonacciHeapClass({
-  larger,
-  smaller
+var equalText = /* @__PURE__ */ createEqualText({
+  compareText: compareText2,
+  isZero,
+  typed: typed2
 });
-var fix = /* @__PURE__ */ createFix({
-  Complex: Complex2,
+var floor2 = /* @__PURE__ */ createFloor({
   DenseMatrix,
-  ceil: ceil2,
-  equalScalar,
-  floor: floor2,
+  config,
+  isZero,
   matrix,
+  round: round2,
   typed: typed2,
   zeros: zeros2
+});
+var gcd2 = /* @__PURE__ */ createGcd({
+  BigNumber,
+  DenseMatrix,
+  concat: concat2,
+  config,
+  isZero,
+  matrix,
+  round: round2,
+  typed: typed2,
+  zeros: zeros2
+});
+var identity = /* @__PURE__ */ createIdentity({
+  BigNumber,
+  DenseMatrix,
+  SparseMatrix,
+  config,
+  matrix,
+  typed: typed2
 });
 var index = /* @__PURE__ */ createIndex({
   Index,
   typed: typed2
 });
-var intersect = /* @__PURE__ */ createIntersect({
+var inv = /* @__PURE__ */ createInv({
   abs: abs2,
-  add: add2,
   addScalar,
-  config,
+  det,
   divideScalar,
-  equalScalar,
-  flatten: flatten2,
-  isNumeric,
-  isZero,
+  identity,
   matrix,
   multiply,
-  multiplyScalar,
-  smaller,
-  subtract,
-  typed: typed2
-});
-var invmod = /* @__PURE__ */ createInvmod({
-  BigNumber,
-  add: add2,
-  config,
-  equal,
-  isInteger: isInteger2,
-  mod: mod2,
-  smaller,
   typed: typed2,
-  xgcd
+  unaryMinus
 });
-var lcm = /* @__PURE__ */ createLcm({
-  concat: concat2,
-  equalScalar,
+var larger = /* @__PURE__ */ createLarger({
+  DenseMatrix,
+  SparseMatrix,
+  bignumber,
+  config,
   matrix,
   typed: typed2
 });
@@ -43854,10 +43164,95 @@ var log1p2 = /* @__PURE__ */ createLog1p({
   log: log3,
   typed: typed2
 });
+var lsolveAll = /* @__PURE__ */ createLsolveAll({
+  DenseMatrix,
+  divideScalar,
+  isZero,
+  matrix,
+  multiplyScalar,
+  subtractScalar,
+  typed: typed2
+});
 var max2 = /* @__PURE__ */ createMax({
   config,
+  isNaN: isNaN2,
   larger,
   numeric: numeric2,
+  typed: typed2
+});
+var nullish = /* @__PURE__ */ createNullish({
+  deepEqual,
+  flatten: flatten2,
+  matrix,
+  size,
+  typed: typed2
+});
+var pinv = /* @__PURE__ */ createPinv({
+  Complex: Complex2,
+  add: add2,
+  ctranspose,
+  deepEqual,
+  divideScalar,
+  dot,
+  dotDivide,
+  equal,
+  inv,
+  matrix,
+  multiply,
+  typed: typed2
+});
+var pow2 = /* @__PURE__ */ createPow({
+  Complex: Complex2,
+  config,
+  fraction,
+  identity,
+  inv,
+  matrix,
+  multiply,
+  number,
+  typed: typed2
+});
+var qr = /* @__PURE__ */ createQr({
+  addScalar,
+  complex,
+  conj,
+  divideScalar,
+  identity,
+  isZero,
+  matrix,
+  multiplyScalar,
+  sign: sign3,
+  sqrt: sqrt2,
+  subtractScalar,
+  typed: typed2,
+  unaryMinus,
+  zeros: zeros2
+});
+var range = /* @__PURE__ */ createRange({
+  bignumber,
+  matrix,
+  add: add2,
+  config,
+  equal,
+  isPositive,
+  isZero,
+  larger,
+  largerEq,
+  smaller,
+  smallerEq,
+  typed: typed2
+});
+var rightLogShift = /* @__PURE__ */ createRightLogShift({
+  DenseMatrix,
+  isZero,
+  matrix,
+  typed: typed2,
+  zeros: zeros2
+});
+var row = /* @__PURE__ */ createRow({
+  Index,
+  matrix,
+  range,
   typed: typed2
 });
 var setCartesian = /* @__PURE__ */ createSetCartesian({
@@ -43890,11 +43285,16 @@ var setPowerset = /* @__PURE__ */ createSetPowerset({
   subset,
   typed: typed2
 });
-var smallerEq = /* @__PURE__ */ createSmallerEq({
-  DenseMatrix,
-  concat: concat2,
-  config,
-  matrix,
+var slu = /* @__PURE__ */ createSlu({
+  SparseMatrix,
+  abs: abs2,
+  add: add2,
+  divideScalar,
+  larger,
+  largerEq,
+  multiply,
+  subtract,
+  transpose,
   typed: typed2
 });
 var sort = /* @__PURE__ */ createSort({
@@ -43903,39 +43303,138 @@ var sort = /* @__PURE__ */ createSort({
   matrix,
   typed: typed2
 });
+var sqrtm = /* @__PURE__ */ createSqrtm({
+  abs: abs2,
+  add: add2,
+  identity,
+  inv,
+  map: map2,
+  max: max2,
+  multiply,
+  size,
+  sqrt: sqrt2,
+  subtract,
+  typed: typed2
+});
 var unequal = /* @__PURE__ */ createUnequal({
   DenseMatrix,
-  concat: concat2,
-  config,
+  SparseMatrix,
   equalScalar,
   matrix,
   typed: typed2
 });
 var and = /* @__PURE__ */ createAnd({
-  concat: concat2,
-  equalScalar,
   matrix,
   not,
   typed: typed2,
   zeros: zeros2
 });
-var range = /* @__PURE__ */ createRange({
-  bignumber,
-  matrix,
-  add: add2,
+var ceil2 = /* @__PURE__ */ createCeil({
+  DenseMatrix,
   config,
-  isPositive,
-  larger,
-  largerEq,
-  smaller,
-  smallerEq,
-  typed: typed2
+  isZero,
+  matrix,
+  round: round2,
+  typed: typed2,
+  zeros: zeros2
 });
-var row = /* @__PURE__ */ createRow({
+var column = /* @__PURE__ */ createColumn({
   Index,
   matrix,
   range,
   typed: typed2
+});
+var composition = /* @__PURE__ */ createComposition({
+  addScalar,
+  combinations,
+  isInteger: isInteger3,
+  isNegative,
+  isPositive,
+  larger,
+  typed: typed2
+});
+var distance = /* @__PURE__ */ createDistance({
+  abs: abs2,
+  addScalar,
+  deepEqual,
+  divideScalar,
+  multiplyScalar,
+  sqrt: sqrt2,
+  subtractScalar,
+  typed: typed2
+});
+var dotPow = /* @__PURE__ */ createDotPow({
+  DenseMatrix,
+  SparseMatrix,
+  matrix,
+  pow: pow2,
+  typed: typed2
+});
+var expm = /* @__PURE__ */ createExpm({
+  abs: abs2,
+  add: add2,
+  identity,
+  inv,
+  multiply,
+  typed: typed2
+});
+var fft = /* @__PURE__ */ createFft({
+  addScalar,
+  ceil: ceil2,
+  conj,
+  divideScalar,
+  dotDivide,
+  exp: exp2,
+  i,
+  log2: log24,
+  matrix,
+  multiplyScalar,
+  pow: pow2,
+  tau: tau2,
+  typed: typed2
+});
+var fix = /* @__PURE__ */ createFix({
+  Complex: Complex2,
+  DenseMatrix,
+  ceil: ceil2,
+  floor: floor2,
+  isZero,
+  matrix,
+  typed: typed2,
+  zeros: zeros2
+});
+var gamma = /* @__PURE__ */ createGamma({
+  BigNumber,
+  Complex: Complex2,
+  config,
+  multiplyScalar,
+  pow: pow2,
+  typed: typed2
+});
+var ifft = /* @__PURE__ */ createIfft({
+  conj,
+  dotDivide,
+  fft,
+  typed: typed2
+});
+var lcm = /* @__PURE__ */ createLcm({
+  matrix,
+  typed: typed2
+});
+var matrixFromRows = /* @__PURE__ */ createMatrixFromRows({
+  flatten: flatten2,
+  matrix,
+  size,
+  typed: typed2
+});
+var mod2 = /* @__PURE__ */ createMod({
+  DenseMatrix,
+  config,
+  isZero,
+  matrix,
+  round: round2,
+  typed: typed2,
+  zeros: zeros2
 });
 var setDifference = /* @__PURE__ */ createSetDifference({
   DenseMatrix,
@@ -43958,98 +43457,6 @@ var setSymDifference = /* @__PURE__ */ createSetSymDifference({
   setDifference,
   size,
   subset,
-  typed: typed2
-});
-var Spa = /* @__PURE__ */ createSpaClass({
-  FibonacciHeap,
-  addScalar,
-  equalScalar
-});
-var column = /* @__PURE__ */ createColumn({
-  Index,
-  matrix,
-  range,
-  typed: typed2
-});
-var inv = /* @__PURE__ */ createInv({
-  abs: abs2,
-  addScalar,
-  det,
-  divideScalar,
-  identity,
-  matrix,
-  multiply,
-  typed: typed2,
-  unaryMinus
-});
-var lup = /* @__PURE__ */ createLup({
-  DenseMatrix,
-  Spa,
-  SparseMatrix,
-  abs: abs2,
-  addScalar,
-  divideScalar,
-  equalScalar,
-  larger,
-  matrix,
-  multiplyScalar,
-  subtractScalar,
-  typed: typed2,
-  unaryMinus
-});
-var pinv = /* @__PURE__ */ createPinv({
-  Complex: Complex2,
-  add: add2,
-  ctranspose,
-  deepEqual,
-  divideScalar,
-  dot,
-  dotDivide,
-  equal,
-  inv,
-  matrix,
-  multiply,
-  typed: typed2
-});
-var pow2 = /* @__PURE__ */ createPow({
-  Complex: Complex2,
-  config,
-  fraction,
-  identity,
-  inv,
-  matrix,
-  multiply,
-  number,
-  typed: typed2
-});
-var setIntersect = /* @__PURE__ */ createSetIntersect({
-  DenseMatrix,
-  Index,
-  compareNatural,
-  size,
-  subset,
-  typed: typed2
-});
-var setUnion = /* @__PURE__ */ createSetUnion({
-  Index,
-  concat: concat2,
-  setIntersect,
-  setSymDifference,
-  size,
-  subset,
-  typed: typed2
-});
-var sqrtm = /* @__PURE__ */ createSqrtm({
-  abs: abs2,
-  add: add2,
-  identity,
-  inv,
-  map: map2,
-  max: max2,
-  multiply,
-  size,
-  sqrt: sqrt2,
-  subtract,
   typed: typed2
 });
 var Unit = /* @__PURE__ */ createUnitClass({
@@ -44080,22 +43487,17 @@ var wienDisplacement = /* @__PURE__ */ createWienDisplacement({
   Unit,
   config
 });
-var atomicMass = /* @__PURE__ */ createAtomicMass({
+var avogadro = /* @__PURE__ */ createAvogadro({
   BigNumber,
   Unit,
   config
 });
-var bohrMagneton = /* @__PURE__ */ createBohrMagneton({
+var bohrRadius = /* @__PURE__ */ createBohrRadius({
   BigNumber,
   Unit,
   config
 });
-var boltzmann = /* @__PURE__ */ createBoltzmann({
-  BigNumber,
-  Unit,
-  config
-});
-var conductanceQuantum = /* @__PURE__ */ createConductanceQuantum({
+var classicalElectronRadius = /* @__PURE__ */ createClassicalElectronRadius({
   BigNumber,
   Unit,
   config
@@ -44105,80 +43507,89 @@ var coulomb = /* @__PURE__ */ createCoulomb({
   Unit,
   config
 });
+var createUnit = /* @__PURE__ */ createCreateUnit({
+  Unit,
+  typed: typed2
+});
 var deuteronMass = /* @__PURE__ */ createDeuteronMass({
   BigNumber,
   Unit,
   config
 });
-var dotPow = /* @__PURE__ */ createDotPow({
-  DenseMatrix,
-  concat: concat2,
-  equalScalar,
-  matrix,
-  pow: pow2,
-  typed: typed2
-});
-var electricConstant = /* @__PURE__ */ createElectricConstant({
-  BigNumber,
-  Unit,
-  config
-});
-var elementaryCharge = /* @__PURE__ */ createElementaryCharge({
-  BigNumber,
-  Unit,
-  config
-});
-var expm = /* @__PURE__ */ createExpm({
+var eigs = /* @__PURE__ */ createEigs({
   abs: abs2,
   add: add2,
-  identity,
-  inv,
-  multiply,
-  typed: typed2
-});
-var faraday = /* @__PURE__ */ createFaraday({
-  BigNumber,
-  Unit,
-  config
-});
-var fft = /* @__PURE__ */ createFft({
   addScalar,
-  ceil: ceil2,
-  conj,
-  divideScalar,
-  dotDivide,
-  exp: exp2,
-  i,
-  log2: log24,
-  matrix,
-  multiplyScalar,
-  pow: pow2,
-  tau: tau2,
-  typed: typed2
-});
-var gamma = /* @__PURE__ */ createGamma({
-  BigNumber,
-  Complex: Complex2,
+  atan: atan3,
+  bignumber,
+  column,
+  complex,
   config,
+  cos: cos2,
+  diag,
+  divideScalar,
+  dot,
+  equalScalar,
+  flatten: flatten2,
+  im,
+  inv,
+  isZero,
+  larger,
+  matrix,
+  matrixFromColumns,
+  multiply,
   multiplyScalar,
-  pow: pow2,
-  typed: typed2
+  number,
+  qr,
+  re,
+  reshape: reshape2,
+  sin: sin2,
+  size,
+  smaller,
+  sqrt: sqrt2,
+  subtract,
+  typed: typed2,
+  usolve,
+  usolveAll
 });
-var gravitationConstant = /* @__PURE__ */ createGravitationConstant({
+var electronMass = /* @__PURE__ */ createElectronMass({
   BigNumber,
   Unit,
   config
 });
-var hartreeEnergy = /* @__PURE__ */ createHartreeEnergy({
+var factorial = /* @__PURE__ */ createFactorial({
+  gamma,
+  typed: typed2
+});
+var fermiCoupling = /* @__PURE__ */ createFermiCoupling({
   BigNumber,
   Unit,
   config
 });
-var ifft = /* @__PURE__ */ createIfft({
-  conj,
-  dotDivide,
-  fft,
-  typed: typed2
+var firstRadiation = /* @__PURE__ */ createFirstRadiation({
+  BigNumber,
+  Unit,
+  config
+});
+var gasConstant = /* @__PURE__ */ createGasConstant({
+  BigNumber,
+  Unit,
+  config
+});
+var gravity = /* @__PURE__ */ createGravity({
+  BigNumber,
+  Unit,
+  config
+});
+var invmod = /* @__PURE__ */ createInvmod({
+  BigNumber,
+  config,
+  equalScalar,
+  isInteger: isInteger3,
+  isZero,
+  mod: mod2,
+  typed: typed2,
+  xgcd
 });
 var klitzing = /* @__PURE__ */ createKlitzing({
   BigNumber,
@@ -44215,17 +43626,21 @@ var nuclearMagneton = /* @__PURE__ */ createNuclearMagneton({
   Unit,
   config
 });
-var planckCharge = /* @__PURE__ */ createPlanckCharge({
+var permutations = /* @__PURE__ */ createPermutations({
+  factorial,
+  typed: typed2
+});
+var planckConstant = /* @__PURE__ */ createPlanckConstant({
   BigNumber,
   Unit,
   config
 });
-var planckLength = /* @__PURE__ */ createPlanckLength({
+var planckMass = /* @__PURE__ */ createPlanckMass({
   BigNumber,
   Unit,
   config
 });
-var planckTemperature = /* @__PURE__ */ createPlanckTemperature({
+var planckTime = /* @__PURE__ */ createPlanckTime({
   BigNumber,
   Unit,
   config
@@ -44255,6 +43670,10 @@ var secondRadiation = /* @__PURE__ */ createSecondRadiation({
   Unit,
   config
 });
+var setSize = /* @__PURE__ */ createSetSize({
+  compareNatural,
+  typed: typed2
+});
 var speedOfLight = /* @__PURE__ */ createSpeedOfLight({
   BigNumber,
   Unit,
@@ -44270,43 +43689,53 @@ var thomsonCrossSection = /* @__PURE__ */ createThomsonCrossSection({
   Unit,
   config
 });
-var avogadro = /* @__PURE__ */ createAvogadro({
+var atomicMass = /* @__PURE__ */ createAtomicMass({
   BigNumber,
   Unit,
   config
 });
-var bohrRadius = /* @__PURE__ */ createBohrRadius({
+var bohrMagneton = /* @__PURE__ */ createBohrMagneton({
   BigNumber,
   Unit,
   config
 });
-var createUnit = /* @__PURE__ */ createCreateUnit({
+var conductanceQuantum = /* @__PURE__ */ createConductanceQuantum({
+  BigNumber,
   Unit,
-  typed: typed2
+  config
+});
+var coulombConstant = /* @__PURE__ */ createCoulombConstant({
+  BigNumber,
+  Unit,
+  config
 });
 var divide2 = /* @__PURE__ */ createDivide({
+  DenseMatrix,
   divideScalar,
-  equalScalar,
   inv,
   matrix,
   multiply,
   typed: typed2
 });
-var electronMass = /* @__PURE__ */ createElectronMass({
+var elementaryCharge = /* @__PURE__ */ createElementaryCharge({
   BigNumber,
   Unit,
   config
 });
-var factorial = /* @__PURE__ */ createFactorial({
-  gamma,
+var faraday = /* @__PURE__ */ createFaraday({
+  BigNumber,
+  Unit,
+  config
+});
+var freqz = /* @__PURE__ */ createFreqz({
+  Complex: Complex2,
+  add: add2,
+  divide: divide2,
+  matrix,
+  multiply,
   typed: typed2
 });
-var firstRadiation = /* @__PURE__ */ createFirstRadiation({
-  BigNumber,
-  Unit,
-  config
-});
-var gravity = /* @__PURE__ */ createGravity({
+var gravitationConstant = /* @__PURE__ */ createGravitationConstant({
   BigNumber,
   Unit,
   config
@@ -44315,15 +43744,6 @@ var inverseConductanceQuantum = /* @__PURE__ */ createInverseConductanceQuantum(
   BigNumber,
   Unit,
   config
-});
-var lusolve = /* @__PURE__ */ createLusolve({
-  DenseMatrix,
-  lsolve,
-  lup,
-  matrix,
-  slu,
-  typed: typed2,
-  usolve
 });
 var magneticFluxQuantum = /* @__PURE__ */ createMagneticFluxQuantum({
   BigNumber,
@@ -44335,41 +43755,66 @@ var molarMassC12 = /* @__PURE__ */ createMolarMassC12({
   Unit,
   config
 });
-var multinomial = /* @__PURE__ */ createMultinomial({
+var norm = /* @__PURE__ */ createNorm({
+  abs: abs2,
   add: add2,
-  divide: divide2,
-  factorial,
-  isInteger: isInteger2,
-  isPositive,
+  conj,
+  ctranspose,
+  eigs,
+  isZero,
+  larger,
+  matrix,
   multiply,
+  pow: pow2,
+  smaller,
+  sqrt: sqrt2,
   typed: typed2
 });
-var permutations = /* @__PURE__ */ createPermutations({
-  factorial,
-  typed: typed2
-});
-var planckMass = /* @__PURE__ */ createPlanckMass({
+var planckCharge = /* @__PURE__ */ createPlanckCharge({
   BigNumber,
   Unit,
   config
 });
-var polynomialRoot = /* @__PURE__ */ createPolynomialRoot({
+var planckTemperature = /* @__PURE__ */ createPlanckTemperature({
+  BigNumber,
+  Unit,
+  config
+});
+var quantileSeq = /* @__PURE__ */ createQuantileSeq({
+  bignumber,
   add: add2,
-  cbrt: cbrt4,
+  compare,
   divide: divide2,
-  equalScalar,
-  im,
-  isZero,
+  isInteger: isInteger3,
+  larger,
+  mapSlices,
   multiply,
-  re,
-  sqrt: sqrt2,
+  partitionSelect,
+  smaller,
+  smallerEq,
   subtract,
-  typeOf: typeOf2,
+  typed: typed2
+});
+var rotationMatrix = /* @__PURE__ */ createRotationMatrix({
+  BigNumber,
+  DenseMatrix,
+  SparseMatrix,
+  addScalar,
+  config,
+  cos: cos2,
+  matrix,
+  multiplyScalar,
+  norm,
+  sin: sin2,
   typed: typed2,
   unaryMinus
 });
-var setSize = /* @__PURE__ */ createSetSize({
+var setIntersect = /* @__PURE__ */ createSetIntersect({
+  DenseMatrix,
+  Index,
   compareNatural,
+  size,
+  subset,
   typed: typed2
 });
 var solveODE = /* @__PURE__ */ createSolveODE({
@@ -44390,18 +43835,20 @@ var solveODE = /* @__PURE__ */ createSolveODE({
   unaryMinus
 });
 var stirlingS2 = /* @__PURE__ */ createStirlingS2({
+  bigint,
   bignumber,
   addScalar,
   combinations,
   divideScalar,
   factorial,
-  isInteger: isInteger2,
+  isInteger: isInteger3,
   isNegative,
   larger,
   multiplyScalar,
   number,
   pow: pow2,
   subtractScalar,
+  typeOf: typeOf2,
   typed: typed2
 });
 var unit = /* @__PURE__ */ createUnitFunction({
@@ -44410,52 +43857,21 @@ var unit = /* @__PURE__ */ createUnitFunction({
 });
 var bellNumbers = /* @__PURE__ */ createBellNumbers({
   addScalar,
-  isInteger: isInteger2,
+  isInteger: isInteger3,
   isNegative,
   stirlingS2,
   typed: typed2
 });
-var eigs = /* @__PURE__ */ createEigs({
-  abs: abs2,
-  add: add2,
-  addScalar,
-  atan: atan3,
-  bignumber,
-  column,
-  complex,
-  config,
-  cos: cos2,
-  diag,
-  divideScalar,
-  dot,
-  equal,
-  flatten: flatten2,
-  im,
-  inv,
-  larger,
-  matrix,
-  matrixFromColumns,
-  multiply,
-  multiplyScalar,
-  number,
-  qr,
-  re,
-  reshape: reshape2,
-  sin: sin2,
-  size,
-  smaller,
-  sqrt: sqrt2,
-  subtract,
-  typed: typed2,
-  usolve,
-  usolveAll
-});
-var fermiCoupling = /* @__PURE__ */ createFermiCoupling({
+var electricConstant = /* @__PURE__ */ createElectricConstant({
   BigNumber,
   Unit,
   config
 });
-var gasConstant = /* @__PURE__ */ createGasConstant({
+var FibonacciHeap = /* @__PURE__ */ createFibonacciHeapClass({
+  larger,
+  smaller
+});
+var hartreeEnergy = /* @__PURE__ */ createHartreeEnergy({
   BigNumber,
   Unit,
   config
@@ -44481,45 +43897,43 @@ var molarVolume = /* @__PURE__ */ createMolarVolume({
   Unit,
   config
 });
-var planckConstant = /* @__PURE__ */ createPlanckConstant({
+var planckLength = /* @__PURE__ */ createPlanckLength({
   BigNumber,
   Unit,
   config
 });
-var quantileSeq = /* @__PURE__ */ createQuantileSeq({
-  bignumber,
-  add: add2,
-  compare,
-  divide: divide2,
-  isInteger: isInteger2,
-  larger,
+var rotate = /* @__PURE__ */ createRotate({
   multiply,
-  partitionSelect,
-  smaller,
-  smallerEq,
-  subtract,
+  rotationMatrix,
   typed: typed2
+});
+var setUnion = /* @__PURE__ */ createSetUnion({
+  Index,
+  concat: concat2,
+  setIntersect,
+  setSymDifference,
+  size,
+  subset,
+  typed: typed2
+});
+var Spa = /* @__PURE__ */ createSpaClass({
+  FibonacciHeap,
+  addScalar,
+  isZero
 });
 var variance = /* @__PURE__ */ createVariance({
   add: add2,
-  apply,
   divide: divide2,
   isNaN: isNaN2,
+  mapSlices,
   multiply,
   subtract,
   typed: typed2
 });
-var classicalElectronRadius = /* @__PURE__ */ createClassicalElectronRadius({
+var boltzmann = /* @__PURE__ */ createBoltzmann({
   BigNumber,
   Unit,
   config
-});
-var median = /* @__PURE__ */ createMedian({
-  add: add2,
-  compare,
-  divide: divide2,
-  partitionSelect,
-  typed: typed2
 });
 var corr = /* @__PURE__ */ createCorr({
   add: add2,
@@ -44533,18 +43947,50 @@ var corr = /* @__PURE__ */ createCorr({
   sum: sum2,
   typed: typed2
 });
-var freqz = /* @__PURE__ */ createFreqz({
-  Complex: Complex2,
+var lup = /* @__PURE__ */ createLup({
+  DenseMatrix,
+  Spa,
+  SparseMatrix,
+  abs: abs2,
+  addScalar,
+  divideScalar,
+  isZero,
+  larger,
+  matrix,
+  multiplyScalar,
+  subtractScalar,
+  typed: typed2,
+  unaryMinus
+});
+var median = /* @__PURE__ */ createMedian({
   add: add2,
+  compare,
   divide: divide2,
+  partitionSelect,
+  typed: typed2,
+  unaryPlus
+});
+var polynomialRoot = /* @__PURE__ */ createPolynomialRoot({
+  add: add2,
+  cbrt: cbrt4,
+  divide: divide2,
+  equalScalar,
+  im,
+  isZero,
+  multiply,
+  re,
+  sqrt: sqrt2,
+  subtract,
+  typeOf: typeOf2,
+  typed: typed2,
+  unaryMinus
+});
+var schur = /* @__PURE__ */ createSchur({
+  identity,
   matrix,
   multiply,
-  typed: typed2
-});
-var mad = /* @__PURE__ */ createMad({
-  abs: abs2,
-  map: map2,
-  median,
+  norm,
+  qr,
   subtract,
   typed: typed2
 });
@@ -44563,6 +44009,7 @@ var zeta = /* @__PURE__ */ createZeta({
   equal,
   factorial,
   gamma,
+  isBounded,
   isNegative,
   multiply,
   pi: pi2,
@@ -44572,52 +44019,20 @@ var zeta = /* @__PURE__ */ createZeta({
   subtract,
   typed: typed2
 });
-var norm = /* @__PURE__ */ createNorm({
-  abs: abs2,
-  add: add2,
-  conj,
-  ctranspose,
-  eigs,
-  equalScalar,
-  larger,
-  matrix,
-  multiply,
-  pow: pow2,
-  smaller,
-  sqrt: sqrt2,
-  typed: typed2
-});
-var rotationMatrix = /* @__PURE__ */ createRotationMatrix({
-  BigNumber,
+var lusolve = /* @__PURE__ */ createLusolve({
   DenseMatrix,
-  SparseMatrix,
-  addScalar,
-  config,
-  cos: cos2,
+  lsolve,
+  lup,
   matrix,
-  multiplyScalar,
-  norm,
-  sin: sin2,
+  slu,
   typed: typed2,
-  unaryMinus
+  usolve
 });
-var planckTime = /* @__PURE__ */ createPlanckTime({
-  BigNumber,
-  Unit,
-  config
-});
-var schur = /* @__PURE__ */ createSchur({
-  identity,
-  matrix,
-  multiply,
-  norm,
-  qr,
+var mad = /* @__PURE__ */ createMad({
+  abs: abs2,
+  map: map2,
+  median,
   subtract,
-  typed: typed2
-});
-var rotate = /* @__PURE__ */ createRotate({
-  multiply,
-  rotationMatrix,
   typed: typed2
 });
 var sylvester = /* @__PURE__ */ createSylvester({
@@ -44674,9 +44089,6 @@ var BlockNode = createBlockNode({
 var ConditionalNode = createConditionalNode({
   Node
 });
-var ConstantNode = createConstantNode({
-  Node
-});
 var RangeNode = createRangeNode({
   Node
 });
@@ -44694,6 +44106,10 @@ var FunctionAssignmentNode = createFunctionAssignmentNode({
 var chain = createChain({
   Chain,
   typed: typed2
+});
+var ConstantNode = createConstantNode({
+  Node,
+  isBounded
 });
 var IndexNode = createIndexNode({
   Node,
@@ -44717,6 +44133,23 @@ var FunctionNode = createFunctionNode({
   Node,
   SymbolNode,
   math
+});
+var simplifyConstant = createSimplifyConstant({
+  bignumber,
+  fraction,
+  AccessorNode,
+  ArrayNode,
+  ConstantNode,
+  FunctionNode,
+  IndexNode,
+  ObjectNode,
+  OperatorNode,
+  SymbolNode,
+  config,
+  isBounded,
+  mathWithTransform,
+  matrix,
+  typed: typed2
 });
 var parse3 = createParse({
   AccessorNode,
@@ -44746,26 +44179,6 @@ var resolve = createResolve({
   parse: parse3,
   typed: typed2
 });
-var simplifyConstant = createSimplifyConstant({
-  bignumber,
-  fraction,
-  AccessorNode,
-  ArrayNode,
-  ConstantNode,
-  FunctionNode,
-  IndexNode,
-  ObjectNode,
-  OperatorNode,
-  SymbolNode,
-  config,
-  mathWithTransform,
-  matrix,
-  typed: typed2
-});
-var compile = createCompile({
-  parse: parse3,
-  typed: typed2
-});
 var simplifyCore = createSimplifyCore({
   AccessorNode,
   ArrayNode,
@@ -44784,6 +44197,10 @@ var simplifyCore = createSimplifyCore({
   parse: parse3,
   pow: pow2,
   subtract,
+  typed: typed2
+});
+var compile = createCompile({
+  parse: parse3,
   typed: typed2
 });
 var evaluate = createEvaluate({
@@ -44809,6 +44226,7 @@ var simplify = createSimplify({
   SymbolNode,
   equal,
   parse: parse3,
+  replacer,
   resolve,
   simplifyConstant,
   simplifyCore,
@@ -44820,12 +44238,31 @@ var symbolicEqual = createSymbolicEqual({
   simplify,
   typed: typed2
 });
+var derivative = createDerivative({
+  ConstantNode,
+  FunctionNode,
+  OperatorNode,
+  ParenthesisNode,
+  SymbolNode,
+  config,
+  equal,
+  isZero,
+  numeric: numeric2,
+  parse: parse3,
+  simplify,
+  typed: typed2
+});
 var leafCount = createLeafCount({
   parse: parse3,
   typed: typed2
 });
 var parser = createParser({
   Parser,
+  typed: typed2
+});
+var help = createHelp({
+  Help,
+  mathWithTransform,
   typed: typed2
 });
 var rationalize = createRationalize({
@@ -44854,25 +44291,6 @@ var rationalize = createRationalize({
   simplifyConstant,
   simplifyCore,
   subtract,
-  typed: typed2
-});
-var derivative = createDerivative({
-  ConstantNode,
-  FunctionNode,
-  OperatorNode,
-  ParenthesisNode,
-  SymbolNode,
-  config,
-  equal,
-  isZero,
-  numeric: numeric2,
-  parse: parse3,
-  simplify,
-  typed: typed2
-});
-var help = createHelp({
-  Help,
-  mathWithTransform,
   typed: typed2
 });
 _extends(math, {
@@ -44933,15 +44351,16 @@ _extends(math, {
   getMatrixDataType,
   hex,
   im,
-  isInteger: isInteger2,
-  isNegative,
-  isPositive,
-  isZero,
+  isBounded,
+  isNaN: isNaN2,
+  isNumeric,
+  isPrime,
   LOG2E,
   lgamma,
   log10: log104,
   log2: log24,
   map: map2,
+  mode,
   multiplyScalar,
   not,
   number,
@@ -44953,160 +44372,166 @@ _extends(math, {
   sec,
   sign: sign3,
   sin: sin2,
+  size,
   splitUnit,
   square,
   string,
   subtractScalar,
   tan: tan2,
+  toBest,
   typeOf: typeOf2,
   acosh: acosh3,
   acsch,
-  apply,
   asec,
   bignumber,
   chain,
   combinationsWithRep,
   cosh: cosh4,
   csch,
-  isNaN: isNaN2,
-  isPrime,
+  dot,
+  hasNumericValue,
+  isFinite: isFinite2,
+  isNegative,
+  isZero,
   randomInt,
   sech,
   sinh: sinh4,
-  sparse,
   sqrt: sqrt2,
   squeeze: squeeze2,
   tanh: tanh3,
   unaryMinus,
   acoth,
+  asin: asin2,
   bin,
   coth,
   fraction,
-  isNumeric,
-  matrix,
-  matrixFromFunction,
-  mode,
+  isPositive,
+  num,
+  den,
   numeric: numeric2,
   prod,
-  reshape: reshape2,
-  size,
-  transpose,
-  xgcd,
-  zeros: zeros2,
-  asin: asin2,
-  cbrt: cbrt4,
-  concat: concat2,
+  unaryPlus,
   count,
-  ctranspose,
-  diag,
   divideScalar,
-  dotDivide,
-  equal,
-  hasNumericValue,
-  identity,
-  kron,
-  largerEq,
-  leftShift,
-  lsolve,
-  matrixFromColumns,
+  log: log3,
+  matrix,
+  matrixFromFunction,
+  multiply,
   nthRoot,
   ones,
-  qr,
   resize: resize2,
-  rightArithShift,
-  round: round2,
   smaller,
+  sparse,
   subtract,
   to,
-  unaryPlus,
+  transpose,
   usolve,
-  xor,
+  xgcd,
+  zeros: zeros2,
   add: add2,
   atan2: atan22,
   bitAnd,
   bitOr,
   bitXor: bitXor2,
-  catalan,
+  cbrt: cbrt4,
   compare,
   compareText: compareText2,
+  cross,
   cumsum,
-  deepEqual,
-  diff,
-  distance,
-  dot,
-  equalText,
-  floor: floor2,
-  gcd: gcd2,
+  det,
+  diag,
+  dotDivide,
+  equal,
   hypot: hypot3,
-  larger,
-  log: log3,
-  lsolveAll,
-  matrixFromRows,
+  intersect,
+  isInteger: isInteger3,
+  kron,
+  largerEq,
+  leftShift,
+  lsolve,
+  mapSlices,
+  matrixFromColumns,
   min: min2,
-  mod: mod2,
-  multiply,
+  multinomial,
   nthRoots,
   or,
   partitionSelect,
-  rightLogShift,
-  slu,
+  reshape: reshape2,
+  rightArithShift,
+  round: round2,
+  smallerEq,
   subset,
   sum: sum2,
   trace,
   usolveAll,
+  xor,
   zpk2tf,
-  ceil: ceil2,
+  bernoulli,
+  catalan,
   compareNatural,
-  composition,
-  cross,
-  det,
+  concat: concat2,
+  ctranspose,
+  deepEqual,
+  diff,
   dotMultiply,
-  fix,
+  equalText,
+  floor: floor2,
+  gcd: gcd2,
+  identity,
   index,
-  intersect,
-  invmod,
-  lcm,
+  inv,
+  larger,
   log1p: log1p2,
+  lsolveAll,
   max: max2,
+  nullish,
+  pinv,
+  pow: pow2,
+  qr,
+  range,
+  rightLogShift,
+  row,
   setCartesian,
   setDistinct,
   setIsSubset,
   setPowerset,
-  smallerEq,
+  slu,
   sort,
+  sqrtm,
   unequal,
   and,
-  range,
-  row,
+  ceil: ceil2,
+  column,
+  composition,
+  distance,
+  dotPow,
+  expm,
+  fft,
+  fix,
+  gamma,
+  ifft,
+  lcm,
+  matrixFromRows,
+  mod: mod2,
   setDifference,
   setMultiplicity,
   setSymDifference,
-  column,
-  inv,
-  lup,
-  pinv,
-  pow: pow2,
-  setIntersect,
-  setUnion,
-  sqrtm,
   vacuumImpedance,
   wienDisplacement,
-  atomicMass,
-  bohrMagneton,
-  boltzmann,
-  conductanceQuantum,
+  avogadro,
+  bohrRadius,
+  classicalElectronRadius,
   coulomb,
+  createUnit,
   deuteronMass,
-  dotPow,
-  electricConstant,
-  elementaryCharge,
-  expm,
-  faraday,
-  fft,
-  gamma,
-  gravitationConstant,
-  hartreeEnergy,
-  ifft,
+  eigs,
+  electronMass,
+  factorial,
+  fermiCoupling,
+  firstRadiation,
+  gasConstant,
+  gravity,
+  invmod,
   klitzing,
   loschmidt,
   magneticConstant,
@@ -45114,88 +44539,109 @@ _extends(math, {
   molarPlanckConstant,
   neutronMass,
   nuclearMagneton,
-  planckCharge,
-  planckLength,
-  planckTemperature,
+  permutations,
+  planckConstant,
+  planckMass,
+  planckTime,
   protonMass,
   quantumOfCirculation,
   reducedPlanckConstant,
   rydberg,
   secondRadiation,
+  setSize,
   speedOfLight,
   stefanBoltzmann,
   thomsonCrossSection,
-  avogadro,
-  bohrRadius,
-  createUnit,
+  atomicMass,
+  bohrMagneton,
+  conductanceQuantum,
+  coulombConstant,
   divide: divide2,
-  electronMass,
-  factorial,
-  firstRadiation,
-  gravity,
+  elementaryCharge,
+  faraday,
+  freqz,
+  gravitationConstant,
   inverseConductanceQuantum,
-  lusolve,
   magneticFluxQuantum,
   molarMassC12,
-  multinomial,
-  parse: parse3,
-  permutations,
-  planckMass,
-  polynomialRoot,
-  resolve,
-  setSize,
-  simplifyConstant,
+  norm,
+  planckCharge,
+  planckTemperature,
+  quantileSeq,
+  rotationMatrix,
+  setIntersect,
   solveODE,
   stirlingS2,
   unit,
   bellNumbers,
-  compile,
-  eigs,
-  fermiCoupling,
-  gasConstant,
+  electricConstant,
+  hartreeEnergy,
   kldivergence,
   mean,
   molarVolume,
-  planckConstant,
-  quantileSeq,
-  simplifyCore,
+  planckLength,
+  rotate,
+  setUnion,
   variance,
-  classicalElectronRadius,
-  evaluate,
-  median,
-  simplify,
-  symbolicEqual,
+  boltzmann,
   corr,
-  freqz,
-  leafCount,
-  mad,
-  parser,
-  rationalize,
+  lup,
+  median,
+  polynomialRoot,
+  schur,
+  simplifyConstant,
   std,
   zeta,
+  lusolve,
+  mad,
+  parse: parse3,
+  resolve,
+  simplifyCore,
+  compile,
+  evaluate,
+  simplify,
+  symbolicEqual,
   derivative,
-  norm,
-  rotationMatrix,
-  help,
-  planckTime,
-  schur,
-  rotate,
+  leafCount,
+  parser,
   sylvester,
+  help,
+  rationalize,
   lyap,
   config
 });
 _extends(mathWithTransform, math, {
+  map: createMapTransform({
+    typed: typed2
+  }),
   filter: createFilterTransform({
     typed: typed2
   }),
   forEach: createForEachTransform({
     typed: typed2
   }),
-  map: createMapTransform({
+  diff: createDiffTransform({
+    bignumber,
+    matrix,
+    number,
+    subtract,
     typed: typed2
   }),
-  apply: createApplyTransform({
-    isInteger: isInteger2,
+  print: createPrintTransform({
+    add: add2,
+    matrix,
+    typed: typed2,
+    zeros: zeros2
+  }),
+  mapSlices: createMapSlicesTransform({
+    isInteger: isInteger3,
+    typed: typed2
+  }),
+  min: createMinTransform({
+    config,
+    isNaN: isNaN2,
+    numeric: numeric2,
+    smaller,
     typed: typed2
   }),
   or: createOrTransform({
@@ -45205,27 +44651,7 @@ _extends(mathWithTransform, math, {
     matrix,
     typed: typed2
   }),
-  and: createAndTransform({
-    add: add2,
-    concat: concat2,
-    equalScalar,
-    matrix,
-    not,
-    typed: typed2,
-    zeros: zeros2
-  }),
-  concat: createConcatTransform({
-    isInteger: isInteger2,
-    matrix,
-    typed: typed2
-  }),
-  max: createMaxTransform({
-    config,
-    larger,
-    numeric: numeric2,
-    typed: typed2
-  }),
-  print: createPrintTransform({
+  subset: createSubsetTransform({
     add: add2,
     matrix,
     typed: typed2,
@@ -45235,50 +44661,22 @@ _extends(mathWithTransform, math, {
     add: add2,
     concat: concat2,
     equalScalar,
+    isZero,
     matrix,
     not,
     typed: typed2,
     zeros: zeros2
-  }),
-  diff: createDiffTransform({
-    bignumber,
-    matrix,
-    number,
-    subtract,
-    typed: typed2
-  }),
-  min: createMinTransform({
-    config,
-    numeric: numeric2,
-    smaller,
-    typed: typed2
-  }),
-  subset: createSubsetTransform({
-    add: add2,
-    matrix,
-    typed: typed2,
-    zeros: zeros2
-  }),
-  bitOr: createBitOrTransform({
-    DenseMatrix,
-    concat: concat2,
-    equalScalar,
-    matrix,
-    typed: typed2
   }),
   cumsum: createCumSumTransform({
     add: add2,
     typed: typed2,
     unaryPlus
   }),
-  index: createIndexTransform({
-    Index,
-    getMatrixDataType
-  }),
-  sum: createSumTransform({
-    add: add2,
-    config,
-    numeric: numeric2,
+  nullish: createNullishTransform({
+    deepEqual,
+    flatten: flatten2,
+    matrix,
+    size,
     typed: typed2
   }),
   range: createRangeTransform({
@@ -45286,7 +44684,9 @@ _extends(mathWithTransform, math, {
     matrix,
     add: add2,
     config,
+    equal,
     isPositive,
+    isZero,
     larger,
     largerEq,
     smaller,
@@ -45297,6 +44697,45 @@ _extends(mathWithTransform, math, {
     Index,
     matrix,
     range,
+    typed: typed2
+  }),
+  sum: createSumTransform({
+    add: add2,
+    config,
+    numeric: numeric2,
+    typed: typed2
+  }),
+  and: createAndTransform({
+    add: add2,
+    concat: concat2,
+    equalScalar,
+    isZero,
+    matrix,
+    not,
+    typed: typed2,
+    zeros: zeros2
+  }),
+  bitOr: createBitOrTransform({
+    DenseMatrix,
+    concat: concat2,
+    equalScalar,
+    matrix,
+    typed: typed2
+  }),
+  concat: createConcatTransform({
+    isInteger: isInteger3,
+    matrix,
+    typed: typed2
+  }),
+  index: createIndexTransform({
+    Index,
+    getMatrixDataType
+  }),
+  max: createMaxTransform({
+    config,
+    isNaN: isNaN2,
+    larger,
+    numeric: numeric2,
     typed: typed2
   }),
   column: createColumnTransform({
@@ -45310,26 +44749,27 @@ _extends(mathWithTransform, math, {
     divide: divide2,
     typed: typed2
   }),
+  variance: createVarianceTransform({
+    add: add2,
+    divide: divide2,
+    isNaN: isNaN2,
+    mapSlices,
+    multiply,
+    subtract,
+    typed: typed2
+  }),
   quantileSeq: createQuantileSeqTransform({
     add: add2,
     bignumber,
     compare,
     divide: divide2,
-    isInteger: isInteger2,
+    isInteger: isInteger3,
     larger,
+    mapSlices,
     multiply,
     partitionSelect,
     smaller,
     smallerEq,
-    subtract,
-    typed: typed2
-  }),
-  variance: createVarianceTransform({
-    add: add2,
-    apply,
-    divide: divide2,
-    isNaN: isNaN2,
-    multiply,
     subtract,
     typed: typed2
   }),
@@ -45355,21 +44795,21 @@ _extends(classes, {
   ArrayNode,
   BlockNode,
   ConditionalNode,
-  ConstantNode,
   DenseMatrix,
   RangeNode,
   Chain,
   FunctionAssignmentNode,
-  SparseMatrix,
+  ConstantNode,
   IndexNode,
+  SparseMatrix,
   ImmutableDenseMatrix,
   Index,
   AccessorNode,
   AssignmentNode,
-  FibonacciHeap,
-  Spa,
   Unit,
   SymbolNode,
+  FibonacciHeap,
+  Spa,
   FunctionNode,
   Help,
   Parser
@@ -45485,7 +44925,8 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     }
   }
   async loadSettings() {
-    this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+    const loaded = await this.loadData();
+    this.settings = Object.assign({}, DEFAULT_SETTINGS, loaded);
   }
   async saveSettings() {
     await this.saveData(this.settings);
@@ -45677,7 +45118,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     if (pairMatch) {
       const args = this.splitTopLevelArgs(pairMatch[1]);
       if (args.length === 2) {
-        const hasParamT = /\bt\b/.test(args[0]) || /\bt\b/.test(args[1]);
+        const hasParamT = /(?:^|[^a-zA-Z])t(?![a-zA-Z])/.test(args[0]) || /(?:^|[^a-zA-Z])t(?![a-zA-Z])/.test(args[1]);
         if (hasParamT) {
           const paramX = compile(this.normalizeExpression(args[0]));
           const paramY = compile(this.normalizeExpression(args[1]));
@@ -46493,8 +45934,8 @@ var QuickPlotSettingTab = class extends import_obsidian.PluginSettingTab {
     );
     new import_obsidian.Setting(containerEl).setName("Max graph width (px)").setDesc("Set to 0 to span the full width of your note, or enter a fixed pixel cap.").addText(
       (text) => text.setValue(String(this.plugin.settings.maxWidthPx)).onChange(async (value) => {
-        const num = Number(value);
-        this.plugin.settings.maxWidthPx = Number.isFinite(num) && num >= 0 ? num : 0;
+        const num2 = Number(value);
+        this.plugin.settings.maxWidthPx = Number.isFinite(num2) && num2 >= 0 ? num2 : 0;
         await this.plugin.saveSettings();
       })
     );
@@ -46510,13 +45951,4 @@ decimal.js/decimal.mjs:
    *  Copyright (c) 2025 Michael Mclaughlin <M8ch88l@gmail.com>
    *  MIT Licence
    *)
-
-fraction.js/fraction.js:
-  (**
-   * @license Fraction.js v4.3.7 31/08/2023
-   * https://www.xarg.org/2014/03/rational-numbers-in-javascript/
-   *
-   * Copyright (c) 2023, Robert Eisele (robert@raw.org)
-   * Dual licensed under the MIT or GPL Version 2 licenses.
-   **)
 */
