@@ -3,6 +3,8 @@
   Blazing fast, lightweight SVG math plotter for Obsidian.
 </p>
 
+<img src="imgs/plot_mode.gif" width="100%"/>
+
 I built this because I take a lot of math notes and I couldn't find a **simple** and **fast** tool to sketch functions, points and shaded sets without clicking through menus or writing 20 lines of YAML for a simple function.
 All you do is open a `plot` code block, type one expression per line, and get a clean vector plot
 
