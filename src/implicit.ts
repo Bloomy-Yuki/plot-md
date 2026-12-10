@@ -198,39 +198,3 @@ export function niceLevels(values: ArrayLike<number>, count = 10): number[] {
 	}
 	return out;
 }
-
-/** Robust value range (2nd–98th percentile) for color scales. */
-export function robustRange(values: ArrayLike<number>): [number, number] | null {
-	const finite = Array.from(values).filter((v) => Number.isFinite(v)).sort((p, q) => p - q);
-	if (finite.length === 0) return null;
-	const lo = finite[Math.floor(finite.length * 0.02)];
-	const hi = finite[Math.min(finite.length - 1, Math.ceil(finite.length * 0.98))];
-	return hi > lo ? [lo, hi] : [lo - 1, lo + 1];
-}
-
-// Viridis, sampled at 9 stops (matplotlib's colormap).
-const VIRIDIS: Array<[number, number, number]> = [
-	[68, 1, 84],
-	[71, 44, 122],
-	[59, 81, 139],
-	[44, 113, 142],
-	[33, 144, 141],
-	[39, 173, 129],
-	[92, 200, 99],
-	[170, 220, 50],
-	[253, 231, 37],
-];
-
-/** Viridis color for t in [0, 1] (clamped). */
-export function viridis(t: number): [number, number, number] {
-	const x = Math.max(0, Math.min(1, t)) * (VIRIDIS.length - 1);
-	const i = Math.min(VIRIDIS.length - 2, Math.floor(x));
-	const f = x - i;
-	const a = VIRIDIS[i];
-	const b = VIRIDIS[i + 1];
-	return [
-		Math.round(a[0] + f * (b[0] - a[0])),
-		Math.round(a[1] + f * (b[1] - a[1])),
-		Math.round(a[2] + f * (b[2] - a[2])),
-	];
-}

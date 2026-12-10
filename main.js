@@ -29303,7 +29303,7 @@ var createParse = /* @__PURE__ */ factory(name227, dependencies228, (_ref) => {
     or: true,
     not: true
   };
-  var CONSTANTS2 = {
+  var CONSTANTS3 = {
     true: true,
     false: false,
     null: null,
@@ -29988,8 +29988,8 @@ var createParse = /* @__PURE__ */ factory(name227, dependencies228, (_ref) => {
     if (state.tokenType === TOKENTYPE.SYMBOL || state.tokenType === TOKENTYPE.DELIMITER && state.token in NAMED_DELIMITERS) {
       name324 = state.token;
       getToken(state);
-      if (hasOwnProperty(CONSTANTS2, name324)) {
-        node = new ConstantNode2(CONSTANTS2[name324]);
+      if (hasOwnProperty(CONSTANTS3, name324)) {
+        node = new ConstantNode2(CONSTANTS3[name324]);
       } else if (NUMERIC_CONSTANTS.includes(name324)) {
         node = new ConstantNode2(numeric3(name324, "number"));
       } else {
@@ -45061,10 +45061,285 @@ function erfComplex(z) {
   return { re: 1 - c.re, im: -c.im };
 }
 
+// src/fastfn.ts
+var NATIVE_FALLBACK = Symbol("native-fallback");
+var CONSTANTS = {
+  pi: Math.PI,
+  PI: Math.PI,
+  e: Math.E,
+  E: Math.E,
+  tau: 2 * Math.PI,
+  phi: (1 + Math.sqrt(5)) / 2,
+  Infinity: Infinity,
+  NaN: NaN
+};
+var fallback = () => {
+  throw NATIVE_FALLBACK;
+};
+var num1 = (f) => (x) => f(x);
+var UNARY = {
+  sin: Math.sin,
+  cos: Math.cos,
+  tan: Math.tan,
+  sec: (x) => 1 / Math.cos(x),
+  csc: (x) => 1 / Math.sin(x),
+  cot: (x) => 1 / Math.tan(x),
+  asin: Math.asin,
+  acos: Math.acos,
+  atan: Math.atan,
+  sinh: Math.sinh,
+  cosh: Math.cosh,
+  tanh: Math.tanh,
+  asinh: Math.asinh,
+  acosh: Math.acosh,
+  atanh: Math.atanh,
+  exp: Math.exp,
+  expm1: Math.expm1,
+  log: Math.log,
+  log10: Math.log10,
+  log2: Math.log2,
+  log1p: Math.log1p,
+  sqrt: Math.sqrt,
+  cbrt: Math.cbrt,
+  abs: Math.abs,
+  sign: Math.sign,
+  square: (x) => x * x,
+  cube: (x) => x * x * x,
+  floor: num1(floor2),
+  ceil: num1(ceil2),
+  round: num1(round2),
+  fix: num1(fix)
+};
+var BINARY = {
+  add: (a, b) => a + b,
+  subtract: (a, b) => a - b,
+  multiply: (a, b) => a * b,
+  divide: (a, b) => a / b,
+  pow: Math.pow,
+  mod: (a, b) => mod2(a, b),
+  atan2: Math.atan2,
+  log: (a, b) => Math.log(a) / Math.log(b)
+};
+var VARIADIC = {
+  min: Math.min,
+  max: Math.max,
+  hypot: Math.hypot
+};
+function nativeReal(node, blockScope, shadowed = () => false) {
+  try {
+    return build(node, blockScope, shadowed);
+  } catch {
+    return null;
+  }
+}
+var Unsupported = class extends Error {
+};
+var has = (table, key) => Object.prototype.hasOwnProperty.call(table, key);
+function build(node, block, shadowed) {
+  const n = node;
+  switch (node.type) {
+    case "ConstantNode": {
+      const v = n.value;
+      if (typeof v !== "number") throw new Unsupported();
+      return () => v;
+    }
+    case "ParenthesisNode":
+      return build(n.content, block, shadowed);
+    case "SymbolNode": {
+      const name324 = n.name;
+      const constant2 = has(CONSTANTS, name324) ? CONSTANTS[name324] : void 0;
+      return (s) => {
+        const v = s[name324];
+        if (typeof v === "number") return v;
+        if (v !== void 0) return fallback();
+        const b = block[name324];
+        if (typeof b === "number") return b;
+        if (b !== void 0 || constant2 === void 0) return fallback();
+        return constant2;
+      };
+    }
+    case "OperatorNode": {
+      const op = n.fn;
+      const args = (n.args ?? []).map((a) => build(a, block, shadowed));
+      if (args.length === 1) {
+        const [a] = args;
+        if (op === "unaryMinus") return (s) => -a(s);
+        if (op === "unaryPlus") return a;
+        throw new Unsupported();
+      }
+      if (args.length === 2) {
+        const [a, b] = args;
+        switch (op) {
+          case "add":
+            return (s) => a(s) + b(s);
+          case "subtract":
+            return (s) => a(s) - b(s);
+          case "multiply":
+            return (s) => a(s) * b(s);
+          case "divide":
+            return (s) => a(s) / b(s);
+          case "pow":
+            return (s) => Math.pow(a(s), b(s));
+          case "mod": {
+            const f = BINARY.mod;
+            return (s) => f(a(s), b(s));
+          }
+        }
+      }
+      throw new Unsupported();
+    }
+    case "FunctionNode": {
+      const fnNode = n.fn;
+      if (fnNode.type !== "SymbolNode") throw new Unsupported();
+      const name324 = fnNode.name;
+      if (shadowed(name324) || block[name324] !== void 0) throw new Unsupported();
+      const args = (n.args ?? []).map((a) => build(a, block, shadowed));
+      if (args.length === 1 && has(UNARY, name324)) {
+        const f = UNARY[name324];
+        const [a] = args;
+        return (s) => f(a(s));
+      }
+      if (args.length === 2 && has(BINARY, name324)) {
+        const f = BINARY[name324];
+        const [a, b] = args;
+        return (s) => f(a(s), b(s));
+      }
+      if (args.length >= 1 && has(VARIADIC, name324)) {
+        const f = VARIADIC[name324];
+        if (args.length === 2) {
+          const [a, b] = args;
+          return (s) => f(a(s), b(s));
+        }
+        return (s) => f(...args.map((a) => a(s)));
+      }
+      throw new Unsupported();
+    }
+    default:
+      throw new Unsupported();
+  }
+}
+
+// src/colormap.ts
+function robustRange(values) {
+  const finite = new Float64Array(values.length);
+  let n = 0;
+  for (let i2 = 0; i2 < values.length; i2++) {
+    const v = values[i2];
+    if (Number.isFinite(v)) finite[n++] = v;
+  }
+  if (n === 0) return null;
+  const a = finite.subarray(0, n);
+  const iLo = Math.floor(n * 0.02);
+  const iHi = Math.min(n - 1, Math.ceil(n * 0.98));
+  const lo = select(a, iLo, 0, n - 1);
+  const hi = select(a, iHi, iLo, n - 1);
+  return hi > lo ? [lo, hi] : [lo - 1, lo + 1];
+}
+function select(a, k, left, right) {
+  while (right > left) {
+    const mid = left + right >> 1;
+    let p = a[mid];
+    const l = a[left];
+    const r = a[right];
+    if (l <= p && p <= r || r <= p && p <= l) {
+    } else if (p <= l && l <= r || r <= l && l <= p) p = l;
+    else p = r;
+    let i2 = left;
+    let j = right;
+    while (i2 <= j) {
+      while (a[i2] < p) i2++;
+      while (a[j] > p) j--;
+      if (i2 <= j) {
+        const t = a[i2];
+        a[i2] = a[j];
+        a[j] = t;
+        i2++;
+        j--;
+      }
+    }
+    if (k <= j) right = j;
+    else if (k >= i2) left = i2;
+    else return a[k];
+  }
+  return a[k];
+}
+var VIRIDIS = [
+  [68, 1, 84],
+  [71, 44, 122],
+  [59, 81, 139],
+  [44, 113, 142],
+  [33, 144, 141],
+  [39, 173, 129],
+  [92, 200, 99],
+  [170, 220, 50],
+  [253, 231, 37]
+];
+var COLORMAPS = {
+  viridis: VIRIDIS,
+  plasma: [[13, 8, 135], [49, 5, 151], [76, 2, 161], [102, 0, 167], [126, 3, 168], [149, 17, 161], [170, 35, 149], [188, 53, 135], [204, 71, 120], [218, 90, 106], [230, 108, 92], [240, 128, 78], [248, 149, 64], [253, 172, 51], [253, 197, 39], [248, 223, 37], [240, 249, 33]],
+  magma: [[0, 0, 4], [10, 8, 34], [29, 17, 71], [54, 16, 107], [81, 18, 124], [106, 28, 129], [131, 38, 129], [156, 46, 127], [183, 55, 121], [208, 65, 111], [231, 82, 99], [245, 107, 92], [252, 137, 97], [254, 167, 114], [254, 196, 136], [253, 226, 163], [252, 253, 191]],
+  inferno: [[0, 0, 4], [11, 7, 36], [33, 12, 74], [61, 9, 101], [87, 16, 110], [113, 25, 110], [138, 34, 106], [163, 44, 97], [188, 55, 84], [210, 70, 68], [228, 90, 49], [241, 115, 29], [249, 142, 9], [252, 172, 17], [249, 203, 53], [242, 234, 105], [252, 255, 164]],
+  cividis: [[0, 34, 78], [0, 46, 106], [26, 56, 111], [50, 67, 109], [67, 78, 108], [83, 90, 109], [97, 101, 111], [111, 112, 115], [125, 124, 120], [140, 136, 120], [155, 148, 118], [171, 160, 114], [188, 174, 108], [205, 187, 99], [222, 201, 88], [240, 216, 70], [254, 232, 56]],
+  turbo: [[48, 18, 59], [64, 64, 162], [70, 107, 227], [66, 148, 255], [40, 188, 235], [24, 221, 194], [50, 242, 152], [109, 254, 98], [164, 252, 60], [205, 236, 52], [238, 207, 58], [253, 172, 52], [251, 126, 33], [235, 80, 14], [208, 47, 5], [169, 22, 1], [122, 4, 3]],
+  coolwarm: [[59, 76, 192], [78, 104, 216], [98, 130, 234], [119, 154, 247], [141, 176, 254], [163, 194, 254], [185, 208, 249], [204, 217, 237], [221, 220, 220], [236, 211, 197], [245, 196, 172], [247, 176, 147], [244, 152, 122], [235, 125, 98], [221, 95, 75], [202, 59, 55], [180, 4, 38]],
+  grayscale: [[0, 0, 0], [255, 255, 255]]
+};
+var COLORMAP_NAMES = Object.keys(COLORMAPS);
+function isColormapName(name324) {
+  return Object.prototype.hasOwnProperty.call(COLORMAPS, name324);
+}
+function colorAt(stops, t) {
+  if (stops.length === 1) return [...stops[0]];
+  const x = Math.max(0, Math.min(1, t)) * (stops.length - 1);
+  const i2 = Math.min(stops.length - 2, Math.floor(x));
+  const f = x - i2;
+  const a = stops[i2];
+  const b = stops[i2 + 1];
+  return [
+    Math.round(a[0] + f * (b[0] - a[0])),
+    Math.round(a[1] + f * (b[1] - a[1])),
+    Math.round(a[2] + f * (b[2] - a[2]))
+  ];
+}
+var LUT_SIZE = 1024;
+var lutCache = /* @__PURE__ */ new Map();
+function colormapLut(stops) {
+  const key = stops.map((s) => s.join(",")).join(";");
+  const cached = lutCache.get(key);
+  if (cached) return cached;
+  const table = new Uint8Array(LUT_SIZE * 3);
+  for (let i2 = 0; i2 < LUT_SIZE; i2++) table.set(colorAt(stops, i2 / (LUT_SIZE - 1)), 3 * i2);
+  if (lutCache.size > 32) lutCache.clear();
+  lutCache.set(key, table);
+  return table;
+}
+function heatRange(values, coloring) {
+  const { lo, hi } = coloring;
+  if (lo !== void 0 && hi !== void 0) return hi > lo ? [lo, hi] : [hi, lo];
+  const data = coloring.full ? minMax(values) : robustRange(values);
+  if (!data) return null;
+  if (lo === void 0 && hi === void 0) return data;
+  if (lo !== void 0) return data[1] > lo ? [lo, data[1]] : [lo, lo + 1];
+  const top = hi;
+  return data[0] < top ? [data[0], top] : [top - 1, top];
+}
+function minMax(values) {
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (let i2 = 0; i2 < values.length; i2++) {
+    const v = values[i2];
+    if (!Number.isFinite(v)) continue;
+    if (v < lo) lo = v;
+    if (v > hi) hi = v;
+  }
+  if (lo > hi) return null;
+  return hi > lo ? [lo, hi] : [lo - 1, lo + 1];
+}
+
 // src/calculus.ts
 var UnsupportedError = class extends Error {
 };
-var CONSTANTS = {
+var CONSTANTS2 = {
   pi: Math.PI,
   PI: Math.PI,
   e: Math.E,
@@ -45192,7 +45467,7 @@ function cbrtSeries(a) {
 function oneMinusSquare(a) {
   return add3(constant(1, a.length - 1), mul2(a, a), -1);
 }
-var UNARY = {
+var UNARY2 = {
   exp: exp3,
   log: log4,
   ln: log4,
@@ -45249,7 +45524,7 @@ function evalSeries(node, env, ctx, n, depth = 0) {
       if (s) return s;
       const p = ctx.scope[name324];
       if (typeof p === "number") return constant(p, n);
-      if (name324 in CONSTANTS) return constant(CONSTANTS[name324], n);
+      if (name324 in CONSTANTS2) return constant(CONSTANTS2[name324], n);
       throw new UnsupportedError(`unknown symbol ${name324}`);
     }
     case "OperatorNode": {
@@ -45295,7 +45570,7 @@ function evalSeries(node, env, ctx, n, depth = 0) {
       if (name324 === "nthRoot" && args.length === 2 && isConstant(args[1])) {
         return powConst(args[0], 1 / args[1][0]);
       }
-      const f = UNARY[name324];
+      const f = UNARY2[name324];
       if (f && args.length === 1) return f(args[0]);
       throw new UnsupportedError(`function ${name324}`);
     }
@@ -45559,36 +45834,6 @@ function niceLevels(values, count2 = 10) {
     out.push(Math.abs(l) < 1e-12 * step ? 0 : Number(l.toPrecision(12)));
   }
   return out;
-}
-function robustRange(values) {
-  const finite = Array.from(values).filter((v) => Number.isFinite(v)).sort((p, q) => p - q);
-  if (finite.length === 0) return null;
-  const lo = finite[Math.floor(finite.length * 0.02)];
-  const hi = finite[Math.min(finite.length - 1, Math.ceil(finite.length * 0.98))];
-  return hi > lo ? [lo, hi] : [lo - 1, lo + 1];
-}
-var VIRIDIS = [
-  [68, 1, 84],
-  [71, 44, 122],
-  [59, 81, 139],
-  [44, 113, 142],
-  [33, 144, 141],
-  [39, 173, 129],
-  [92, 200, 99],
-  [170, 220, 50],
-  [253, 231, 37]
-];
-function viridis(t) {
-  const x = Math.max(0, Math.min(1, t)) * (VIRIDIS.length - 1);
-  const i2 = Math.min(VIRIDIS.length - 2, Math.floor(x));
-  const f = x - i2;
-  const a = VIRIDIS[i2];
-  const b = VIRIDIS[i2 + 1];
-  return [
-    Math.round(a[0] + f * (b[0] - a[0])),
-    Math.round(a[1] + f * (b[1] - a[1])),
-    Math.round(a[2] + f * (b[2] - a[2]))
-  ];
 }
 
 // src/fields.ts
@@ -46104,9 +46349,9 @@ function logTicks(min3, max3) {
   }
   return out;
 }
-function logRange(values, fallback) {
+function logRange(values, fallback2) {
   const pos = values.filter((v) => Number.isFinite(v) && v > 0).sort((a, b) => a - b);
-  if (pos.length === 0) return fallback;
+  if (pos.length === 0) return fallback2;
   const lo = pos[Math.floor(pos.length * 0.01)];
   const hi = pos[Math.min(pos.length - 1, Math.ceil(pos.length * 0.99))];
   let k0 = Math.floor(Math.log10(lo));
@@ -46727,6 +46972,7 @@ var DEFAULT_SETTINGS = {
   maxWidthPx: 0,
   complexStyle: "bands",
   complexQuality: 0.5,
+  heatmapColormap: "viridis",
   showExportButtons: true,
   markDiscontinuities: true
 };
@@ -47253,6 +47499,11 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     let unitArrows = false;
     let riemannRule = "mid";
     let showCoords = true;
+    let heatStops = COLORMAPS[this.settings.heatmapColormap] ?? COLORMAPS.viridis;
+    let heatReverse = false;
+    let heatLo;
+    let heatHi;
+    let heatFull = false;
     if (bracketContent) {
       const quoteMatch = bracketContent.match(/(['"])(.*?)\1/);
       if (quoteMatch) {
@@ -47264,7 +47515,28 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
         const lower = token.toLowerCase();
         const tRangeMatch = lower.match(/^(?:t|θ|theta)\s*:\s*(.+)\.\.(.+)$/);
         const atMatch = lower.match(/^at\s*:\s*(.+)$/);
-        if (tRangeMatch) {
+        const colorsMatch = token.match(/^(?:colors|colours|colormap|cmap)\s*:\s*(.+)$/i);
+        const rangeMatch = token.match(/^range\s*:\s*(.+)$/i);
+        if (colorsMatch) {
+          heatStops = this.parseColormap(colorsMatch[1], isDark);
+        } else if (rangeMatch) {
+          const spec = rangeMatch[1].trim();
+          if (/^full$/i.test(spec)) heatFull = true;
+          else if (!/^auto$/i.test(spec)) {
+            const ends = spec.match(/^(.+?)\.\.(.+)$/);
+            if (!ends) throw new Error("use range: lo..hi, range: full or range: auto");
+            const end = (s, what) => /^\s*auto\s*$/i.test(s) ? void 0 : this.num(s.trim(), ctx, what);
+            heatLo = end(ends[1], "lower end of the color range");
+            heatHi = end(ends[2], "upper end of the color range");
+            if (heatLo !== void 0 && heatHi !== void 0 && !(heatLo < heatHi)) {
+              throw new Error("range: lo..hi needs lo < hi");
+            }
+          }
+        } else if (isColormapName(lower)) {
+          heatStops = COLORMAPS[lower];
+        } else if (lower === "reverse" || lower === "reversed") {
+          heatReverse = true;
+        } else if (tRangeMatch) {
           const t0 = this.num(tRangeMatch[1], ctx, "start of the range");
           const t1 = this.num(tRangeMatch[2], ctx, "end of the range");
           if (t0 < t1) {
@@ -47466,7 +47738,13 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       fn.evaluate({ x: 0.31, y: 0.47 });
       if (callName === "heatmap") {
         if (args.length > 1) throw new Error("Use heatmap(f(x, y))");
-        return { ...base, kind: "heatmap", fn };
+        const heat = {
+          stops: heatReverse ? [...heatStops].reverse() : heatStops,
+          lo: heatLo,
+          hi: heatHi,
+          full: heatFull
+        };
+        return { ...base, kind: "heatmap", fn, heat };
       }
       const levels = args.slice(1).map((l) => this.num(l, ctx, "contour level"));
       return { ...base, kind: "contour", fn, levels: levels.length ? levels : void 0 };
@@ -47562,7 +47840,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       throw new Error("a line can contain only one '='");
     }
     const normalized = this.prepare(bodyExpr, ctx);
-    const compiled = this.bindScope(compile(normalized), ctx);
+    const compiled = this.compileFast(normalized, ctx);
     if (usesComplexVariable(normalized)) {
       compiled.evaluate({ z: complex(0.37, 0.61) });
       return { ...base, kind: "complex", fn: compiled, complexStyle };
@@ -47816,7 +48094,18 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
   }
   /** Compiles an expression for this block: it sees the block's parameters and user functions. */
   cx(expr, ctx) {
-    return this.bindScope(compile(this.prepare(expr, ctx)), ctx);
+    return this.compileFast(this.prepare(expr, ctx), ctx);
+  }
+  /**
+   * bindScope(compile(prepared)) plus, when the formula is plain real arithmetic, a native
+   * evaluator that safeEval uses instead of mathjs (much faster for heatmaps and regions).
+   */
+  compileFast(prepared, ctx) {
+    const node = parse3(prepared);
+    const fn = this.bindScope(node.compile(), ctx);
+    const real2 = nativeReal(node, ctx.scope, (name324) => name324 in SCOPE_OVERRIDES);
+    if (real2) fn.real = real2;
+    return fn;
   }
   bindScope(fn, ctx) {
     return {
@@ -48235,6 +48524,16 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     return String(val);
   }
   safeEval(fn, scope) {
+    const fast = fn;
+    if (fast.real) {
+      try {
+        const v = fast.real(scope);
+        return Number.isFinite(v) ? v : null;
+      } catch (err) {
+        if (err === NATIVE_FALLBACK) fast.real = void 0;
+        else return null;
+      }
+    }
     try {
       const res = fn.evaluate({ ...SCOPE_OVERRIDES, ...scope });
       if (typeof res === "number" && Number.isFinite(res)) {
@@ -48449,6 +48748,23 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     }
     return { xMin, xMax, yMin, yMax };
   }
+  /**
+   * Colormap from a `colors:` value: a name (`magma`) or two or more colors joined by
+   * `..` (`blue..white..red`, `#000..#f80`), spread evenly from low to high values.
+   */
+  parseColormap(spec, isDark) {
+    const value = spec.trim();
+    if (isColormapName(value.toLowerCase())) return COLORMAPS[value.toLowerCase()];
+    const parts = value.split("..").map((c) => c.trim());
+    if (parts.length < 2 || parts.some((c) => !c)) {
+      throw new Error(`colors: give a colormap name or colors joined by .. (like blue..white..red)`);
+    }
+    return parts.map((c) => {
+      const css = this.resolveColor(c, 0, isDark);
+      if (!CSS.supports("color", css)) throw new Error(`colors: unknown color "${c}"`);
+      return this.cssColorToRgb(css);
+    });
+  }
   /** RGB of any CSS color, via a 1×1 canvas. */
   cssColorToRgb(color) {
     const canvas = createEl("canvas");
@@ -48467,6 +48783,28 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
   }
   /** Renders pixels into a cached PNG data URL. `pixel` returns RGBA or null (transparent). */
   rasterImage(key, width, height, pixel, meta = {}) {
+    return this.rasterFill(
+      key,
+      width,
+      height,
+      (data) => {
+        for (let row2 = 0; row2 < height; row2++) {
+          for (let col = 0; col < width; col++) {
+            const px = pixel(col, row2);
+            if (!px) continue;
+            const o = (row2 * width + col) * 4;
+            data[o] = px[0];
+            data[o + 1] = px[1];
+            data[o + 2] = px[2];
+            data[o + 3] = px[3];
+          }
+        }
+      },
+      meta
+    );
+  }
+  /** Like rasterImage, but `fill` writes the RGBA bytes (row-major, zero = transparent) itself. */
+  rasterFill(key, width, height, fill, meta = {}) {
     const cached = this.rasterCache.get(key);
     if (cached) return cached;
     const canvas = createEl("canvas");
@@ -48475,18 +48813,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     const c = canvas.getContext("2d");
     if (!c) return null;
     const image = c.createImageData(width, height);
-    const data = image.data;
-    for (let row2 = 0; row2 < height; row2++) {
-      for (let col = 0; col < width; col++) {
-        const px = pixel(col, row2);
-        if (!px) continue;
-        const o = (row2 * width + col) * 4;
-        data[o] = px[0];
-        data[o + 1] = px[1];
-        data[o + 2] = px[2];
-        data[o + 3] = px[3];
-      }
-    }
+    fill(image.data);
     c.putImageData(image, 0, 0);
     const entry = { url: canvas.toDataURL("image/png"), ...meta };
     if (this.rasterCache.size >= COMPLEX_CACHE_LIMIT) {
@@ -48501,35 +48828,58 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
   rasterKey(kind, item, bounds, w, h, extra = "") {
     return [kind, item.rawLabel, item.ctxKey ?? "", item.color, bounds.xMin, bounds.xMax, bounds.yMin, bounds.yMax, w, h, this.settings.logIsBase10, extra].join("|");
   }
-  /** Heatmap of F(x, y) with the viridis colormap over the 2nd–98th percentile of its values. */
+  /**
+   * Heatmap of F(x, y). Colors come from the item's colormap (viridis by default) over
+   * its fixed range, or else the 2nd–98th percentile (or min–max) of the values.
+   */
   renderHeatmap(item, bounds, w, h) {
-    const key = this.rasterKey("heat", item, bounds, w, h);
+    const coloring = this.heatColoring(item);
+    const key = this.rasterKey(
+      "heat",
+      item,
+      bounds,
+      w,
+      h,
+      [coloring.stops.join(";"), coloring.lo, coloring.hi, coloring.full].join("/")
+    );
     const cached = this.rasterCache.get(key);
     if (cached) return cached;
     const fn = item.fn;
     const values = new Float64Array(w * h);
+    const scope = { x: 0, y: 0 };
     for (let row2 = 0; row2 < h; row2++) {
-      const y = bounds.yMax - (row2 + 0.5) / h * (bounds.yMax - bounds.yMin);
+      scope.y = bounds.yMax - (row2 + 0.5) / h * (bounds.yMax - bounds.yMin);
       for (let col = 0; col < w; col++) {
-        const x = bounds.xMin + (col + 0.5) / w * (bounds.xMax - bounds.xMin);
-        values[row2 * w + col] = this.safeEval(fn, { x, y }) ?? NaN;
+        scope.x = bounds.xMin + (col + 0.5) / w * (bounds.xMax - bounds.xMin);
+        values[row2 * w + col] = this.safeEval(fn, scope) ?? NaN;
       }
     }
-    const range2 = robustRange(values);
+    const range2 = heatRange(values, coloring);
     if (!range2) return null;
     const [lo, hi] = range2;
-    return this.rasterImage(
+    const lut = colormapLut(coloring.stops);
+    const top = lut.length / 3 - 1;
+    const scale2 = top / (hi - lo);
+    return this.rasterFill(
       key,
       w,
       h,
-      (col, row2) => {
-        const v = values[row2 * w + col];
-        if (!Number.isFinite(v)) return null;
-        const [r, g, b] = viridis((v - lo) / (hi - lo));
-        return [r, g, b, 255];
+      (data) => {
+        for (let i2 = 0, o = 0; i2 < values.length; i2++, o += 4) {
+          const v = values[i2];
+          if (!Number.isFinite(v)) continue;
+          const k = 3 * Math.max(0, Math.min(top, Math.round((v - lo) * scale2)));
+          data[o] = lut[k];
+          data[o + 1] = lut[k + 1];
+          data[o + 2] = lut[k + 2];
+          data[o + 3] = 255;
+        }
       },
       { lo, hi }
     );
+  }
+  heatColoring(item) {
+    return item.heat ?? { stops: COLORMAPS[this.settings.heatmapColormap] ?? COLORMAPS.viridis };
   }
   /** Translucent fill of the region where the inequality holds. */
   renderRegion(item, bounds, w, h, isDark) {
@@ -49143,17 +49493,19 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     if (dotGroup.childNodes.length > 0) svg.appendChild(dotGroup);
     if (heatmaps.length > 0) {
       const { lo, hi } = heatmaps[0];
-      const gradId = `qp-viridis-${Math.random().toString(36).slice(2, 9)}`;
+      const stops = this.heatColoring(heatmaps[0].item).stops;
+      const gradId = `qp-colormap-${Math.random().toString(36).slice(2, 9)}`;
       const grad = document.createElementNS(ns, "linearGradient");
       grad.setAttribute("id", gradId);
       grad.setAttribute("x1", "0");
       grad.setAttribute("y1", "1");
       grad.setAttribute("x2", "0");
       grad.setAttribute("y2", "0");
-      for (let k = 0; k <= 8; k++) {
-        const [r, g, b] = viridis(k / 8);
+      const n = Math.max(1, stops.length - 1);
+      for (let k = 0; k <= n; k++) {
+        const [r, g, b] = colorAt(stops, k / n);
         const stop = document.createElementNS(ns, "stop");
-        stop.setAttribute("offset", String(k / 8));
+        stop.setAttribute("offset", String(k / n));
         stop.setAttribute("stop-color", `rgb(${r}, ${g}, ${b})`);
         grad.appendChild(stop);
       }
@@ -49676,6 +50028,24 @@ var SETTING_DEFINITIONS = [
         bands: "Bands (enhanced phase portrait)",
         plain: "Plain (zeros black, poles white)",
         phase: "Phase only"
+      }
+    }
+  },
+  {
+    name: "Heatmap colormap",
+    desc: "Default colors for heatmap(f). Override per line with [magma], [colors: blue..white..red], and [reverse].",
+    control: {
+      type: "dropdown",
+      key: "heatmapColormap",
+      options: {
+        viridis: "Viridis",
+        plasma: "Plasma",
+        magma: "Magma",
+        inferno: "Inferno",
+        cividis: "Cividis",
+        turbo: "Turbo",
+        coolwarm: "Coolwarm (diverging)",
+        grayscale: "Grayscale"
       }
     }
   },

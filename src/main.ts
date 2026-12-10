@@ -36,6 +36,8 @@ import {
 	usesComplexVariable,
 	zetaComplex,
 } from "./complex";
+import { NATIVE_FALLBACK, nativeReal, type NativeFn } from "./fastfn";
+import { COLORMAPS, colorAt, colormapLut, heatRange, isColormapName, type HeatColoring, type RGB } from "./colormap";
 import {
 	cauchyCoefficients,
 	derivativeAt,
@@ -50,7 +52,7 @@ import {
 	UnsupportedError,
 	UserFunction,
 } from "./calculus";
-import { marchingSquares, niceLevels, Polyline, robustRange, sampleGrid, viridis } from "./implicit";
+import { marchingSquares, niceLevels, Polyline, sampleGrid } from "./implicit";
 import { Arrow, fieldArrows, isPhaseLine, parsePhaseSystem, PlaneField, traceOrbit } from "./fields";
 import {
 	continuousAt,
@@ -139,6 +141,9 @@ function betaAny(a: unknown, b: unknown): unknown {
 /** Functions that override or extend mathjs wherever plot expressions are evaluated. */
 const SCOPE_OVERRIDES = { zeta: fastZeta, erf: erfAny, beta: betaAny, laguerre, legendre, hermite };
 
+/** A compiled formula that may also carry a native real evaluator (see fastfn.ts). */
+type FastEvalFunction = EvalFunction & { real?: NativeFn };
+
 /**
  * Per-block evaluation context: parameters (`a = 2`, sliders) and user functions
  * (`f(x) = ...`, plus their derivatives `f'`, `f''`). Every expression compiled for the
@@ -180,6 +185,7 @@ interface QuickPlotSettings {
 	maxWidthPx: number;
 	complexStyle: ComplexStyle;
 	complexQuality: number;
+	heatmapColormap: string;
 	showExportButtons: boolean;
 	markDiscontinuities: boolean;
 }
@@ -216,6 +222,7 @@ const DEFAULT_SETTINGS: QuickPlotSettings = {
 	maxWidthPx: 0,
 	complexStyle: "bands",
 	complexQuality: 0.5,
+	heatmapColormap: "viridis",
 	showExportButtons: true,
 	markDiscontinuities: true,
 };
@@ -322,6 +329,8 @@ interface ParsedItem {
 	/** Solutions computed while drawing; reused by the hover readout. */
 	odeCurves?: OdeCurve[];
 	complexStyle?: ComplexStyle;
+	/** Heatmaps: colormap and fixed ends of the color scale. */
+	heat?: HeatColoring;
 	rawLabel: string;
 	color: string;
 	lineStyle: LineStyle;
@@ -937,6 +946,12 @@ export default class QuickPlotPlugin extends Plugin {
 		let unitArrows = false;
 		let riemannRule: RiemannRule = "mid";
 		let showCoords = true;
+		// Heatmap coloring: [magma], [reverse], [colors: blue..white..red], [range: -1..1].
+		let heatStops: RGB[] = COLORMAPS[this.settings.heatmapColormap] ?? COLORMAPS.viridis;
+		let heatReverse = false;
+		let heatLo: number | undefined;
+		let heatHi: number | undefined;
+		let heatFull = false;
 
 		if (bracketContent) {
 			const quoteMatch = bracketContent.match(/(['"])(.*?)\1/);
@@ -954,8 +969,30 @@ export default class QuickPlotPlugin extends Plugin {
 				const lower = token.toLowerCase();
 				const tRangeMatch = lower.match(/^(?:t|θ|theta)\s*:\s*(.+)\.\.(.+)$/);
 				const atMatch = lower.match(/^at\s*:\s*(.+)$/);
+				const colorsMatch = token.match(/^(?:colors|colours|colormap|cmap)\s*:\s*(.+)$/i);
+				const rangeMatch = token.match(/^range\s*:\s*(.+)$/i);
 
-				if (tRangeMatch) {
+				if (colorsMatch) {
+					heatStops = this.parseColormap(colorsMatch[1], isDark);
+				} else if (rangeMatch) {
+					const spec = rangeMatch[1].trim();
+					if (/^full$/i.test(spec)) heatFull = true;
+					else if (!/^auto$/i.test(spec)) {
+						const ends = spec.match(/^(.+?)\.\.(.+)$/);
+						if (!ends) throw new Error("use range: lo..hi, range: full or range: auto");
+						const end = (s: string, what: string) =>
+							/^\s*auto\s*$/i.test(s) ? undefined : this.num(s.trim(), ctx, what);
+						heatLo = end(ends[1], "lower end of the color range");
+						heatHi = end(ends[2], "upper end of the color range");
+						if (heatLo !== undefined && heatHi !== undefined && !(heatLo < heatHi)) {
+							throw new Error("range: lo..hi needs lo < hi");
+						}
+					}
+				} else if (isColormapName(lower)) {
+					heatStops = COLORMAPS[lower];
+				} else if (lower === "reverse" || lower === "reversed") {
+					heatReverse = true;
+				} else if (tRangeMatch) {
 					const t0 = this.num(tRangeMatch[1], ctx, "start of the range");
 					const t1 = this.num(tRangeMatch[2], ctx, "end of the range");
 					if (t0 < t1) {
@@ -1177,7 +1214,13 @@ export default class QuickPlotPlugin extends Plugin {
 			fn.evaluate({ x: 0.31, y: 0.47 });
 			if (callName === "heatmap") {
 				if (args.length > 1) throw new Error("Use heatmap(f(x, y))");
-				return { ...base, kind: "heatmap", fn };
+				const heat: HeatColoring = {
+					stops: heatReverse ? [...heatStops].reverse() : heatStops,
+					lo: heatLo,
+					hi: heatHi,
+					full: heatFull,
+				};
+				return { ...base, kind: "heatmap", fn, heat };
 			}
 			const levels = args.slice(1).map((l) => this.num(l, ctx, "contour level"));
 			return { ...base, kind: "contour", fn, levels: levels.length ? levels : undefined };
@@ -1283,7 +1326,7 @@ export default class QuickPlotPlugin extends Plugin {
 		}
 
 		const normalized = this.prepare(bodyExpr, ctx);
-		const compiled = this.bindScope(compile(normalized), ctx);
+		const compiled = this.compileFast(normalized, ctx);
 
 		if (usesComplexVariable(normalized)) {
 			// Probe once so typos and unknown symbols surface as line errors.
@@ -1589,7 +1632,19 @@ export default class QuickPlotPlugin extends Plugin {
 
 	/** Compiles an expression for this block: it sees the block's parameters and user functions. */
 	private cx(expr: string, ctx: BlockContext): EvalFunction {
-		return this.bindScope(compile(this.prepare(expr, ctx)), ctx);
+		return this.compileFast(this.prepare(expr, ctx), ctx);
+	}
+
+	/**
+	 * bindScope(compile(prepared)) plus, when the formula is plain real arithmetic, a native
+	 * evaluator that safeEval uses instead of mathjs (much faster for heatmaps and regions).
+	 */
+	private compileFast(prepared: string, ctx: BlockContext): EvalFunction {
+		const node = parse(prepared);
+		const fn: FastEvalFunction = this.bindScope(node.compile(), ctx);
+		const real = nativeReal(node, ctx.scope, (name) => name in SCOPE_OVERRIDES);
+		if (real) fn.real = real;
+		return fn;
 	}
 
 	private bindScope(fn: EvalFunction, ctx: BlockContext): EvalFunction {
@@ -2083,6 +2138,18 @@ export default class QuickPlotPlugin extends Plugin {
 	}
 
 	private safeEval(fn: EvalFunction, scope: Record<string, number>): number | null {
+		const fast = fn as FastEvalFunction;
+		if (fast.real) {
+			try {
+				const v = fast.real(scope);
+				return Number.isFinite(v) ? v : null;
+			} catch (err) {
+				// A variable is not a plain number here (complex, function, undefined):
+				// mathjs from now on, so the result and any error match it.
+				if (err === NATIVE_FALLBACK) fast.real = undefined;
+				else return null;
+			}
+		}
 		try {
 			const res: unknown = fn.evaluate({ ...SCOPE_OVERRIDES, ...scope });
 			if (typeof res === "number" && Number.isFinite(res)) {
@@ -2343,6 +2410,24 @@ export default class QuickPlotPlugin extends Plugin {
 		return { xMin, xMax, yMin, yMax };
 	}
 
+	/**
+	 * Colormap from a `colors:` value: a name (`magma`) or two or more colors joined by
+	 * `..` (`blue..white..red`, `#000..#f80`), spread evenly from low to high values.
+	 */
+	private parseColormap(spec: string, isDark: boolean): RGB[] {
+		const value = spec.trim();
+		if (isColormapName(value.toLowerCase())) return COLORMAPS[value.toLowerCase()];
+		const parts = value.split("..").map((c) => c.trim());
+		if (parts.length < 2 || parts.some((c) => !c)) {
+			throw new Error(`colors: give a colormap name or colors joined by .. (like blue..white..red)`);
+		}
+		return parts.map((c) => {
+			const css = this.resolveColor(c, 0, isDark);
+			if (!CSS.supports("color", css)) throw new Error(`colors: unknown color "${c}"`);
+			return this.cssColorToRgb(css);
+		});
+	}
+
 	/** RGB of any CSS color, via a 1×1 canvas. */
 	private cssColorToRgb(color: string): [number, number, number] {
 		const canvas = createEl("canvas");
@@ -2370,6 +2455,35 @@ export default class QuickPlotPlugin extends Plugin {
 		pixel: (col: number, row: number) => [number, number, number, number] | null,
 		meta: { lo?: number; hi?: number } = {}
 	): { url: string; lo?: number; hi?: number } | null {
+		return this.rasterFill(
+			key,
+			width,
+			height,
+			(data) => {
+				for (let row = 0; row < height; row++) {
+					for (let col = 0; col < width; col++) {
+						const px = pixel(col, row);
+						if (!px) continue;
+						const o = (row * width + col) * 4;
+						data[o] = px[0];
+						data[o + 1] = px[1];
+						data[o + 2] = px[2];
+						data[o + 3] = px[3];
+					}
+				}
+			},
+			meta
+		);
+	}
+
+	/** Like rasterImage, but `fill` writes the RGBA bytes (row-major, zero = transparent) itself. */
+	private rasterFill(
+		key: string,
+		width: number,
+		height: number,
+		fill: (data: Uint8ClampedArray) => void,
+		meta: { lo?: number; hi?: number } = {}
+	): { url: string; lo?: number; hi?: number } | null {
 		const cached = this.rasterCache.get(key);
 		if (cached) return cached;
 		const canvas = createEl("canvas");
@@ -2378,18 +2492,7 @@ export default class QuickPlotPlugin extends Plugin {
 		const c = canvas.getContext("2d");
 		if (!c) return null;
 		const image = c.createImageData(width, height);
-		const data = image.data;
-		for (let row = 0; row < height; row++) {
-			for (let col = 0; col < width; col++) {
-				const px = pixel(col, row);
-				if (!px) continue;
-				const o = (row * width + col) * 4;
-				data[o] = px[0];
-				data[o + 1] = px[1];
-				data[o + 2] = px[2];
-				data[o + 3] = px[3];
-			}
-		}
+		fill(image.data);
 		c.putImageData(image, 0, 0);
 		const entry = { url: canvas.toDataURL("image/png"), ...meta };
 		if (this.rasterCache.size >= COMPLEX_CACHE_LIMIT) {
@@ -2406,35 +2509,60 @@ export default class QuickPlotPlugin extends Plugin {
 		return [kind, item.rawLabel, item.ctxKey ?? "", item.color, bounds.xMin, bounds.xMax, bounds.yMin, bounds.yMax, w, h, this.settings.logIsBase10, extra].join("|");
 	}
 
-	/** Heatmap of F(x, y) with the viridis colormap over the 2nd–98th percentile of its values. */
+	/**
+	 * Heatmap of F(x, y). Colors come from the item's colormap (viridis by default) over
+	 * its fixed range, or else the 2nd–98th percentile (or min–max) of the values.
+	 */
 	private renderHeatmap(item: ParsedItem, bounds: AxisBounds, w: number, h: number) {
-		const key = this.rasterKey("heat", item, bounds, w, h);
+		const coloring = this.heatColoring(item);
+		const key = this.rasterKey(
+			"heat",
+			item,
+			bounds,
+			w,
+			h,
+			[coloring.stops.join(";"), coloring.lo, coloring.hi, coloring.full].join("/")
+		);
 		const cached = this.rasterCache.get(key);
 		if (cached) return cached;
 		const fn = item.fn as EvalFunction;
 		const values = new Float64Array(w * h);
+		// One scope object for all pixels; safeEval only reads it.
+		const scope = { x: 0, y: 0 };
 		for (let row = 0; row < h; row++) {
-			const y = bounds.yMax - ((row + 0.5) / h) * (bounds.yMax - bounds.yMin);
+			scope.y = bounds.yMax - ((row + 0.5) / h) * (bounds.yMax - bounds.yMin);
 			for (let col = 0; col < w; col++) {
-				const x = bounds.xMin + ((col + 0.5) / w) * (bounds.xMax - bounds.xMin);
-				values[row * w + col] = this.safeEval(fn, { x, y }) ?? NaN;
+				scope.x = bounds.xMin + ((col + 0.5) / w) * (bounds.xMax - bounds.xMin);
+				values[row * w + col] = this.safeEval(fn, scope) ?? NaN;
 			}
 		}
-		const range = robustRange(values);
+		const range = heatRange(values, coloring);
 		if (!range) return null;
 		const [lo, hi] = range;
-		return this.rasterImage(
+		const lut = colormapLut(coloring.stops);
+		const top = lut.length / 3 - 1;
+		const scale = top / (hi - lo);
+		return this.rasterFill(
 			key,
 			w,
 			h,
-			(col, row) => {
-				const v = values[row * w + col];
-				if (!Number.isFinite(v)) return null;
-				const [r, g, b] = viridis((v - lo) / (hi - lo));
-				return [r, g, b, 255];
+			(data) => {
+				for (let i = 0, o = 0; i < values.length; i++, o += 4) {
+					const v = values[i];
+					if (!Number.isFinite(v)) continue;
+					const k = 3 * Math.max(0, Math.min(top, Math.round((v - lo) * scale)));
+					data[o] = lut[k];
+					data[o + 1] = lut[k + 1];
+					data[o + 2] = lut[k + 2];
+					data[o + 3] = 255;
+				}
 			},
 			{ lo, hi }
 		);
+	}
+
+	private heatColoring(item: ParsedItem): HeatColoring {
+		return item.heat ?? { stops: COLORMAPS[this.settings.heatmapColormap] ?? COLORMAPS.viridis };
 	}
 
 	/** Translucent fill of the region where the inequality holds. */
@@ -3179,20 +3307,22 @@ export default class QuickPlotPlugin extends Plugin {
 		svg.appendChild(plotGroup);
 		if (dotGroup.childNodes.length > 0) svg.appendChild(dotGroup);
 
-		// Color bar for the first heatmap: viridis gradient with its value range.
+		// Color bar for the first heatmap: its colormap with its value range.
 		if (heatmaps.length > 0) {
 			const { lo, hi } = heatmaps[0];
-			const gradId = `qp-viridis-${Math.random().toString(36).slice(2, 9)}`;
+			const stops = this.heatColoring(heatmaps[0].item).stops;
+			const gradId = `qp-colormap-${Math.random().toString(36).slice(2, 9)}`;
 			const grad = document.createElementNS(ns, "linearGradient");
 			grad.setAttribute("id", gradId);
 			grad.setAttribute("x1", "0");
 			grad.setAttribute("y1", "1");
 			grad.setAttribute("x2", "0");
 			grad.setAttribute("y2", "0");
-			for (let k = 0; k <= 8; k++) {
-				const [r, g, b] = viridis(k / 8);
+			const n = Math.max(1, stops.length - 1);
+			for (let k = 0; k <= n; k++) {
+				const [r, g, b] = colorAt(stops, k / n);
 				const stop = document.createElementNS(ns, "stop");
-				stop.setAttribute("offset", String(k / 8));
+				stop.setAttribute("offset", String(k / n));
 				stop.setAttribute("stop-color", `rgb(${r}, ${g}, ${b})`);
 				grad.appendChild(stop);
 			}
@@ -3834,6 +3964,24 @@ const SETTING_DEFINITIONS: SettingDefinition<SettingKey>[] = [
 				bands: "Bands (enhanced phase portrait)",
 				plain: "Plain (zeros black, poles white)",
 				phase: "Phase only",
+			},
+		},
+	},
+	{
+		name: "Heatmap colormap",
+		desc: "Default colors for heatmap(f). Override per line with [magma], [colors: blue..white..red], and [reverse].",
+		control: {
+			type: "dropdown",
+			key: "heatmapColormap",
+			options: {
+				viridis: "Viridis",
+				plasma: "Plasma",
+				magma: "Magma",
+				inferno: "Inferno",
+				cividis: "Cividis",
+				turbo: "Turbo",
+				coolwarm: "Coolwarm (diverging)",
+				grayscale: "Grayscale",
 			},
 		},
 	},

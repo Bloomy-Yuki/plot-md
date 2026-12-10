@@ -219,6 +219,18 @@ x' = P(x, y), y' = Q(x, y), (x0, y0), (x1, y1), ...
 | `contour(f, c1, c2, ...)` | any number of levels | the level curves $f = c_1, c_2, \dots$ |
 | `heatmap(f)` | expression in `x`, `y` | colors by value (viridis), with a color bar over the 2nd–98th percentile |
 
+Heatmap colors (modifiers, in any order):
+
+| Modifier | Effect |
+| :--- | :--- |
+| `viridis` (default), `plasma`, `magma`, `inferno`, `cividis`, `turbo`, `coolwarm`, `grayscale` | named colormap, low values first; the default is set in the settings |
+| `colors: c1..c2..c3` | your own colormap: two or more colors joined by `..`, spread evenly from low to high (`colors: blue..white..red`, `colors: #000..#f80`). Names and `#hex`; `rgb(...)` does not work here because of its commas. `colors: magma` is the same as `magma`. |
+| `reverse` | flips the colormap |
+| `range: lo..hi` | fixed ends of the color scale; values outside get the end colors. Ends may be expressions and slider parameters (`range: -a..a`), or `auto` for one end (`range: 0..auto`). |
+| `range: full` | data ends at the minimum and maximum instead of the 2nd and 98th percentile |
+
+Example: `heatmap(sin(x y)) [coolwarm, range: -1..1]`. A fixed range keeps the colors comparable while a slider animates the formula; with the automatic range the scale is recomputed every frame.
+
 Hover shows $f(x, y)$ (contours, heatmaps) or $F = (P, Q)$ (fields, phase portraits).
 
 ---
@@ -277,6 +289,7 @@ Put them in brackets at the end of a line, comma-separated, in any order: `x^2 [
 | `unit` | equal-length arrows | `field(P, Q)` |
 | `left`, `right`, `mid`, `trapezoid`, `lower`, `upper` | Riemann rule | `riemann(...)` |
 | `bands`, `plain`, `phase` | domain coloring style | complex functions |
+| colormap name, `colors: c1..c2`, `reverse`, `range: lo..hi`, `range: full` | colors and color range | `heatmap(...)` (see [section 7](#7-functions-of-two-variables)) |
 | `slider`, `slider: a..b`, `step: s` | slider | parameter lines |
 | `play`, `duration: s`, `bounce` | slider animation | parameter lines |
 
@@ -296,6 +309,7 @@ Without a color, lines take the palette colors in order (set in the settings for
 | Code block keyword | `plot` | name of the code block |
 | Interpret log(x) as base-10 | off | makes `log(x)` base 10 |
 | Complex plot style | bands | default domain coloring style |
+| Heatmap colormap | viridis | default colormap of `heatmap(f)` |
 | Complex plot resolution | 0.5 | pixels per SVG unit for domain colorings, heatmaps and regions |
 | Show legend below graph | off | legend below the graph |
 | Show hover coordinates | on | live coordinates under the cursor |

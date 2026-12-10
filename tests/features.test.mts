@@ -10,7 +10,8 @@ import {
 	taylorCoefficients,
 	UnsupportedError,
 } from "../src/calculus.ts";
-import { marchingSquares, niceLevels, sampleGrid, viridis } from "../src/implicit.ts";
+import { marchingSquares, niceLevels, sampleGrid } from "../src/implicit.ts";
+import { viridis } from "../src/colormap.ts";
 import { fieldArrows, isPhaseLine, parsePhaseSystem, traceOrbit } from "../src/fields.ts";
 import {
 	formatSliderValue,

@@ -211,6 +211,19 @@ heatmap(sin(x) cos(y))
 contour(sin(x) cos(y)) [red]
 ```
 
+**26b. Heatmap colors.** First: magma, flipped (bright low values). Second: a diverging blue–white–red map with the fixed range $[-1, 1]$, so white marks zero; the slider changes the frequency without changing the scale.
+
+```plot
+range: [-3, 3, -3, 3]
+heatmap(exp(-(x^2 + y^2))) [magma, reverse]
+```
+
+```plot
+range: [-3, 3, -3, 3]
+k = 1 [slider: 0.5..3, play, bounce]
+heatmap(sin(k x y)) [colors: blue..white..red, range: -1..1]
+```
+
 **27. Conformal grids.** $z^2$ maps the square to a lens of orthogonal parabolas; $e^z$ maps a strip to circles and rays. Imaginary ticks read `i`.
 
 ```plot
