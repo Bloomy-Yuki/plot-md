@@ -445,3 +445,27 @@ let r1 = sqrt((x - 2)^2 + y^2)
 let r2 = sqrt((x + 2)^2 + y^2)
 heatmap((cos(pi (r1 - a)) + cos(pi (r2 - a)))^2) [range: 0..4, magma]
 ```
+
+**43. Resolution.** The same heatmap three times: `resolution: low` is visibly blocky, the default is smooth at normal size, and `resolution: max` stays sharp when zoomed in or copied with **Copy PNG**. The fourth block shows a red error line for `resolution: 5`.
+
+```plot
+resolution: low
+range: [-3, 3, -2, 2]
+heatmap(sin(3x) cos(3y)) [magma]
+```
+
+```plot
+range: [-3, 3, -2, 2]
+heatmap(sin(3x) cos(3y)) [magma]
+```
+
+```plot
+resolution: max
+range: [-3, 3, -2, 2]
+heatmap(sin(3x) cos(3y)) [magma]
+```
+
+```plot
+resolution: 5
+sin(x)
+```

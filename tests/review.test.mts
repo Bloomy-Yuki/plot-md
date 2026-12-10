@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { findRoots, formatCoordinate } from "../src/analysis.ts";
-import { logRange, logTicks, piTicks } from "../src/axes.ts";
+import { defaultAxisOptions, logRange, logTicks, parseAxisOption, piTicks } from "../src/axes.ts";
 import { colorAt, COLORMAPS, viridis } from "../src/colormap.ts";
 import { solveOde } from "../src/ode.ts";
 
@@ -36,4 +36,22 @@ test("solveOde keeps the curve up to the right edge when x0 is right of the wind
 	const curve = solveOde(1, () => 0, { x0: 20, y0: 1, yp0: 0 }, { xMin: 0, xMax: 10, steps: 1000, yLo: -100, yHi: 100 });
 	assert.ok(Math.max(...curve.xs) >= 10, String(Math.max(...curve.xs)));
 	assert.ok(Math.min(...curve.xs) <= 0);
+});
+
+test("resolution: names, numbers, auto and bad values", () => {
+	const opts = defaultAxisOptions();
+	const set = (line: string) => {
+		assert.equal(parseAxisOption(line, opts), true, line);
+		return opts.resolution;
+	};
+	assert.equal(set("resolution: low"), 0.25);
+	assert.equal(set("resolution: medium"), 0.5);
+	assert.equal(set("Resolution : HIGH"), 1);
+	assert.equal(set("resolution: max"), 2);
+	assert.equal(set("resolution: 0.75"), 0.75);
+	assert.equal(set("resolution: auto"), undefined);
+	for (const bad of ["resolution: 5", "resolution: 0", "resolution:", "resolution: sharp", "resolution: -1"]) {
+		assert.throws(() => parseAxisOption(bad, opts), /use resolution: low, medium, high, max/, bad);
+	}
+	assert.equal(parseAxisOption("resolutions = 2", opts), false);
 });

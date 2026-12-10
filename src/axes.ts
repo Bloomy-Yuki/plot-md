@@ -156,7 +156,17 @@ export interface AxisOptions {
 	hideYAxis?: boolean;
 	/** `grid: off`: hide the grid lines. */
 	hideGrid?: boolean;
+	/**
+	 * `resolution:` image pixels per SVG unit for heatmaps, regions and domain colorings, also
+	 * scaling the grids of implicit curves and contours. Unset: the setting.
+	 */
+	resolution?: number;
 }
+
+/** Named resolutions for `resolution:`; `medium` is the default setting. */
+export const RESOLUTIONS: Record<string, number> = { low: 0.25, medium: 0.5, high: 1, max: 2 };
+export const MIN_RESOLUTION = 0.1;
+export const MAX_RESOLUTION = 2;
 
 export function defaultAxisOptions(): AxisOptions {
 	return { equalAspect: false, piX: false, piY: false, logX: false, logY: false };
@@ -167,7 +177,7 @@ export function defaultAxisOptions(): AxisOptions {
  * something else; throws for a recognised option with a bad value.
  */
 export function parseAxisOption(line: string, opts: AxisOptions): boolean {
-	const m = line.match(/^(aspect|ticks|xticks|yticks|log|scale|xlabel|ylabel|title|axes|axis|grid)\s*:\s*(.*)$/i);
+	const m = line.match(/^(aspect|ticks|xticks|yticks|log|scale|xlabel|ylabel|title|axes|axis|grid|resolution)\s*:\s*(.*)$/i);
 	if (!m) return false;
 	const key = m[1].toLowerCase();
 	const value = m[2].trim();
@@ -221,6 +231,20 @@ export function parseAxisOption(line: string, opts: AxisOptions): boolean {
 			if (["off", "none", "hide", "no", "false"].includes(v)) opts.hideGrid = true;
 			else if (["on", "yes", "true", "show"].includes(v)) opts.hideGrid = false;
 			else throw new Error("use grid: off or grid: on");
+			return true;
+		}
+		case "resolution": {
+			if (v === "auto" || v === "default") {
+				opts.resolution = undefined;
+				return true;
+			}
+			const r = Object.prototype.hasOwnProperty.call(RESOLUTIONS, v) ? RESOLUTIONS[v] : Number(v);
+			if (!(v !== "" && r >= MIN_RESOLUTION && r <= MAX_RESOLUTION)) {
+				throw new Error(
+					`use resolution: low, medium, high, max or a number from ${MIN_RESOLUTION} to ${MAX_RESOLUTION}`
+				);
+			}
+			opts.resolution = r;
 			return true;
 		}
 	}

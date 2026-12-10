@@ -208,19 +208,54 @@ function cLog(a: ComplexParts): ComplexParts {
 	return { re: Math.log(Math.hypot(a.re, a.im)), im: Math.atan2(a.im, a.re) };
 }
 
+/**
+ * Smallest prime factor of each k ≤ BORWEIN_MAX_N (0 for k < 2), and ln k for the primes:
+ * k^(-s) is multiplicative, so only prime k need exp, cos and sin (see zetaRight).
+ */
+const SMALLEST_FACTOR = new Int32Array(BORWEIN_MAX_N + 1);
+const LN = new Float64Array(BORWEIN_MAX_N + 1);
+for (let k = 2; k <= BORWEIN_MAX_N; k++) {
+	if (SMALLEST_FACTOR[k] !== 0) continue;
+	LN[k] = Math.log(k);
+	for (let m = k; m <= BORWEIN_MAX_N; m += k) if (SMALLEST_FACTOR[m] === 0) SMALLEST_FACTOR[m] = k;
+}
+// Scratch space for k^(-s), reused by every call (zetaRight is not re-entered).
+const POW_RE = new Float64Array(BORWEIN_MAX_N + 1);
+const POW_IM = new Float64Array(BORWEIN_MAX_N + 1);
+
 /** zeta(s) for Re(s) >= 1/2 via Borwein's algorithm. */
 function zetaRight(s: ComplexParts): ComplexParts {
 	const n = borweinTerms(s.im);
 	const c = borweinCoefficients(n);
-	let er = 0;
+	// k^(-s) for k = 1..n: exp(-s ln k) for primes, products p^(-s) · (k/p)^(-s) otherwise.
+	// A domain coloring calls this per pixel, and the primes are about a quarter of the terms.
+	POW_RE[1] = 1;
+	POW_IM[1] = 0;
+	let er = c[0];
 	let ei = 0;
-	for (let k = 0; k < n; k++) {
-		// (k+1)^(-s) = exp(-s ln(k+1))
-		const l = Math.log(k + 1);
-		const mag = Math.exp(-s.re * l) * c[k];
-		const ang = -s.im * l;
-		er += mag * Math.cos(ang);
-		ei += mag * Math.sin(ang);
+	for (let k = 2; k <= n; k++) {
+		const p = SMALLEST_FACTOR[k];
+		let re: number;
+		let im: number;
+		if (p === k) {
+			const l = LN[k];
+			const mag = Math.exp(-s.re * l);
+			const ang = -s.im * l;
+			re = mag * Math.cos(ang);
+			im = mag * Math.sin(ang);
+		} else {
+			const q = k / p;
+			const ar = POW_RE[p];
+			const ai = POW_IM[p];
+			const br = POW_RE[q];
+			const bi = POW_IM[q];
+			re = ar * br - ai * bi;
+			im = ar * bi + ai * br;
+		}
+		POW_RE[k] = re;
+		POW_IM[k] = im;
+		er += c[k - 1] * re;
+		ei += c[k - 1] * im;
 	}
 	// 1 - 2^(1-s)
 	const m = Math.exp((1 - s.re) * LN2);

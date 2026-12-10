@@ -94,3 +94,21 @@ test("unsupported formulas and values are left to mathjs", () => {
 	assert.throws(() => fn({ z: complexValue(1, 1) }), (e: unknown) => e === NATIVE_FALLBACK);
 	assert.throws(() => fn({ z: complexValue(1, 1), q: "x" }), (e: unknown) => e === NATIVE_FALLBACK);
 });
+
+test("real points of formulas with complex steps (heatmaps of |f(x + y i)|) match mathjs", () => {
+	const block = { s: 3.5 };
+	for (const expr of ["abs(exp((x + y*i) + s*i))^0.1", "re(sqrt(x + y*i)) - im(log(x - s*i))", "abs((x + y i)^2 - 1)", "arg(x + y*i)"]) {
+		const node = parse(expr);
+		const fn = nativeComplex(node, block);
+		assert.ok(fn, expr);
+		const compiled = node.compile();
+		for (let x = -2; x <= 2; x += 0.5) {
+			for (let y = -2; y <= 2; y += 0.5) {
+				const want = compiled.evaluate({ ...block, x, y });
+				const got = fn({ x, y });
+				assert.equal(typeof got, typeof want, `${expr} at (${x}, ${y})`);
+				if (typeof want === "number") assert.ok(same(got as number, want), `${expr} at (${x}, ${y}): ${String(got)} vs ${want}`);
+			}
+		}
+	}
+});

@@ -45761,17 +45761,45 @@ function cDiv(a, b) {
 function cLog(a) {
   return { re: Math.log(Math.hypot(a.re, a.im)), im: Math.atan2(a.im, a.re) };
 }
+var SMALLEST_FACTOR = new Int32Array(BORWEIN_MAX_N + 1);
+var LN = new Float64Array(BORWEIN_MAX_N + 1);
+for (let k = 2; k <= BORWEIN_MAX_N; k++) {
+  if (SMALLEST_FACTOR[k] !== 0) continue;
+  LN[k] = Math.log(k);
+  for (let m = k; m <= BORWEIN_MAX_N; m += k) if (SMALLEST_FACTOR[m] === 0) SMALLEST_FACTOR[m] = k;
+}
+var POW_RE = new Float64Array(BORWEIN_MAX_N + 1);
+var POW_IM = new Float64Array(BORWEIN_MAX_N + 1);
 function zetaRight(s) {
   const n = borweinTerms(s.im);
   const c = borweinCoefficients(n);
-  let er = 0;
+  POW_RE[1] = 1;
+  POW_IM[1] = 0;
+  let er = c[0];
   let ei = 0;
-  for (let k = 0; k < n; k++) {
-    const l = Math.log(k + 1);
-    const mag = Math.exp(-s.re * l) * c[k];
-    const ang = -s.im * l;
-    er += mag * Math.cos(ang);
-    ei += mag * Math.sin(ang);
+  for (let k = 2; k <= n; k++) {
+    const p = SMALLEST_FACTOR[k];
+    let re2;
+    let im2;
+    if (p === k) {
+      const l = LN[k];
+      const mag = Math.exp(-s.re * l);
+      const ang = -s.im * l;
+      re2 = mag * Math.cos(ang);
+      im2 = mag * Math.sin(ang);
+    } else {
+      const q = k / p;
+      const ar = POW_RE[p];
+      const ai = POW_IM[p];
+      const br = POW_RE[q];
+      const bi = POW_IM[q];
+      re2 = ar * br - ai * bi;
+      im2 = ar * bi + ai * br;
+    }
+    POW_RE[k] = re2;
+    POW_IM[k] = im2;
+    er += c[k - 1] * re2;
+    ei += c[k - 1] * im2;
   }
   const m = Math.exp((1 - s.re) * LN22);
   const a = -s.im * LN22;
@@ -61619,11 +61647,14 @@ function fitEqualAspect(w, plotWidth, minH, maxH, fixedHeight = null) {
   }
   return { window: out, plotHeight: Math.round(h) };
 }
+var RESOLUTIONS = { low: 0.25, medium: 0.5, high: 1, max: 2 };
+var MIN_RESOLUTION = 0.1;
+var MAX_RESOLUTION = 2;
 function defaultAxisOptions() {
   return { equalAspect: false, piX: false, piY: false, logX: false, logY: false };
 }
 function parseAxisOption(line, opts) {
-  const m = line.match(/^(aspect|ticks|xticks|yticks|log|scale|xlabel|ylabel|title|axes|axis|grid)\s*:\s*(.*)$/i);
+  const m = line.match(/^(aspect|ticks|xticks|yticks|log|scale|xlabel|ylabel|title|axes|axis|grid|resolution)\s*:\s*(.*)$/i);
   if (!m) return false;
   const key = m[1].toLowerCase();
   const value = m[2].trim();
@@ -61686,6 +61717,20 @@ function parseAxisOption(line, opts) {
       if (["off", "none", "hide", "no", "false"].includes(v)) opts.hideGrid = true;
       else if (["on", "yes", "true", "show"].includes(v)) opts.hideGrid = false;
       else throw new Error("use grid: off or grid: on");
+      return true;
+    }
+    case "resolution": {
+      if (v === "auto" || v === "default") {
+        opts.resolution = void 0;
+        return true;
+      }
+      const r = Object.prototype.hasOwnProperty.call(RESOLUTIONS, v) ? RESOLUTIONS[v] : Number(v);
+      if (!(v !== "" && r >= MIN_RESOLUTION && r <= MAX_RESOLUTION)) {
+        throw new Error(
+          `use resolution: low, medium, high, max or a number from ${MIN_RESOLUTION} to ${MAX_RESOLUTION}`
+        );
+      }
+      opts.resolution = r;
       return true;
     }
   }
@@ -62197,14 +62242,14 @@ function fastZeta(arg2) {
   if (!s) throw new Error("zeta expects a number or a complex number");
   const w = zetaComplex(s);
   if (typeof arg2 === "number") return w.re;
-  return complex(w.re, w.im);
+  return complexValue(w.re, w.im);
 }
 function erfAny(arg2) {
   if (typeof arg2 === "number") return erf(arg2);
   const z = toComplexParts(arg2);
   if (!z) throw new Error("erf expects a number or a complex number");
   const w = erfComplex(z);
-  return complex(w.re, w.im);
+  return complexValue(w.re, w.im);
 }
 function betaAny(a, b) {
   if (typeof a === "number" && typeof b === "number") {
@@ -62251,6 +62296,7 @@ var DEFAULT_SETTINGS = {
   maxWidthPx: 0,
   complexStyle: "bands",
   complexQuality: 0.5,
+  animationDrafts: true,
   heatmapColormap: "viridis",
   showExportButtons: true,
   markDiscontinuities: true
@@ -62298,6 +62344,8 @@ var PLOT_WIDTH = PLOT_RIGHT - PLOT_LEFT;
 var DEFAULT_LAYOUT = { svgHeight: 320, plotBottom: 310, plotHeight: 310 - PLOT_TOP };
 var LAYOUT_BOTTOM_MARGIN = 10;
 var SLOW_FRAME_MS = 45;
+var DRAFT_RASTER_MS = 25;
+var MIN_DRAFT_SCALE = 0.25;
 var SETTLE_MS = 250;
 var COMPLEX_MIN_PLOT_HEIGHT = 160;
 var COMPLEX_MAX_PLOT_HEIGHT = PLOT_WIDTH;
@@ -62325,10 +62373,15 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     this.complexImageCache = /* @__PURE__ */ new Map();
     /**
      * Set while drawing a frame of a running animation or slider drag that would be slow
-     * at full quality: raster images (heatmaps, regions, domain colorings) use half the
-     * resolution. The full-quality frame follows once the slider rests.
+     * at full quality: raster images (heatmaps, regions, domain colorings) use `draftScale`
+     * of the resolution. The full-quality frame follows once the slider rests.
      */
     this.draftRender = false;
+    this.draftScale = 1;
+    /** The block's `resolution:` option while it is drawn, else null (the setting applies). */
+    this.blockResolution = null;
+    /** Time spent computing raster images in the current render (see renderPlot). */
+    this.rasterMs = 0;
     this.rasterCache = /* @__PURE__ */ new Map();
   }
   async onload() {
@@ -62419,11 +62472,19 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     const host = container.createDiv();
     let pending = false;
     let slow = false;
+    let draftScale = 0.5;
     let settle = null;
+    const drafts = () => slow && this.settings.animationDrafts;
+    const fit = (scale2, rasterMs) => Math.min(0.5, Math.max(MIN_DRAFT_SCALE, scale2 * Math.sqrt(DRAFT_RASTER_MS / rasterMs)));
     const draw = (draft) => {
       const t0 = performance.now();
-      this.renderPlot(lines, host, values, draft);
-      if (!draft) slow = performance.now() - t0 > SLOW_FRAME_MS;
+      const rasterMs = this.renderPlot(lines, host, values, draft ? draftScale : 0);
+      if (!draft) {
+        slow = performance.now() - t0 > SLOW_FRAME_MS;
+        if (rasterMs > 1) draftScale = fit(1, rasterMs);
+      } else if (rasterMs > 1) {
+        draftScale = Math.min(draftScale * 1.25, Math.max(draftScale * 0.75, fit(draftScale, rasterMs)));
+      }
     };
     const redraw = () => {
       if (pending) return;
@@ -62431,8 +62492,8 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       window.requestAnimationFrame(() => {
         pending = false;
         if (!host.isConnected) return;
-        draw(slow);
-        if (!slow) return;
+        draw(drafts());
+        if (!drafts()) return;
         if (settle !== null) window.clearTimeout(settle);
         settle = window.setTimeout(() => {
           settle = null;
@@ -62681,14 +62742,23 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       isFunction: (name324) => typeof builtin(name324) === "function"
     });
   }
-  /** Draws the plot of a block into `host`, replacing what was there (see draftRender for `draft`). */
-  renderPlot(rawLines, host, sliderValues, draft = false) {
-    this.draftRender = draft;
+  /**
+   * Draws the plot of a block into `host`, replacing what was there. `draft` > 0 draws a
+   * draft frame with images at that fraction of the full resolution (see draftRender).
+   * Returns the milliseconds spent computing raster images.
+   */
+  renderPlot(rawLines, host, sliderValues, draft = 0) {
+    this.draftRender = draft > 0;
+    this.draftScale = draft > 0 ? draft : 1;
+    this.rasterMs = 0;
     try {
       this.renderPlotNow(rawLines, host, sliderValues);
     } finally {
       this.draftRender = false;
+      this.draftScale = 1;
+      this.blockResolution = null;
     }
+    return this.rasterMs;
   }
   renderPlotNow(rawLines, host, sliderValues) {
     const expansion = this.expandBlockLets(rawLines);
@@ -62857,6 +62927,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
         const title = wrapper.createDiv({ cls: "qp-title" });
         this.fillMathText(title, axes.title);
       }
+      this.blockResolution = axes.resolution ?? null;
       const svg = this.buildSvgElement(drawnItems, bounds, isDark, layout, complexItem, axes);
       wrapper.appendChild(svg);
       const toolbar = wrapper.createDiv({ cls: "qp-toolbar" });
@@ -64065,6 +64136,18 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
         else if (err !== POINT_FALLBACK) return null;
       }
     }
+    if (!fast.real) {
+      if (fast.complex === void 0) fast.complex = fast.makeComplex?.() ?? null;
+      if (fast.complex) {
+        try {
+          const v = fast.complex(scope);
+          return typeof v === "number" && Number.isFinite(v) ? v : null;
+        } catch (err) {
+          if (err === COMPLEX_FALLBACK) fast.complex = null;
+          else if (err !== COMPLEX_POINT_FALLBACK) return null;
+        }
+      }
+    }
     try {
       const res = fn.evaluate(scope);
       if (typeof res === "number" && Number.isFinite(res)) {
@@ -64093,10 +64176,18 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       return null;
     }
   }
-  /** Resolution of raster images as a fraction of the plot's size in SVG units. */
+  /** Resolution of raster images: pixels per SVG unit (the plot area is 920 units wide). */
   rasterQuality() {
-    const q = Math.max(0.1, Math.min(1, this.settings.complexQuality || 0.5));
-    return this.draftRender ? q / 2 : q;
+    const wanted = this.blockResolution ?? (this.settings.complexQuality || 0.5);
+    const q = Math.max(MIN_RESOLUTION, Math.min(MAX_RESOLUTION, wanted));
+    return this.draftRender ? q * this.draftScale : q;
+  }
+  /**
+   * Cells across the plot for implicit curves and contours: `perUnit` cells per image pixel
+   * (at the default resolution 0.5, 320 for curves and 200 for contours), within limits.
+   */
+  gridCells(perUnit, min3, max3) {
+    return Math.round(Math.min(max3, Math.max(min3, perUnit * this.rasterQuality())));
   }
   /**
    * Renders the domain coloring of f over `bounds` into a PNG data URL.
@@ -64492,7 +64583,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       case "implicit":
       case "inequality": {
         if (!item.fn) return true;
-        const { trace: trace2 } = this.sampleField(item.fn, bounds, plotHeight, this.draftRender ? 200 : 320);
+        const { trace: trace2 } = this.sampleField(item.fn, bounds, plotHeight, this.gridCells(640, 120, 1e3));
         const lines = trace2(0);
         const dash = this.getDashArray(item.lineStyle, width);
         stroke(
@@ -64507,7 +64598,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       }
       case "contour": {
         if (!item.fn) return true;
-        const { grid, trace: trace2 } = this.sampleField(item.fn, bounds, plotHeight, this.draftRender ? 130 : 200);
+        const { grid, trace: trace2 } = this.sampleField(item.fn, bounds, plotHeight, this.gridCells(400, 80, 700));
         const levels = item.levels ?? niceLevels(grid.values, 10);
         for (const level of levels) {
           const lines = trace2(level);
@@ -64661,7 +64752,9 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       const quality = this.rasterQuality();
       const pixelWidth = Math.max(16, Math.round(PLOT_WIDTH * quality));
       const pixelHeight = Math.max(16, Math.round(plotHeight * quality));
+      const t0 = performance.now();
       const url2 = this.renderDomainColoring(complexItem, bounds, pixelWidth, pixelHeight);
+      this.rasterMs += performance.now() - t0;
       if (url2) {
         const img = document.createElementNS(ns, "image");
         img.setAttribute("x", String(PLOT_LEFT));
@@ -64681,10 +64774,12 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       const ph = Math.max(16, Math.round(plotHeight * quality));
       for (const item of items) {
         let entry = null;
+        const t0 = performance.now();
         if (item.kind === "heatmap" && item.fn) entry = this.renderHeatmap(item, bounds, pw, ph);
         else if (item.kind === "inequality" && item.fn) {
           entry = this.renderRegion(item, bounds, pw, ph, isDark);
         }
+        this.rasterMs += performance.now() - t0;
         if (!entry) continue;
         const img = document.createElementNS(ns, "image");
         img.setAttribute("x", String(PLOT_LEFT));
@@ -65586,9 +65681,14 @@ var SETTING_DEFINITIONS = [
     }
   },
   {
-    name: "Complex plot resolution",
-    desc: "Fraction of full resolution used to sample f(z) (default 0.5). Higher is sharper but slower.",
-    control: { type: "slider", key: "complexQuality", min: 0.2, max: 1, step: 0.1 }
+    name: "Image resolution",
+    desc: "Pixels per graph unit for heatmaps, shaded regions and complex plots f(z), and the detail of implicit curves and contours. 0.5 is the default; 1 is sharp on most screens; 2 suits high-resolution screens and Copy PNG. Higher is sharper but slower (2 computes 16 times as many pixels as 0.5). Override per block with resolution: low, medium, high, max or a number.",
+    control: { type: "slider", key: "complexQuality", min: MIN_RESOLUTION, max: MAX_RESOLUTION, step: 0.1 }
+  },
+  {
+    name: "Lower resolution while moving",
+    desc: "While a slider moves or an animation plays, plots that are slow to draw use a lower image resolution and sharpen when the slider stops, so the motion stays smooth. Turn off to always draw at full resolution. Saved GIFs and videos always use full resolution.",
+    control: { type: "toggle", key: "animationDrafts" }
   },
   {
     name: "Show legend below graph",

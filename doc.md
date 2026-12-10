@@ -38,6 +38,7 @@ One option per line, anywhere in the block. Options are not drawn.
 | `title: text` | any text, may contain `$...$` | Heading above the graph. |
 | `axes: off` | `off` (`none`), `x`, `y`, `on` (`axis:` is a synonym) | Hides both axes, or keeps only the x- or y-axis: line, arrow, ticks, numbers, and its `xlabel`/`ylabel`. Hover readout, color bars and point labels stay. |
 | `grid: off` | `off`, `on` | Hides the grid lines. Not to be confused with `grid(f)` for conformal maps. |
+| `resolution: high` | `low` (0.25), `medium` (0.5), `high` (1), `max` (2), a number from 0.1 to 2, or `auto` (the setting) | Pixels per graph unit for heatmaps, regions and domain colorings (the plot area is 920 units wide, so `high` gives 920-pixel-wide images), and the detail of implicit curves and contours. Overrides the **Image resolution** setting for this block. Higher is sharper but slower: `max` computes 16 times as many pixels as `medium`. Use `high` or `max` for sharp **Copy PNG** images and saved animations. |
 
 Comments: a line starting with `//` or `#`, or a trailing `// ...` after an item. Blank lines are ignored.
 
@@ -289,7 +290,7 @@ Saving an animation renders every frame off-screen at fixed slider values, with 
 
 Parameters work in every expression, curve range (`t: 0..a`), initial condition, `range:` value and argument (`taylor(f, 0, n)`, `riemann(f, 0, b, n)`, `grid(...)`). Whole-number arguments (Taylor degree, Riemann pieces, grid lines) need a slider with `step: 1`. `height:` takes a plain number.
 
-**Speed.** Formulas built from arithmetic, comparisons, `? :`, the elementary and special functions above, `let` definitions and your own `f(x)` are evaluated natively instead of by mathjs, and a subexpression that occurs several times (as after `let`) is computed once per point. Complex formulas f(z) are evaluated the same way for domain colorings and conformal grids. When a plot takes longer than about 45 ms to draw, moving a slider or playing an animation draws heatmaps, regions and domain colorings at half resolution (and implicit curves a bit coarser); the full-quality plot follows a quarter of a second after the slider stops. Saved GIFs and videos always use full quality.
+**Speed.** Formulas built from arithmetic, comparisons, `? :`, the elementary and special functions above, `let` definitions and your own `f(x)` are evaluated natively instead of by mathjs, and a subexpression that occurs several times (as after `let`) is computed once per point. Complex formulas f(z) are evaluated the same way for domain colorings and conformal grids, and so are real plots with complex steps, such as `heatmap(abs(zeta(x + y i)))`. When a plot takes longer than about 45 ms to draw, moving a slider or playing an animation draws heatmaps, regions and domain colorings at a lower resolution (between a quarter and a half, chosen from how long the images take, so large plots such as `aspect: equal` ones move as smoothly as small ones) and implicit curves a bit coarser; the full-quality plot follows a quarter of a second after the slider stops. **Lower resolution while moving** in the settings turns this off. Saved GIFs and videos always use full quality.
 
 ---
 
@@ -331,7 +332,8 @@ Without a color, lines take the palette colors in order (set in the settings for
 | Interpret log(x) as base-10 | off | makes `log(x)` base 10 |
 | Complex plot style | bands | default domain coloring style |
 | Heatmap colormap | viridis | default colormap of `heatmap(f)` |
-| Complex plot resolution | 0.5 | pixels per SVG unit for domain colorings, heatmaps and regions |
+| Image resolution | 0.5 | pixels per graph unit (0.1–2) for heatmaps, regions and domain colorings, and the detail of implicit curves and contours; `resolution:` overrides it per block |
+| Lower resolution while moving | on | slow plots draw coarser images while a slider moves or an animation plays, and sharpen when it stops; off: always full resolution |
 | Show legend below graph | off | legend below the graph |
 | Show hover coordinates | on | live coordinates under the cursor |
 | Mark discontinuities | on | asymptote lines and jump/hole dots |

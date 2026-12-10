@@ -257,7 +257,7 @@ sin(a x)
 taylor(sin(a x), 0, n) [dashed]
 ```
 
-Add `play` for a ▶ button that sweeps the slider. `duration: 10s` sets the speed, and `bounce` sweeps back and forth. The ⤓ button next to it saves the animation as a GIF or a video in your attachment folder. Heavy plots stay smooth while they move: heatmaps and domain colorings are drawn at half resolution during the motion, and at full quality once the slider stops.
+Add `play` for a ▶ button that sweeps the slider. `duration: 10s` sets the speed, and `bounce` sweeps back and forth. The ⤓ button next to it saves the animation as a GIF or a video in your attachment folder. Heavy plots stay smooth while they move: heatmaps and domain colorings are drawn at a lower resolution during the motion, and at full quality once the slider stops.
 ![sin(k x) with a bouncing slider](imgs/shot_slider_bounce.png)
 
 ```plot
@@ -323,6 +323,7 @@ One per line, anywhere in the block.
 | `title:`, `xlabel:`, `ylabel:` | text, may contain `$...$` |
 | `axes: off` (`x`, `y`, `on`) | hides both axes or one of them |
 | `grid: off` | hides the grid lines |
+| `resolution: high` (`low`, `medium`, `max`, or 0.1–2) | sharper or faster heatmaps, regions, complex plots and implicit curves |
 
 | `ticks: pi` | `log: xy` | `aspect: equal` |
 | :---: | :---: | :---: |
@@ -336,7 +337,8 @@ Under **Settings → Plot MD**:
 - Default line style and curve thickness
 - Code block keyword (default `plot`)
 - Whether `log(x)` means base 10
-- Complex plot style and resolution
+- Complex plot style, heatmap colormap and image resolution (also per block with `resolution:`)
+- Whether slow plots use a lower resolution while a slider moves
 - Legend, hover coordinates, discontinuity marks and export buttons on or off
 - Maximum graph width
 

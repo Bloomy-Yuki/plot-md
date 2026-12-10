@@ -80,6 +80,8 @@ import {
 	hasMath,
 	logRange,
 	logTicks,
+	MAX_RESOLUTION,
+	MIN_RESOLUTION,
 	parseAxisOption,
 	piTicks,
 	splitMath,
@@ -119,7 +121,7 @@ function fastZeta(arg: unknown): unknown {
 	const w = zetaComplex(s);
 	// Zeta is real on the real axis; drop rounding noise in the imaginary part.
 	if (typeof arg === "number") return w.re;
-	return complex(w.re, w.im);
+	return complexValue(w.re, w.im);
 }
 
 /** erf for real and complex arguments (mathjs' erf is real-only). */
@@ -128,7 +130,7 @@ function erfAny(arg: unknown): unknown {
 	const z = toComplexParts(arg);
 	if (!z) throw new Error("erf expects a number or a complex number");
 	const w = erfComplex(z);
-	return complex(w.re, w.im);
+	return complexValue(w.re, w.im);
 }
 
 /** Euler Beta function B(a, b) = Γ(a) Γ(b) / Γ(a + b), real or complex. */
@@ -201,7 +203,10 @@ interface QuickPlotSettings {
 	logIsBase10: boolean;
 	maxWidthPx: number;
 	complexStyle: ComplexStyle;
+	/** Image resolution (pixels per SVG unit); named complexQuality for saved settings' sake. */
 	complexQuality: number;
+	/** Draw slow plots at a lower resolution while a slider moves (see draftRender). */
+	animationDrafts: boolean;
 	heatmapColormap: string;
 	showExportButtons: boolean;
 	markDiscontinuities: boolean;
@@ -239,6 +244,7 @@ const DEFAULT_SETTINGS: QuickPlotSettings = {
 	maxWidthPx: 0,
 	complexStyle: "bands",
 	complexQuality: 0.5,
+	animationDrafts: true,
 	heatmapColormap: "viridis",
 	showExportButtons: true,
 	markDiscontinuities: true,
@@ -405,6 +411,10 @@ const DEFAULT_LAYOUT: Layout = { svgHeight: 320, plotBottom: 310, plotHeight: 31
 const LAYOUT_BOTTOM_MARGIN = 10;
 /** A full-quality frame slower than this makes slider moves draw draft frames (see draftRender). */
 const SLOW_FRAME_MS = 45;
+/** Draft frames size their images so that computing them takes about this long. */
+const DRAFT_RASTER_MS = 25;
+/** Draft images keep at least this fraction of the full resolution in each direction. */
+const MIN_DRAFT_SCALE = 0.25;
 /** The full-quality frame follows this long after the last slider move. */
 const SETTLE_MS = 250;
 const COMPLEX_MIN_PLOT_HEIGHT = 160;
@@ -539,14 +549,27 @@ export default class QuickPlotPlugin extends Plugin {
 		}
 		const host = container.createDiv();
 		let pending = false;
-		// Plots that take long to draw get draft frames (half-resolution images) while a
-		// slider moves, and one full-quality frame when it has rested for a moment.
+		// Plots that take long to draw get draft frames (coarser images) while a slider moves,
+		// and one full-quality frame when it has rested for a moment. The draft resolution
+		// follows the measured cost of the images, so large or expensive images (a tall plot
+		// from aspect: equal, zeta per pixel) still move smoothly.
 		let slow = false;
+		let draftScale = 0.5;
 		let settle: number | null = null;
+		const drafts = () => slow && this.settings.animationDrafts;
+		const fit = (scale: number, rasterMs: number) =>
+			Math.min(0.5, Math.max(MIN_DRAFT_SCALE, scale * Math.sqrt(DRAFT_RASTER_MS / rasterMs)));
 		const draw = (draft: boolean) => {
 			const t0 = performance.now();
-			this.renderPlot(lines, host, values, draft);
-			if (!draft) slow = performance.now() - t0 > SLOW_FRAME_MS;
+			const rasterMs = this.renderPlot(lines, host, values, draft ? draftScale : 0);
+			if (!draft) {
+				slow = performance.now() - t0 > SLOW_FRAME_MS;
+				// Pixels grow with the square of the scale.
+				if (rasterMs > 1) draftScale = fit(1, rasterMs);
+			} else if (rasterMs > 1) {
+				// Follow changes in cost along the sweep, smoothly.
+				draftScale = Math.min(draftScale * 1.25, Math.max(draftScale * 0.75, fit(draftScale, rasterMs)));
+			}
 		};
 		const redraw = () => {
 			if (pending) return;
@@ -554,8 +577,8 @@ export default class QuickPlotPlugin extends Plugin {
 			window.requestAnimationFrame(() => {
 				pending = false;
 				if (!host.isConnected) return;
-				draw(slow);
-				if (!slow) return;
+				draw(drafts());
+				if (!drafts()) return;
 				if (settle !== null) window.clearTimeout(settle);
 				settle = window.setTimeout(() => {
 					settle = null;
@@ -843,14 +866,23 @@ export default class QuickPlotPlugin extends Plugin {
 		});
 	}
 
-	/** Draws the plot of a block into `host`, replacing what was there (see draftRender for `draft`). */
-	private renderPlot(rawLines: string[], host: HTMLElement, sliderValues: Record<string, number>, draft = false) {
-		this.draftRender = draft;
+	/**
+	 * Draws the plot of a block into `host`, replacing what was there. `draft` > 0 draws a
+	 * draft frame with images at that fraction of the full resolution (see draftRender).
+	 * Returns the milliseconds spent computing raster images.
+	 */
+	private renderPlot(rawLines: string[], host: HTMLElement, sliderValues: Record<string, number>, draft = 0): number {
+		this.draftRender = draft > 0;
+		this.draftScale = draft > 0 ? draft : 1;
+		this.rasterMs = 0;
 		try {
 			this.renderPlotNow(rawLines, host, sliderValues);
 		} finally {
 			this.draftRender = false;
+			this.draftScale = 1;
+			this.blockResolution = null;
 		}
+		return this.rasterMs;
 	}
 
 	private renderPlotNow(rawLines: string[], host: HTMLElement, sliderValues: Record<string, number>) {
@@ -1053,6 +1085,7 @@ export default class QuickPlotPlugin extends Plugin {
 				const title = wrapper.createDiv({ cls: "qp-title" });
 				this.fillMathText(title, axes.title);
 			}
+			this.blockResolution = axes.resolution ?? null;
 			const svg = this.buildSvgElement(drawnItems, bounds, isDark, layout, complexItem, axes);
 			wrapper.appendChild(svg);
 
@@ -2463,6 +2496,20 @@ export default class QuickPlotPlugin extends Plugin {
 				else if (err !== POINT_FALLBACK) return null;
 			}
 		}
+		// Real points of a formula with complex steps (abs(zeta(x + y i))): the native complex
+		// evaluator, which gives mathjs' values. Only a plain number counts, as with mathjs.
+		if (!fast.real) {
+			if (fast.complex === undefined) fast.complex = fast.makeComplex?.() ?? null;
+			if (fast.complex) {
+				try {
+					const v = fast.complex(scope);
+					return typeof v === "number" && Number.isFinite(v) ? v : null;
+				} catch (err) {
+					if (err === COMPLEX_FALLBACK) fast.complex = null;
+					else if (err !== COMPLEX_POINT_FALLBACK) return null;
+				}
+			}
+		}
 		try {
 			// Compiled formulas carry the block scope and the overrides themselves (bindScope).
 			const res: unknown = fn.evaluate(scope);
@@ -2498,15 +2545,29 @@ export default class QuickPlotPlugin extends Plugin {
 
 	/**
 	 * Set while drawing a frame of a running animation or slider drag that would be slow
-	 * at full quality: raster images (heatmaps, regions, domain colorings) use half the
-	 * resolution. The full-quality frame follows once the slider rests.
+	 * at full quality: raster images (heatmaps, regions, domain colorings) use `draftScale`
+	 * of the resolution. The full-quality frame follows once the slider rests.
 	 */
 	private draftRender = false;
+	private draftScale = 1;
+	/** The block's `resolution:` option while it is drawn, else null (the setting applies). */
+	private blockResolution: number | null = null;
+	/** Time spent computing raster images in the current render (see renderPlot). */
+	private rasterMs = 0;
 
-	/** Resolution of raster images as a fraction of the plot's size in SVG units. */
+	/** Resolution of raster images: pixels per SVG unit (the plot area is 920 units wide). */
 	private rasterQuality(): number {
-		const q = Math.max(0.1, Math.min(1, this.settings.complexQuality || 0.5));
-		return this.draftRender ? q / 2 : q;
+		const wanted = this.blockResolution ?? (this.settings.complexQuality || 0.5);
+		const q = Math.max(MIN_RESOLUTION, Math.min(MAX_RESOLUTION, wanted));
+		return this.draftRender ? q * this.draftScale : q;
+	}
+
+	/**
+	 * Cells across the plot for implicit curves and contours: `perUnit` cells per image pixel
+	 * (at the default resolution 0.5, 320 for curves and 200 for contours), within limits.
+	 */
+	private gridCells(perUnit: number, min: number, max: number): number {
+		return Math.round(Math.min(max, Math.max(min, perUnit * this.rasterQuality())));
 	}
 
 	/**
@@ -2982,7 +3043,7 @@ export default class QuickPlotPlugin extends Plugin {
 			case "implicit":
 			case "inequality": {
 				if (!item.fn) return true;
-				const { trace } = this.sampleField(item.fn, bounds, plotHeight, this.draftRender ? 200 : 320);
+				const { trace } = this.sampleField(item.fn, bounds, plotHeight, this.gridCells(640, 120, 1000));
 				const lines = trace(0);
 				const dash = this.getDashArray(item.lineStyle, width);
 				stroke(
@@ -2998,7 +3059,7 @@ export default class QuickPlotPlugin extends Plugin {
 			}
 			case "contour": {
 				if (!item.fn) return true;
-				const { grid, trace } = this.sampleField(item.fn, bounds, plotHeight, this.draftRender ? 130 : 200);
+				const { grid, trace } = this.sampleField(item.fn, bounds, plotHeight, this.gridCells(400, 80, 700));
 				const levels = item.levels ?? niceLevels(grid.values, 10);
 				for (const level of levels) {
 					const lines = trace(level);
@@ -3191,7 +3252,9 @@ export default class QuickPlotPlugin extends Plugin {
 			const quality = this.rasterQuality();
 			const pixelWidth = Math.max(16, Math.round(PLOT_WIDTH * quality));
 			const pixelHeight = Math.max(16, Math.round(plotHeight * quality));
+			const t0 = performance.now();
 			const url = this.renderDomainColoring(complexItem, bounds, pixelWidth, pixelHeight);
+			this.rasterMs += performance.now() - t0;
 			if (url) {
 				const img = document.createElementNS(ns, "image");
 				img.setAttribute("x", String(PLOT_LEFT));
@@ -3213,10 +3276,12 @@ export default class QuickPlotPlugin extends Plugin {
 			const ph = Math.max(16, Math.round(plotHeight * quality));
 			for (const item of items) {
 				let entry: { url: string; lo?: number; hi?: number } | null = null;
+				const t0 = performance.now();
 				if (item.kind === "heatmap" && item.fn) entry = this.renderHeatmap(item, bounds, pw, ph);
 				else if (item.kind === "inequality" && item.fn) {
 					entry = this.renderRegion(item, bounds, pw, ph, isDark);
 				}
+				this.rasterMs += performance.now() - t0;
 				if (!entry) continue;
 				const img = document.createElementNS(ns, "image");
 				img.setAttribute("x", String(PLOT_LEFT));
@@ -4310,9 +4375,14 @@ const SETTING_DEFINITIONS: SettingDefinition<SettingKey>[] = [
 		},
 	},
 	{
-		name: "Complex plot resolution",
-		desc: "Fraction of full resolution used to sample f(z) (default 0.5). Higher is sharper but slower.",
-		control: { type: "slider", key: "complexQuality", min: 0.2, max: 1, step: 0.1 },
+		name: "Image resolution",
+		desc: "Pixels per graph unit for heatmaps, shaded regions and complex plots f(z), and the detail of implicit curves and contours. 0.5 is the default; 1 is sharp on most screens; 2 suits high-resolution screens and Copy PNG. Higher is sharper but slower (2 computes 16 times as many pixels as 0.5). Override per block with resolution: low, medium, high, max or a number.",
+		control: { type: "slider", key: "complexQuality", min: MIN_RESOLUTION, max: MAX_RESOLUTION, step: 0.1 },
+	},
+	{
+		name: "Lower resolution while moving",
+		desc: "While a slider moves or an animation plays, plots that are slow to draw use a lower image resolution and sharpen when the slider stops, so the motion stays smooth. Turn off to always draw at full resolution. Saved GIFs and videos always use full resolution.",
+		control: { type: "toggle", key: "animationDrafts" },
 	},
 	{
 		name: "Show legend below graph",
