@@ -136,3 +136,33 @@ export function formatSliderValue(value: number, step: number): string {
 	const decimals = Math.max(0, Math.min(6, -Math.floor(Math.log10(step) + 1e-9)));
 	return value.toFixed(decimals);
 }
+
+export interface SweepSpec {
+	min: number;
+	max: number;
+	step: number;
+	/** Seconds for one sweep from min to max. */
+	duration: number;
+	bounce: boolean;
+}
+
+/**
+ * Slider values for one loop of the animation at `fps` frames per second: min up to (not
+ * including) max, or for `bounce` min → max → back to just above min. The GIF or video
+ * then loops without a repeated frame. Values are snapped to the slider step like the
+ * play button does.
+ */
+export function sweepValues(spec: SweepSpec, fps: number): number[] {
+	const { min, max, step } = spec;
+	const n = Math.max(2, Math.round(spec.duration * fps));
+	const total = spec.bounce ? 2 * n : n;
+	const out: number[] = [];
+	for (let i = 0; i < total; i++) {
+		const p = i / n;
+		const t = spec.bounce ? (p <= 1 ? p : 2 - p) : p;
+		const v = min + t * (max - min);
+		const snapped = step > 0 ? min + Math.round((v - min) / step) * step : v;
+		out.push(Number(Math.min(max, Math.max(min, snapped)).toFixed(10)));
+	}
+	return out;
+}

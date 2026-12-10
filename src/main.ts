@@ -3,6 +3,7 @@ import {
 	finishRenderMath,
 	loadMathJax,
 	MarkdownPostProcessorContext,
+	Menu,
 	Notice,
 	Plugin,
 	PluginSettingTab,
@@ -36,6 +37,7 @@ import {
 	usesComplexVariable,
 	zetaComplex,
 } from "./complex";
+import { encodeGif, encodeVideo, ExportCancelled, type FrameSource } from "./animexport";
 import { NATIVE_FALLBACK, nativeReal, type NativeFn } from "./fastfn";
 import { COLORMAPS, colorAt, colormapLut, heatRange, isColormapName, type HeatColoring, type RGB } from "./colormap";
 import {
@@ -87,6 +89,7 @@ import {
 	parseSliderSpec,
 	SliderSpec,
 	stripInlineComment,
+	sweepValues,
 } from "./params";
 import {
 	groupConditions,
@@ -411,14 +414,14 @@ export default class QuickPlotPlugin extends Plugin {
 
 		this.registerMarkdownCodeBlockProcessor(
 			this.settings.codeBlockLanguage.trim() || "plot",
-			(source: string, el: HTMLElement, _ctx: MarkdownPostProcessorContext) => {
-				this.renderGraphBlock(source, el);
+			(source: string, el: HTMLElement, ctx: MarkdownPostProcessorContext) => {
+				this.renderGraphBlock(source, el, ctx.sourcePath);
 				const render = () => {
 					if (!el.isConnected) {
 						this.activeRenderers.delete(render);
 						return;
 					}
-					this.renderGraphBlock(source, el);
+					this.renderGraphBlock(source, el, ctx.sourcePath);
 				};
 				this.activeRenderers.add(render);
 			}
@@ -484,7 +487,7 @@ export default class QuickPlotPlugin extends Plugin {
 	 * Renders a code block. Sliders (`a = 1 [slider: 0..5]`) get a panel above the plot;
 	 * moving one redraws only the plot below it, so the slider keeps its drag.
 	 */
-	private renderGraphBlock(source: string, container: HTMLElement) {
+	private renderGraphBlock(source: string, container: HTMLElement, sourcePath = "") {
 		container.empty();
 		const lines = this.blockLines(source);
 		const values = this.sliderValues.get(container) ?? {};
@@ -552,8 +555,126 @@ export default class QuickPlotPlugin extends Plugin {
 				readout.setText(formatSliderValue(snapped, s.step));
 				redraw();
 			});
+			if (s.play) this.addSaveButton(row, s, lines, values, sourcePath);
 		}
 		this.renderPlot(lines, host, values);
+	}
+
+	/**
+	 * ⤓ button next to ▶: saves one loop of the animation (the same sweep as the play
+	 * button, other sliders at their current values) as a GIF or a video next to the note.
+	 */
+	private addSaveButton(
+		row: HTMLElement,
+		s: SliderDef,
+		lines: string[],
+		liveValues: Record<string, number>,
+		sourcePath: string
+	) {
+		const button = row.createEl("button", { cls: "qp-play qp-save", text: "⤓" });
+		button.setAttribute("aria-label", `Save the animation of ${s.name} as GIF or video`);
+		let busy = false;
+		const run = async (kind: "gif" | "video") => {
+			busy = true;
+			button.disabled = true;
+			let cancelled = false;
+			const notice = new Notice("Plot MD: rendering the animation… (click to cancel)", 0);
+			notice.noticeEl.addEventListener("click", () => {
+				cancelled = true;
+			});
+			try {
+				const fps = kind === "gif" ? 20 : 30;
+				const sweep = sweepValues(
+					{ min: s.min, max: s.max, step: s.step, duration: s.duration ?? 5, bounce: s.bounce === true },
+					fps
+				);
+				const frameValues = (i: number) => ({ ...liveValues, [s.name]: sweep[i] });
+				// Frame size from the first frame; videos at 2× for sharp text, GIFs at 1× to stay small.
+				const first = this.renderFrameSvg(lines, frameValues(0));
+				const scale = kind === "gif" ? 1 : 2;
+				const even = (n: number) => 2 * Math.round(n / 2);
+				const width = even(SVG_WIDTH * scale);
+				const height = even(Number(first.getAttribute("height") ?? 320) * scale);
+				const bg =
+					getComputedStyle(document.body).getPropertyValue("--background-primary").trim() ||
+					(this.isDarkTheme() ? "#1e1e1e" : "#ffffff");
+				const source: FrameSource = {
+					width,
+					height,
+					count: sweep.length,
+					fps,
+					draw: async (i, c) => {
+						const svg = i === 0 ? first : this.renderFrameSvg(lines, frameValues(i));
+						const img = new Image();
+						img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+							new XMLSerializer().serializeToString(this.exportableSvg(svg))
+						)}`;
+						await img.decode();
+						c.fillStyle = bg;
+						c.fillRect(0, 0, width, height);
+						c.drawImage(img, 0, 0, width, height);
+					},
+					progress: (done, total) => {
+						notice.setMessage(`Plot MD: frame ${done} of ${total}… (click to cancel)`);
+						return !cancelled;
+					},
+				};
+				let bytes: ArrayBuffer;
+				let ext: string;
+				if (kind === "gif") {
+					const gif = await encodeGif(source);
+					bytes = gif.buffer.slice(gif.byteOffset, gif.byteOffset + gif.byteLength) as ArrayBuffer;
+					ext = "gif";
+				} else {
+					const video = await encodeVideo(source);
+					bytes = video.data;
+					ext = video.ext;
+				}
+				const note = sourcePath ? sourcePath.split("/").pop()?.replace(/\.md$/i, "") || "plot" : "plot";
+				const path = await this.app.fileManager.getAvailablePathForAttachment(
+					`${note}-${s.name}.${ext}`,
+					sourcePath
+				);
+				await this.app.vault.createBinary(path, bytes);
+				notice.hide();
+				new Notice(`Plot MD: saved ${path}`);
+			} catch (err) {
+				notice.hide();
+				if (err instanceof ExportCancelled) new Notice("Plot MD: animation export cancelled");
+				else new Notice(`Plot MD: could not save the animation (${(err as Error).message})`);
+			} finally {
+				busy = false;
+				button.disabled = false;
+			}
+		};
+		button.addEventListener("click", (evt) => {
+			if (busy) return;
+			const menu = new Menu();
+			menu.addItem((item) =>
+				item
+					.setTitle("Save as GIF")
+					.setIcon("image")
+					.onClick(() => void run("gif"))
+			);
+			menu.addItem((item) =>
+				item
+					.setTitle("Save as video (MP4 or WebM)")
+					.setIcon("film")
+					.onClick(() => void run("video"))
+			);
+			menu.showAtMouseEvent(evt);
+		});
+	}
+
+	/** The plot's SVG for these slider values, rendered off-screen. */
+	private renderFrameSvg(lines: string[], values: Record<string, number>): SVGSVGElement {
+		const host = createDiv();
+		this.renderPlot(lines, host, values);
+		const svg = host.querySelector("svg.qp-svg");
+		if (!(svg instanceof SVGSVGElement)) {
+			throw new Error(host.querySelector(".qp-error")?.textContent || "the plot could not be drawn");
+		}
+		return svg;
 	}
 
 	/**

@@ -265,8 +265,11 @@ name = value [slider: min..max, step: s, play, duration: s, bounce]
 | `play` | adds a ▶/⏸ button that sweeps the value from min to max and starts over |
 | `duration: s` | seconds per sweep (default 5; `s` suffix optional); implies `play` (`play: s` is the same) |
 | `bounce` | sweeps back and forth instead of starting over; implies `play` |
+| ⤓ button | appears next to ▶; saves one loop of the animation as a GIF (20 fps) or a video (30 fps, 2× resolution; MP4/H.264 where the system can encode it, otherwise WebM/VP9) in the note's attachment folder |
 
 Example: `a = 0 [slider: 0..2pi, play, duration: 8s]`. The animation runs only while the note is open and stops when the block is re-rendered. Dragging the slider while playing continues from there.
+
+Saving an animation renders every frame off-screen at fixed slider values, with the other sliders at their current positions, so the file is smooth even when the plot redraws slowly. A notice shows the progress; click it to cancel. Titles above the graph are not part of the frames, and `$...$` labels are drawn as plain text (as with **Copy PNG**). The file is looping and has no sound.
 
 Parameters work in every expression, curve range (`t: 0..a`), initial condition, and argument (`taylor(f, 0, n)`, `riemann(f, 0, b, n)`, `grid(...)`). Whole-number arguments (Taylor degree, Riemann pieces, grid lines) need a slider with `step: 1`. `range:` and `height:` take plain numbers only.
 

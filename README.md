@@ -246,7 +246,7 @@ sin(a x)
 taylor(sin(a x), 0, n) [dashed]
 ```
 
-Add `play` for a ▶ button that sweeps the slider. `duration: 10s` sets the speed, and `bounce` sweeps back and forth.
+Add `play` for a ▶ button that sweeps the slider. `duration: 10s` sets the speed, and `bounce` sweeps back and forth. The ⤓ button next to it saves the animation as a GIF or a video in your attachment folder.
 ![sin(k x) with a bouncing slider](imgs/shot_slider_bounce.png)
 
 ```plot
