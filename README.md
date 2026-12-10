@@ -2,10 +2,10 @@
 
 <p align="center">Math plots in Obsidian from plain formulas. Type an expression in a <code>plot</code> code block and get a clean vector graph.</p>
 
-Plot MD draws functions, points, areas, parametric and polar curves, implicit curves, differential equations, vector fields, heatmaps and complex functions. It adds calculus tools, sliders with animation, LaTeX labels and export to SVG or PNG. It works on desktop and mobile.
+Plot MD draws functions, points, areas, parametric and polar curves, implicit curves, differential equations, vector fields, heatmaps and complex functions. It adds calculus tools, sliders with animation, LaTeX labels, export to SVG or PNG, and saving animations as GIF or video. It works on desktop and mobile.
 
 Plot MD is a fork of [QuickPlot](https://github.com/pensaci/obsidian-quickplot) by pensaci.
-![4d hydrogen orbital](imgs/shot_orbital_420.png)
+![hydrogen orbitals fading into each other: 4d, 4f, 4d, 4f, 4p](imgs/orbitals.gif)
 ```plot
 n = 4
 l = 2
@@ -14,7 +14,7 @@ aspect: equal
 range: [-3, 3, -1.5, 1.5]
 heatmap((2n sqrt(x^2 + y^2))^(2l) exp(-2n sqrt(x^2 + y^2)) laguerre(n - l - 1, 2l + 1, 2n sqrt(x^2 + y^2))^2 legendre(l, m, x / sqrt(x^2 + y^2))^2)
 ```
-<p align="center"><sub>A 4d hydrogen orbital, |ψ<sub>420</sub>|², drawn by the block below.</sub></p>
+<p align="center"><sub>Hydrogen orbitals |ψ<sub>4ℓm</sub>|² fading into each other: 4d<sub>0</sub>, 4f<sub>0</sub>, 4d<sub>1</sub>, 4f<sub>2</sub>, 4p<sub>0</sub>. The block above draws the first one; the animation's block is under <a href="#sliders-and-animation">Sliders and animation</a>.</sub></p>
 
 ## Quick start
 
@@ -264,6 +264,22 @@ m = 1 [slider: 0..4, step: 1]
 aspect: equal
 range: [-3, 3, -1.5, 1.5]
 heatmap((2n sqrt(x^2 + y^2))^(2l) exp(-2n sqrt(x^2 + y^2)) laguerre(n - l - 1, 2l + 1, 2n sqrt(x^2 + y^2))^2 legendre(l, m, x / sqrt(x^2 + y^2))^2)
+```
+
+The animation at the top crossfades five orbitals with one slider $s$. The weights `a0` … `a4` are parameters computed from $s$: each is 1 while its orbital shows and eases to 0 during the fades, and each orbital is divided by its 98th percentile so all of them fill the fixed color range `0..1`. Axes and grid are off.
+
+```plot
+s = 0 [slider: 0..5, step: 0.005, play, duration: 15s]
+a0 = min(max((0.7 - min(abs(s), abs(s - 5))) / 0.4, 0), 1)^2 (3 - 2 min(max((0.7 - min(abs(s), abs(s - 5))) / 0.4, 0), 1)) / 8.328
+a1 = min(max((0.7 - abs(s - 1)) / 0.4, 0), 1)^2 (3 - 2 min(max((0.7 - abs(s - 1)) / 0.4, 0), 1)) / 75.69
+a2 = min(max((0.7 - abs(s - 2)) / 0.4, 0), 1)^2 (3 - 2 min(max((0.7 - abs(s - 2)) / 0.4, 0), 1)) / 34.12
+a3 = min(max((0.7 - abs(s - 3)) / 0.4, 0), 1)^2 (3 - 2 min(max((0.7 - abs(s - 3)) / 0.4, 0), 1)) / 3110
+a4 = min(max((0.7 - abs(s - 4)) / 0.4, 0), 1)^2 (3 - 2 min(max((0.7 - abs(s - 4)) / 0.4, 0), 1)) / 0.9017
+aspect: equal
+range: [-3, 3, -1.5, 1.5]
+axes: off
+grid: off
+heatmap(a0 * (8 sqrt(x^2 + y^2))^4 exp(-8 sqrt(x^2 + y^2)) laguerre(1, 5, 8 sqrt(x^2 + y^2))^2 legendre(2, 0, x / sqrt(x^2 + y^2))^2 + a1 * (8 sqrt(x^2 + y^2))^6 exp(-8 sqrt(x^2 + y^2)) laguerre(0, 7, 8 sqrt(x^2 + y^2))^2 legendre(3, 0, x / sqrt(x^2 + y^2))^2 + a2 * (8 sqrt(x^2 + y^2))^4 exp(-8 sqrt(x^2 + y^2)) laguerre(1, 5, 8 sqrt(x^2 + y^2))^2 legendre(2, 1, x / sqrt(x^2 + y^2))^2 + a3 * (8 sqrt(x^2 + y^2))^6 exp(-8 sqrt(x^2 + y^2)) laguerre(0, 7, 8 sqrt(x^2 + y^2))^2 legendre(3, 2, x / sqrt(x^2 + y^2))^2 + a4 * (8 sqrt(x^2 + y^2))^2 exp(-8 sqrt(x^2 + y^2)) laguerre(2, 3, 8 sqrt(x^2 + y^2))^2 legendre(1, 0, x / sqrt(x^2 + y^2))^2) [range: 0..1]
 ```
 
 ## Styling: the `[...]` modifiers
