@@ -5,7 +5,8 @@
 // with gifenc; videos with WebCodecs through Mediabunny, as MP4 (H.264) when the system
 // has an encoder for it, otherwise WebM (VP9).
 
-import { applyPalette, GIFEncoder, quantize } from "gifenc";
+import { GIFEncoder, quantize } from "gifenc";
+import { mapToPalette, paletteCache, samplePixels } from "./gifpalette";
 import {
 	BufferTarget,
 	CanvasSource,
@@ -42,18 +43,39 @@ function makeCanvas(width: number, height: number) {
 	return { canvas, c };
 }
 
-/** Animated, looping GIF with a palette of up to 256 colors per frame. */
+/** Frames sampled to build the shared GIF palette. */
+const PALETTE_SAMPLES = 8;
+/** Ordered-dither amplitude (0..255 units) for colors between palette entries. */
+const GIF_DITHER = 10;
+
+/**
+ * Animated, looping GIF. One 256-color palette, built from frames spread over the whole
+ * animation, is shared by every frame so colors stay steady; gradients get a light
+ * ordered dither instead of bands.
+ */
 export async function encodeGif(src: FrameSource): Promise<Uint8Array> {
-	const { c } = makeCanvas(src.width, src.height);
+	const { width, height, count } = src;
+	const { c } = makeCanvas(width, height);
+	const samples = Math.min(PALETTE_SAMPLES, count);
+	const total = samples + count;
+	const sampled: Uint8ClampedArray[] = [];
+	for (let k = 0; k < samples; k++) {
+		await src.draw(Math.floor((k * count) / samples), c);
+		sampled.push(c.getImageData(0, 0, width, height).data);
+		if (src.progress?.(k + 1, total) === false) throw new ExportCancelled();
+	}
+	const palette = quantize(samplePixels(sampled), 256);
+	sampled.length = 0;
+	const cache = paletteCache();
 	const gif = GIFEncoder();
 	const delay = Math.round(1000 / src.fps);
-	for (let i = 0; i < src.count; i++) {
+	for (let i = 0; i < count; i++) {
 		await src.draw(i, c);
-		const { data } = c.getImageData(0, 0, src.width, src.height);
-		const palette = quantize(data, 256);
-		const index = applyPalette(data, palette);
-		gif.writeFrame(index, src.width, src.height, { palette, delay, repeat: 0 });
-		if (src.progress?.(i + 1, src.count) === false) throw new ExportCancelled();
+		const { data } = c.getImageData(0, 0, width, height);
+		const index = mapToPalette(data, width, height, palette, GIF_DITHER, cache);
+		// The first frame's palette becomes the global color table used by all frames.
+		gif.writeFrame(index, width, height, i === 0 ? { palette, delay, repeat: 0 } : { delay });
+		if (src.progress?.(samples + i + 1, total) === false) throw new ExportCancelled();
 	}
 	gif.finish();
 	return gif.bytes();

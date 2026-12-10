@@ -574,7 +574,7 @@ export default class QuickPlotPlugin extends Plugin {
 		const button = row.createEl("button", { cls: "qp-play qp-save", text: "⤓" });
 		button.setAttribute("aria-label", `Save the animation of ${s.name} as GIF or video`);
 		let busy = false;
-		const run = async (kind: "gif" | "video") => {
+		const run = async (kind: "gif" | "small-gif" | "video") => {
 			busy = true;
 			button.disabled = true;
 			let cancelled = false;
@@ -583,15 +583,16 @@ export default class QuickPlotPlugin extends Plugin {
 				cancelled = true;
 			});
 			try {
-				const fps = kind === "gif" ? 20 : 30;
+				const fps = kind === "video" ? 30 : 20;
 				const sweep = sweepValues(
 					{ min: s.min, max: s.max, step: s.step, duration: s.duration ?? 5, bounce: s.bounce === true },
 					fps
 				);
 				const frameValues = (i: number) => ({ ...liveValues, [s.name]: sweep[i] });
-				// Frame size from the first frame; videos at 2× for sharp text, GIFs at 1× to stay small.
+				// Frame size from the first frame: 2× for sharp text on high-density screens;
+				// the small GIF at 1× is about a third of the size.
 				const first = this.renderFrameSvg(lines, frameValues(0));
-				const scale = kind === "gif" ? 1 : 2;
+				const scale = kind === "small-gif" ? 1 : 2;
 				const even = (n: number) => 2 * Math.round(n / 2);
 				const width = even(SVG_WIDTH * scale);
 				const height = even(Number(first.getAttribute("height") ?? 320) * scale);
@@ -621,7 +622,7 @@ export default class QuickPlotPlugin extends Plugin {
 				};
 				let bytes: ArrayBuffer;
 				let ext: string;
-				if (kind === "gif") {
+				if (kind !== "video") {
 					const gif = await encodeGif(source);
 					bytes = gif.buffer.slice(gif.byteOffset, gif.byteOffset + gif.byteLength) as ArrayBuffer;
 					ext = "gif";
@@ -655,6 +656,12 @@ export default class QuickPlotPlugin extends Plugin {
 					.setTitle("Save as GIF")
 					.setIcon("image")
 					.onClick(() => void run("gif"))
+			);
+			menu.addItem((item) =>
+				item
+					.setTitle("Save as small GIF (1\u00d7)")
+					.setIcon("image-minus")
+					.onClick(() => void run("small-gif"))
 			);
 			menu.addItem((item) =>
 				item

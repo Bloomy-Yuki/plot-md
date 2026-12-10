@@ -2040,7 +2040,7 @@ var require_gifenc = __commonJS({
     __markAsModule(exports);
     __export2(exports, {
       GIFEncoder: () => GIFEncoder2,
-      applyPalette: () => applyPalette2,
+      applyPalette: () => applyPalette,
       default: () => src_default,
       nearestColor: () => nearestColor,
       nearestColorIndex: () => nearestColorIndex,
@@ -2529,7 +2529,7 @@ var require_gifenc = __commonJS({
         data[i2] = a << 24 | b << 16 | g << 8 | r << 0;
       }
     }
-    function applyPalette2(rgba, palette, format5 = "rgb565") {
+    function applyPalette(rgba, palette, format5 = "rgb565") {
       if (!rgba || !rgba.buffer) {
         throw new Error("quantize() expected RGBA Uint8Array data");
       }
@@ -45876,6 +45876,151 @@ function erfComplex(z) {
 // src/animexport.ts
 var import_gifenc = __toESM(require_gifenc());
 
+// src/gifpalette.ts
+var BAYER8 = [
+  0,
+  32,
+  8,
+  40,
+  2,
+  34,
+  10,
+  42,
+  48,
+  16,
+  56,
+  24,
+  50,
+  18,
+  58,
+  26,
+  12,
+  44,
+  4,
+  36,
+  14,
+  46,
+  6,
+  38,
+  60,
+  28,
+  52,
+  20,
+  62,
+  30,
+  54,
+  22,
+  3,
+  35,
+  11,
+  43,
+  1,
+  33,
+  9,
+  41,
+  51,
+  19,
+  59,
+  27,
+  49,
+  17,
+  57,
+  25,
+  15,
+  47,
+  7,
+  39,
+  13,
+  45,
+  5,
+  37,
+  63,
+  31,
+  55,
+  23,
+  61,
+  29,
+  53,
+  21
+];
+function samplePixels(frames, maxPixels = 4e5) {
+  const total = frames.reduce((n, f) => n + f.length / 4, 0);
+  const stride = Math.max(1, Math.floor(total / maxPixels));
+  const out = new Uint8Array(4 * Math.ceil(total / stride) + 4);
+  let o = 0;
+  let k = 0;
+  for (const f of frames) {
+    for (let p = 0; p < f.length; p += 4, k++) {
+      if (k % stride !== 0) continue;
+      out[o] = f[p];
+      out[o + 1] = f[p + 1];
+      out[o + 2] = f[p + 2];
+      out[o + 3] = 255;
+      o += 4;
+    }
+  }
+  return out.subarray(0, o);
+}
+function mapToPalette(rgba, width, height, palette, dither, cache = paletteCache()) {
+  const n = palette.length;
+  const pr = new Int32Array(n);
+  const pg = new Int32Array(n);
+  const pb = new Int32Array(n);
+  for (let i2 = 0; i2 < n; i2++) {
+    pr[i2] = palette[i2][0];
+    pg[i2] = palette[i2][1];
+    pb[i2] = palette[i2][2];
+  }
+  const out = new Uint8Array(width * height);
+  const offsets = new Float32Array(64);
+  for (let i2 = 0; i2 < 64; i2++) offsets[i2] = ((BAYER8[i2] + 0.5) / 64 - 0.5) * dither;
+  for (let y = 0, p = 0, q = 0; y < height; y++) {
+    const row2 = (y & 7) << 3;
+    for (let x = 0; x < width; x++, p += 4, q++) {
+      const r0 = rgba[p];
+      const g0 = rgba[p + 1];
+      const b0 = rgba[p + 2];
+      const plain = nearest(r0, g0, b0);
+      if (dither === 0 || weighted(pr[plain] - r0, pg[plain] - g0, pb[plain] - b0) <= EXACT) {
+        out[q] = plain;
+        continue;
+      }
+      const d = offsets[row2 | x & 7];
+      out[q] = nearest(clamp255(r0 + d), clamp255(g0 + d), clamp255(b0 + d));
+    }
+  }
+  return out;
+  function nearest(r, g, b) {
+    const key = r >> 2 << 12 | g >> 2 << 6 | b >> 2;
+    let best = cache[key];
+    if (best >= 0) return best;
+    const cr = (r & ~3) + 2;
+    const cg = (g & ~3) + 2;
+    const cb = (b & ~3) + 2;
+    let bestD = Infinity;
+    best = 0;
+    for (let i2 = 0; i2 < n; i2++) {
+      const dist = weighted(pr[i2] - cr, pg[i2] - cg, pb[i2] - cb);
+      if (dist < bestD) {
+        bestD = dist;
+        best = i2;
+      }
+    }
+    cache[key] = best;
+    return best;
+  }
+}
+function weighted(dr, dg, db) {
+  return 2 * dr * dr + 4 * dg * dg + 3 * db * db;
+}
+var EXACT = 9 * 4 * 3;
+function paletteCache() {
+  return new Int16Array(1 << 18).fill(-1);
+}
+function clamp255(v) {
+  return v < 0 ? 0 : v > 255 ? 255 : v | 0;
+}
+
 // node_modules/mediabunny/dist/modules/src/misc.js
 function assert(x) {
   if (!x) {
@@ -59324,17 +59469,30 @@ function makeCanvas(width, height) {
   if (!c) throw new Error("no canvas");
   return { canvas, c };
 }
+var PALETTE_SAMPLES = 8;
+var GIF_DITHER = 10;
 async function encodeGif(src) {
-  const { c } = makeCanvas(src.width, src.height);
+  const { width, height, count: count2 } = src;
+  const { c } = makeCanvas(width, height);
+  const samples = Math.min(PALETTE_SAMPLES, count2);
+  const total = samples + count2;
+  const sampled = [];
+  for (let k = 0; k < samples; k++) {
+    await src.draw(Math.floor(k * count2 / samples), c);
+    sampled.push(c.getImageData(0, 0, width, height).data);
+    if (src.progress?.(k + 1, total) === false) throw new ExportCancelled();
+  }
+  const palette = (0, import_gifenc.quantize)(samplePixels(sampled), 256);
+  sampled.length = 0;
+  const cache = paletteCache();
   const gif = (0, import_gifenc.GIFEncoder)();
   const delay = Math.round(1e3 / src.fps);
-  for (let i2 = 0; i2 < src.count; i2++) {
+  for (let i2 = 0; i2 < count2; i2++) {
     await src.draw(i2, c);
-    const { data } = c.getImageData(0, 0, src.width, src.height);
-    const palette = (0, import_gifenc.quantize)(data, 256);
-    const index2 = (0, import_gifenc.applyPalette)(data, palette);
-    gif.writeFrame(index2, src.width, src.height, { palette, delay, repeat: 0 });
-    if (src.progress?.(i2 + 1, src.count) === false) throw new ExportCancelled();
+    const { data } = c.getImageData(0, 0, width, height);
+    const index2 = mapToPalette(data, width, height, palette, GIF_DITHER, cache);
+    gif.writeFrame(index2, width, height, i2 === 0 ? { palette, delay, repeat: 0 } : { delay });
+    if (src.progress?.(samples + i2 + 1, total) === false) throw new ExportCancelled();
   }
   gif.finish();
   return gif.bytes();
@@ -61516,14 +61674,14 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
         cancelled = true;
       });
       try {
-        const fps = kind === "gif" ? 20 : 30;
+        const fps = kind === "video" ? 30 : 20;
         const sweep = sweepValues(
           { min: s.min, max: s.max, step: s.step, duration: s.duration ?? 5, bounce: s.bounce === true },
           fps
         );
         const frameValues = (i2) => ({ ...liveValues, [s.name]: sweep[i2] });
         const first = this.renderFrameSvg(lines, frameValues(0));
-        const scale2 = kind === "gif" ? 1 : 2;
+        const scale2 = kind === "small-gif" ? 1 : 2;
         const even = (n) => 2 * Math.round(n / 2);
         const width = even(SVG_WIDTH * scale2);
         const height = even(Number(first.getAttribute("height") ?? 320) * scale2);
@@ -61551,7 +61709,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
         };
         let bytes2;
         let ext;
-        if (kind === "gif") {
+        if (kind !== "video") {
           const gif = await encodeGif(source);
           bytes2 = gif.buffer.slice(gif.byteOffset, gif.byteOffset + gif.byteLength);
           ext = "gif";
@@ -61582,6 +61740,9 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       const menu = new import_obsidian.Menu();
       menu.addItem(
         (item) => item.setTitle("Save as GIF").setIcon("image").onClick(() => void run("gif"))
+      );
+      menu.addItem(
+        (item) => item.setTitle("Save as small GIF (1\xD7)").setIcon("image-minus").onClick(() => void run("small-gif"))
       );
       menu.addItem(
         (item) => item.setTitle("Save as video (MP4 or WebM)").setIcon("film").onClick(() => void run("video"))
