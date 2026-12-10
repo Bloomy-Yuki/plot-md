@@ -1,15 +1,35 @@
-// Mapping GIF frames onto one shared palette, with ordered dithering.
+// Mapping GIF frames onto one shared palette, with random-noise dithering, and writing
+// only what changed between frames.
 //
 // One palette for the whole animation keeps colors steady from frame to frame (a palette
-// per frame makes gradients shimmer). Ordered (Bayer) dithering hides the steps between
-// palette colors in smooth gradients; unlike error diffusion its pattern is fixed per
-// pixel, so it does not crawl between frames and compresses better.
+// per frame makes gradients shimmer). Gradients get a fine random grain instead of bands.
+// The grain is a fixed pattern per pixel (not new noise every frame): it does not crawl,
+// and pixels whose color did not change keep the same palette index, so deltaIndices can
+// mark them "unchanged" (transparent), which compresses to almost nothing.
 
-// 8×8 Bayer matrix, values 0..63.
-const BAYER8 = [
-	0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22, 3,
-	35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21,
-];
+const NOISE_SIZE = 256;
+let noiseTile: Float32Array | null = null;
+
+/**
+ * NOISE_SIZE² offsets in [-1, 1] with a triangular distribution (the sum of two uniform
+ * values), from a fixed seed so every export looks the same. Triangular noise spread over
+ * two palette steps makes the average color of an area exact, without visible patterns.
+ */
+function noise(): Float32Array {
+	if (noiseTile) return noiseTile;
+	let s = 0x2f6b9d1;
+	const rand = () => {
+		// mulberry32
+		s = (s + 0x6d2b79f5) | 0;
+		let t = Math.imul(s ^ (s >>> 15), 1 | s);
+		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+	};
+	const tile = new Float32Array(NOISE_SIZE * NOISE_SIZE);
+	for (let i = 0; i < tile.length; i++) tile[i] = rand() + rand() - 1;
+	noiseTile = tile;
+	return tile;
+}
 
 /**
  * Evenly spread pixels from several frames (RGBA), as one RGBA buffer of about
@@ -36,7 +56,8 @@ export function samplePixels(frames: ArrayLike<number>[], maxPixels = 400_000): 
 
 /**
  * Maps every pixel of an opaque RGBA frame to the index of the nearest palette color.
- * `dither` is the amplitude of the ordered-dither offset in 0..255 units (0 = none).
+ * `grain` is the noise amplitude in 0..255 units (0 = no dithering). Colors the palette
+ * already holds (background, axes, solid text) get no grain, so flat areas stay clean.
  * `cache` (from paletteCache) remembers nearest colors between frames.
  */
 export function mapToPalette(
@@ -44,7 +65,7 @@ export function mapToPalette(
 	width: number,
 	height: number,
 	palette: number[][],
-	dither: number,
+	grain: number,
 	cache: Int16Array = paletteCache()
 ): Uint8Array {
 	const n = palette.length;
@@ -56,23 +77,21 @@ export function mapToPalette(
 		pg[i] = palette[i][1];
 		pb[i] = palette[i][2];
 	}
+	const tile = noise();
 	const out = new Uint8Array(width * height);
-	const offsets = new Float32Array(64);
-	for (let i = 0; i < 64; i++) offsets[i] = ((BAYER8[i] + 0.5) / 64 - 0.5) * dither;
 	for (let y = 0, p = 0, q = 0; y < height; y++) {
-		const row = (y & 7) << 3;
+		const row = (y % NOISE_SIZE) * NOISE_SIZE;
 		for (let x = 0; x < width; x++, p += 4, q++) {
 			const r0 = rgba[p];
 			const g0 = rgba[p + 1];
 			const b0 = rgba[p + 2];
-			// Colors the palette already holds (background, axes, solid text) stay undithered,
-			// so flat areas stay clean; only in-between colors (gradients) get the pattern.
 			const plain = nearest(r0, g0, b0);
-			if (dither === 0 || weighted(pr[plain] - r0, pg[plain] - g0, pb[plain] - b0) <= EXACT) {
+			if (grain === 0 || weighted(pr[plain] - r0, pg[plain] - g0, pb[plain] - b0) <= EXACT) {
 				out[q] = plain;
 				continue;
 			}
-			const d = offsets[row | (x & 7)];
+			// Same offset on all three channels: grain in brightness, no colored speckles.
+			const d = tile[row + (x % NOISE_SIZE)] * grain;
 			out[q] = nearest(clamp255(r0 + d), clamp255(g0 + d), clamp255(b0 + d));
 		}
 	}
@@ -101,18 +120,32 @@ export function mapToPalette(
 	}
 }
 
-/** Squared color distance, weighted toward green, which the eye resolves best. */
-function weighted(dr: number, dg: number, db: number): number {
-	return 2 * dr * dr + 4 * dg * dg + 3 * db * db;
+/**
+ * The frame as a delta against what is on screen: pixels with the same index as `shown`
+ * become `transparentIndex` (GIF keeps the previous pixel there). Returns a new array.
+ */
+export function deltaIndices(index: Uint8Array, shown: Uint8Array, transparentIndex: number): Uint8Array {
+	const out = new Uint8Array(index.length);
+	for (let q = 0; q < index.length; q++) out[q] = index[q] === shown[q] ? transparentIndex : index[q];
+	return out;
 }
-
-/** Up to about 2 levels per channel off still counts as "the palette has this color". */
-const EXACT = 9 * 4 * 3;
 
 /** Empty nearest-color cache for mapToPalette (one per palette). */
 export function paletteCache(): Int16Array {
 	return new Int16Array(1 << 18).fill(-1);
 }
+
+/** Squared color distance, weighted toward green, which the eye resolves best. */
+function weighted(dr: number, dg: number, db: number): number {
+	return 2 * dr * dr + 4 * dg * dg + 3 * db * db;
+}
+
+/**
+ * Up to 1 level per channel off counts as "the palette has this color": flat colors
+ * (background, axes, solid text) are averaged into the palette exactly, while gradient
+ * shades almost never land on a palette color.
+ */
+const EXACT = 9;
 
 function clamp255(v: number): number {
 	return v < 0 ? 0 : v > 255 ? 255 : v | 0;

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mapToPalette, paletteCache, samplePixels } from "../src/gifpalette.ts";
+import { deltaIndices, mapToPalette, paletteCache, samplePixels } from "../src/gifpalette.ts";
 
 const solid = (w: number, h: number, rgb: number[]) => {
 	const d = new Uint8Array(w * h * 4);
@@ -8,7 +8,7 @@ const solid = (w: number, h: number, rgb: number[]) => {
 	return d;
 };
 
-test("colors in the palette map to themselves, without dither noise", () => {
+test("colors in the palette map to themselves, without grain", () => {
 	const palette = [
 		[255, 255, 255],
 		[250, 250, 250],
@@ -21,7 +21,7 @@ test("colors in the palette map to themselves, without dither noise", () => {
 	}
 });
 
-test("a gradient between two palette colors dithers to the right average", () => {
+test("grain between two palette colors averages to the true color", () => {
 	const palette = [
 		[0, 0, 0],
 		[40, 40, 40],
@@ -45,4 +45,23 @@ test("samplePixels takes evenly spread opaque pixels from all frames", () => {
 	for (let p = 0; p < s.length; p += 4) if (s[p] === 1) fromA++;
 	assert.equal(fromA, 2500);
 	assert.equal(s[3], 255);
+});
+
+test("the grain is the same every frame, so unchanged pixels stay identical", () => {
+	const palette = [
+		[0, 0, 0],
+		[40, 40, 40],
+	];
+	const frame = solid(300, 20, [17, 17, 17]);
+	const a = mapToPalette(frame, 300, 20, palette, 12, paletteCache());
+	const b = mapToPalette(frame, 300, 20, palette, 12, paletteCache());
+	assert.deepEqual(a, b);
+	assert.equal(new Set(a).size, 2, "grainy, not flat");
+});
+
+test("deltaIndices marks unchanged pixels transparent", () => {
+	const shown = Uint8Array.from([1, 2, 3, 4]);
+	const next = Uint8Array.from([1, 5, 3, 6]);
+	assert.deepEqual(Array.from(deltaIndices(next, shown, 255)), [255, 5, 255, 6]);
+	assert.deepEqual(Array.from(next), [1, 5, 3, 6], "input untouched");
 });

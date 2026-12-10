@@ -265,7 +265,7 @@ name = value [slider: min..max, step: s, play, duration: s, bounce]
 | `play` | adds a ▶/⏸ button that sweeps the value from min to max and starts over |
 | `duration: s` | seconds per sweep (default 5; `s` suffix optional); implies `play` (`play: s` is the same) |
 | `bounce` | sweeps back and forth instead of starting over; implies `play` |
-| ⤓ button | appears next to ▶; saves one loop of the animation in the note's attachment folder: a GIF (20 fps, 2× resolution; one shared 256-color palette with light dithering in gradients), a small GIF (1×, about a third of the size), or a video (30 fps, 2×; MP4/H.264 where the system can encode it, otherwise WebM/VP9, which is sharper and much smaller than a GIF) |
+| ⤓ button | appears next to ▶; saves one loop of the animation in the note's attachment folder: a GIF (20 fps, 1000 px wide; one shared palette, a fine fixed grain in gradients instead of color bands, and each frame stored whole or as only its changed pixels, whichever is smaller) or a video (30 fps, 2×; MP4/H.264 where the system can encode it, otherwise WebM/VP9, which is sharper and much smaller than a GIF) |
 
 Example: `a = 0 [slider: 0..2pi, play, duration: 8s]`. The animation runs only while the note is open and stops when the block is re-rendered. Dragging the slider while playing continues from there.
 

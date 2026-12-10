@@ -45877,72 +45877,22 @@ function erfComplex(z) {
 var import_gifenc = __toESM(require_gifenc());
 
 // src/gifpalette.ts
-var BAYER8 = [
-  0,
-  32,
-  8,
-  40,
-  2,
-  34,
-  10,
-  42,
-  48,
-  16,
-  56,
-  24,
-  50,
-  18,
-  58,
-  26,
-  12,
-  44,
-  4,
-  36,
-  14,
-  46,
-  6,
-  38,
-  60,
-  28,
-  52,
-  20,
-  62,
-  30,
-  54,
-  22,
-  3,
-  35,
-  11,
-  43,
-  1,
-  33,
-  9,
-  41,
-  51,
-  19,
-  59,
-  27,
-  49,
-  17,
-  57,
-  25,
-  15,
-  47,
-  7,
-  39,
-  13,
-  45,
-  5,
-  37,
-  63,
-  31,
-  55,
-  23,
-  61,
-  29,
-  53,
-  21
-];
+var NOISE_SIZE = 256;
+var noiseTile = null;
+function noise() {
+  if (noiseTile) return noiseTile;
+  let s = 49723857;
+  const rand = () => {
+    s = s + 1831565813 | 0;
+    let t = Math.imul(s ^ s >>> 15, 1 | s);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  const tile = new Float32Array(NOISE_SIZE * NOISE_SIZE);
+  for (let i2 = 0; i2 < tile.length; i2++) tile[i2] = rand() + rand() - 1;
+  noiseTile = tile;
+  return tile;
+}
 function samplePixels(frames, maxPixels = 4e5) {
   const total = frames.reduce((n, f) => n + f.length / 4, 0);
   const stride = Math.max(1, Math.floor(total / maxPixels));
@@ -45961,7 +45911,7 @@ function samplePixels(frames, maxPixels = 4e5) {
   }
   return out.subarray(0, o);
 }
-function mapToPalette(rgba, width, height, palette, dither, cache = paletteCache()) {
+function mapToPalette(rgba, width, height, palette, grain, cache = paletteCache()) {
   const n = palette.length;
   const pr = new Int32Array(n);
   const pg = new Int32Array(n);
@@ -45971,21 +45921,20 @@ function mapToPalette(rgba, width, height, palette, dither, cache = paletteCache
     pg[i2] = palette[i2][1];
     pb[i2] = palette[i2][2];
   }
+  const tile = noise();
   const out = new Uint8Array(width * height);
-  const offsets = new Float32Array(64);
-  for (let i2 = 0; i2 < 64; i2++) offsets[i2] = ((BAYER8[i2] + 0.5) / 64 - 0.5) * dither;
   for (let y = 0, p = 0, q = 0; y < height; y++) {
-    const row2 = (y & 7) << 3;
+    const row2 = y % NOISE_SIZE * NOISE_SIZE;
     for (let x = 0; x < width; x++, p += 4, q++) {
       const r0 = rgba[p];
       const g0 = rgba[p + 1];
       const b0 = rgba[p + 2];
       const plain = nearest(r0, g0, b0);
-      if (dither === 0 || weighted(pr[plain] - r0, pg[plain] - g0, pb[plain] - b0) <= EXACT) {
+      if (grain === 0 || weighted(pr[plain] - r0, pg[plain] - g0, pb[plain] - b0) <= EXACT) {
         out[q] = plain;
         continue;
       }
-      const d = offsets[row2 | x & 7];
+      const d = tile[row2 + x % NOISE_SIZE] * grain;
       out[q] = nearest(clamp255(r0 + d), clamp255(g0 + d), clamp255(b0 + d));
     }
   }
@@ -46010,13 +45959,18 @@ function mapToPalette(rgba, width, height, palette, dither, cache = paletteCache
     return best;
   }
 }
-function weighted(dr, dg, db) {
-  return 2 * dr * dr + 4 * dg * dg + 3 * db * db;
+function deltaIndices(index2, shown, transparentIndex) {
+  const out = new Uint8Array(index2.length);
+  for (let q = 0; q < index2.length; q++) out[q] = index2[q] === shown[q] ? transparentIndex : index2[q];
+  return out;
 }
-var EXACT = 9 * 4 * 3;
 function paletteCache() {
   return new Int16Array(1 << 18).fill(-1);
 }
+function weighted(dr, dg, db) {
+  return 2 * dr * dr + 4 * dg * dg + 3 * db * db;
+}
+var EXACT = 9;
 function clamp255(v) {
   return v < 0 ? 0 : v > 255 ? 255 : v | 0;
 }
@@ -59470,7 +59424,8 @@ function makeCanvas(width, height) {
   return { canvas, c };
 }
 var PALETTE_SAMPLES = 8;
-var GIF_DITHER = 10;
+var GIF_GRAIN = 6;
+var UNCHANGED = 255;
 async function encodeGif(src) {
   const { width, height, count: count2 } = src;
   const { c } = makeCanvas(width, height);
@@ -59482,16 +59437,37 @@ async function encodeGif(src) {
     sampled.push(c.getImageData(0, 0, width, height).data);
     if (src.progress?.(k + 1, total) === false) throw new ExportCancelled();
   }
-  const palette = (0, import_gifenc.quantize)(samplePixels(sampled), 256);
+  const colors = (0, import_gifenc.quantize)(samplePixels(sampled), UNCHANGED);
   sampled.length = 0;
+  const palette = colors.concat(Array.from({ length: 256 - colors.length }, () => [0, 0, 0]));
   const cache = paletteCache();
+  const shown = new Uint8Array(width * height);
   const gif = (0, import_gifenc.GIFEncoder)();
+  const asWhole = (0, import_gifenc.GIFEncoder)({ auto: false });
+  const asDelta = (0, import_gifenc.GIFEncoder)({ auto: false });
   const delay = Math.round(1e3 / src.fps);
   for (let i2 = 0; i2 < count2; i2++) {
     await src.draw(i2, c);
     const { data } = c.getImageData(0, 0, width, height);
-    const index2 = mapToPalette(data, width, height, palette, GIF_DITHER, cache);
-    gif.writeFrame(index2, width, height, i2 === 0 ? { palette, delay, repeat: 0 } : { delay });
+    const index2 = mapToPalette(data, width, height, colors, GIF_GRAIN, cache);
+    if (i2 === 0) {
+      shown.set(index2);
+      gif.writeFrame(index2, width, height, { palette, delay, repeat: 0, dispose: 1 });
+    } else {
+      asWhole.reset();
+      asWhole.writeFrame(index2, width, height, { delay, dispose: 1 });
+      asDelta.reset();
+      asDelta.writeFrame(deltaIndices(index2, shown, UNCHANGED), width, height, {
+        delay,
+        transparent: true,
+        transparentIndex: UNCHANGED,
+        dispose: 1
+      });
+      const whole = asWhole.bytesView();
+      const delta = asDelta.bytesView();
+      gif.stream.writeBytesView(delta.length < whole.length ? delta : whole);
+      shown.set(index2);
+    }
     if (src.progress?.(samples + i2 + 1, total) === false) throw new ExportCancelled();
   }
   gif.finish();
@@ -61681,7 +61657,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
         );
         const frameValues = (i2) => ({ ...liveValues, [s.name]: sweep[i2] });
         const first = this.renderFrameSvg(lines, frameValues(0));
-        const scale2 = kind === "small-gif" ? 1 : 2;
+        const scale2 = kind === "gif" ? 1 : 2;
         const even = (n) => 2 * Math.round(n / 2);
         const width = even(SVG_WIDTH * scale2);
         const height = even(Number(first.getAttribute("height") ?? 320) * scale2);
@@ -61709,7 +61685,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
         };
         let bytes2;
         let ext;
-        if (kind !== "video") {
+        if (kind === "gif") {
           const gif = await encodeGif(source);
           bytes2 = gif.buffer.slice(gif.byteOffset, gif.byteOffset + gif.byteLength);
           ext = "gif";
@@ -61740,9 +61716,6 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       const menu = new import_obsidian.Menu();
       menu.addItem(
         (item) => item.setTitle("Save as GIF").setIcon("image").onClick(() => void run("gif"))
-      );
-      menu.addItem(
-        (item) => item.setTitle("Save as small GIF (1\xD7)").setIcon("image-minus").onClick(() => void run("small-gif"))
       );
       menu.addItem(
         (item) => item.setTitle("Save as video (MP4 or WebM)").setIcon("film").onClick(() => void run("video"))

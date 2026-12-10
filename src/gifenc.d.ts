@@ -6,10 +6,21 @@ declare module "gifenc" {
 			index: Uint8Array,
 			width: number,
 			height: number,
-			opts?: { palette?: Palette; delay?: number; repeat?: number; first?: boolean; transparent?: boolean }
+			opts?: {
+				palette?: Palette;
+				delay?: number;
+				repeat?: number;
+				first?: boolean;
+				transparent?: boolean;
+				transparentIndex?: number;
+				dispose?: number;
+			}
 		): void;
 		finish(): void;
+		reset(): void;
 		bytes(): Uint8Array;
+		bytesView(): Uint8Array;
+		readonly stream: { writeBytesView(data: Uint8Array): void };
 	}
 	export function GIFEncoder(opts?: { auto?: boolean; initialCapacity?: number }): GifEncoderInstance;
 	export function quantize(
