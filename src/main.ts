@@ -39,7 +39,8 @@ import {
 	zetaComplex,
 } from "./complex";
 import { encodeGif, encodeVideo, ExportCancelled, type FrameSource } from "./animexport";
-import { expandLets, type LetExpansion } from "./lets";
+import { expandLets, substitute, type LetDef, type LetExpansion } from "./lets";
+import { addSide, fillValues, parseTextCall, SIDE_WORDS, type LabelSides } from "./annotate";
 import { NATIVE_FALLBACK, nativeReal, POINT_FALLBACK, type NativeFn } from "./fastfn";
 import { LayeredScope } from "./scope";
 import { COMPLEX_FALLBACK, COMPLEX_POINT_FALLBACK, complexValue, nativeComplex, type NativeComplexFn } from "./fastcomplex";
@@ -153,6 +154,33 @@ const BUILTIN_CACHE = new Map<string, unknown>();
 /** Functions that override or extend mathjs wherever plot expressions are evaluated. */
 const SCOPE_OVERRIDES = { zeta: fastZeta, erf: erfAny, beta: betaAny, laguerre, legendre, hermite };
 
+/** What a name means to mathjs or the plugin on its own: a function, a constant, or undefined. */
+function builtin(name: string): unknown {
+	if (name in SCOPE_OVERRIDES) return SCOPE_OVERRIDES[name as keyof typeof SCOPE_OVERRIDES];
+	if (BUILTIN_CACHE.has(name)) return BUILTIN_CACHE.get(name);
+	let v: unknown;
+	try {
+		v = compile(name).evaluate({}) as unknown;
+		// Unit names (m, s, g, cm, ...) evaluate to units; they don't block a let name.
+		if (v && typeof v === "object" && (v as { type?: string }).type === "Unit") v = undefined;
+	} catch {
+		v = undefined;
+	}
+	BUILTIN_CACHE.set(name, v);
+	return v;
+}
+
+/** A value of a formula in a label as a number: real numbers only, else NaN ("undefined"). */
+function labelNumber(v: unknown): number {
+	if (typeof v === "number") return v;
+	if (typeof v === "boolean") return v ? 1 : 0;
+	if (v && typeof v === "object" && "re" in v && "im" in v) {
+		const c = v as { re: number; im: number };
+		return c.im === 0 ? c.re : NaN;
+	}
+	return NaN;
+}
+
 /**
  * A compiled formula that may also carry native evaluators: `real` for real points (see
  * fastfn.ts), and `complex` for f(z), built on first use (null: not possible).
@@ -175,6 +203,8 @@ interface BlockContext {
 	key: string;
 	/** Counter for the helper functions behind piecewise definitions. */
 	pieces?: number;
+	/** The block's let definitions, for formulas in labels (\val{...}), which are not expanded. */
+	lets?: Map<string, LetDef>;
 }
 
 /** Slider shown above a plot. */
@@ -315,7 +345,8 @@ interface ParsedItem {
 		| "phase"
 		| "riemann"
 		| "cgrid"
-		| "marks";
+		| "marks"
+		| "text";
 	/** True if the line set a line style in brackets (inequalities default to dashed/solid by strictness). */
 	lineStyleExplicit?: boolean;
 	/** Implicit curves and regions: F(x, y) = lhs - rhs, region test by relation. */
@@ -367,6 +398,10 @@ interface ParsedItem {
 	colorIndex: number;
 	label?: string;
 	labelAtX?: number;
+	/** Label placed exactly at this point (`text(x, y, ...)`, `[at: (x, y)]`), in plot coordinates. */
+	labelAt?: { x: number; y: number };
+	/** Side of `labelAt` the label sits on (`above`, `left`, ...); centered if unset. */
+	labelSides?: LabelSides;
 	fn?: EvalFunction;
 	fn2?: EvalFunction;
 	areaRange?: [number, number];
@@ -841,20 +876,6 @@ export default class QuickPlotPlugin extends Plugin {
 	 */
 	private expandBlockLets(lines: string[]): LetExpansion {
 		const params = new Set(lines.map((l) => parseParameterLine(l)?.name).filter((n): n is string => !!n));
-		const builtin = (name: string): unknown => {
-			if (name in SCOPE_OVERRIDES) return SCOPE_OVERRIDES[name as keyof typeof SCOPE_OVERRIDES];
-			if (BUILTIN_CACHE.has(name)) return BUILTIN_CACHE.get(name);
-			let v: unknown;
-			try {
-				v = compile(name).evaluate({}) as unknown;
-				// Unit names (m, s, g, cm, ...) evaluate to units; they don't block a let name.
-				if (v && typeof v === "object" && (v as { type?: string }).type === "Unit") v = undefined;
-			} catch {
-				v = undefined;
-			}
-			BUILTIN_CACHE.set(name, v);
-			return v;
-		};
 		return expandLets(lines, {
 			taken: (name) =>
 				params.has(name)
@@ -905,6 +926,7 @@ export default class QuickPlotPlugin extends Plugin {
 			let manualBounds: AxisBounds | null = null;
 			let manualHeight: number | null = null;
 			const ctx = this.newContext();
+			ctx.lets = expansion.defs;
 			// Lines whose lets could not be put in are reported once and not parsed further.
 			const skip = new Set(expansion.letLines);
 			for (const e of expansion.errors) {
@@ -981,6 +1003,19 @@ export default class QuickPlotPlugin extends Plugin {
 					errors.push(`Line ${idx + 1} ("${rawLines[idx]}"): ${(err as Error).message}`);
 				}
 			});
+
+			// Values in the title and axis names (\val{...}), now that all definitions are known.
+			for (const [key, word] of [["title", "title"], ["xLabel", "xlabel"], ["yLabel", "ylabel"]] as const) {
+				const text = axes[key];
+				if (!text?.includes("\\val")) continue;
+				try {
+					axes[key] = this.fillLabelValues(text, ctx);
+				} catch (err) {
+					let idx = lines.length - 1;
+					while (idx > 0 && !new RegExp(`^${word}\\s*:`, "i").test(lines[idx])) idx--;
+					errors.push(`Line ${idx + 1} ("${rawLines[idx]}"): ${(err as Error).message}`);
+				}
+			}
 
 			// Complex mode: the first f(z) line is drawn as a domain-colored image.
 			// Further f(z) lines are reported instead of being silently dropped.
@@ -1159,9 +1194,10 @@ export default class QuickPlotPlugin extends Plugin {
 				});
 			}
 
-			if (this.settings.showLegend && drawnItems.length > 0) {
+			const legendItems = drawnItems.filter((it) => it.kind !== "text");
+			if (this.settings.showLegend && legendItems.length > 0) {
 				const legend = wrapper.createDiv({ cls: "qp-legend" });
-				for (const item of drawnItems) {
+				for (const item of legendItems) {
 					const entry = legend.createSpan({ cls: "qp-legend-item" });
 					const swatchCls =
 						item.kind === "area"
@@ -1197,10 +1233,6 @@ export default class QuickPlotPlugin extends Plugin {
 		const sourceBody = (match?.[1] ?? line).trim();
 		// The line as written, before let expansion: what labels and legends show.
 		const writtenBody = (written.match(/^(.*?)(?:\s*\[([^\]]+)\])?\s*$/)?.[1] ?? written).trim();
-		// Piecewise parts {cond: expr, ...} become helper calls, so the rest of the parser
-		// never sees their <, <= and colons.
-		const piecewise = this.expandPiecewise(sourceBody, ctx);
-		const rawBody = piecewise.body;
 		let bracketContent = match?.[2] ?? "";
 
 		let explicitColor: string | undefined = undefined;
@@ -1221,6 +1253,8 @@ export default class QuickPlotPlugin extends Plugin {
 		let heatLo: number | undefined;
 		let heatHi: number | undefined;
 		let heatFull = false;
+		let labelAt: { x: number; y: number } | undefined;
+		const sides: LabelSides = { h: null, v: null };
 
 		if (bracketContent) {
 			const quoteMatch = bracketContent.match(/(['"])(.*?)\1/);
@@ -1229,13 +1263,13 @@ export default class QuickPlotPlugin extends Plugin {
 				bracketContent = bracketContent.replace(quoteMatch[0], "");
 			}
 
-			const tokens = bracketContent
-				.split(",")
-				.map((t) => t.trim())
-				.filter(Boolean);
+			// Commas inside parentheses (at: (2, 1), rgb(255, 0, 0)) don't separate modifiers.
+			const tokens = this.splitTopLevelArgs(bracketContent).filter(Boolean);
 
 			for (const token of tokens) {
 				const lower = token.toLowerCase();
+				// Sides of a placed label; left and right are also Riemann rules.
+				if (SIDE_WORDS.has(lower)) addSide(sides, lower);
 				const tRangeMatch = lower.match(/^(?:t|θ|theta)\s*:\s*(.+)\.\.(.+)$/);
 				const atMatch = lower.match(/^at\s*:\s*(.+)$/);
 				const colorsMatch = token.match(/^(?:colors|colours|colormap|cmap)\s*:\s*(.+)$/i);
@@ -1268,10 +1302,22 @@ export default class QuickPlotPlugin extends Plugin {
 						paramRange = [t0, t1];
 					}
 				} else if (atMatch) {
-					const ax = Number(this.cx(atMatch[1], ctx).evaluate());
-					if (Number.isFinite(ax)) {
-						labelAtX = ax;
+					const spec = token.replace(/^at\s*:\s*/i, "");
+					const pair = spec.match(/^\((.*)\)$/);
+					const coords = pair ? this.splitTopLevelArgs(pair[1]) : [];
+					if (pair && coords.length !== 2) throw new Error("use at: (x, y) or at: x");
+					if (pair) {
+						// at: (x, y): the label goes exactly there (left out while not a finite point).
+						const px = Number(this.cx(coords[0], ctx).evaluate());
+						const py = Number(this.cx(coords[1], ctx).evaluate());
+						if (Number.isFinite(px) && Number.isFinite(py)) labelAt = { x: px, y: py };
 						autoLabelRequested = true;
+					} else {
+						const ax = Number(this.cx(spec, ctx).evaluate());
+						if (Number.isFinite(ax)) {
+							labelAtX = ax;
+							autoLabelRequested = true;
+						}
 					}
 				} else if (lower === "label") {
 					autoLabelRequested = true;
@@ -1302,6 +1348,8 @@ export default class QuickPlotPlugin extends Plugin {
 
 		if (label === undefined && autoLabelRequested) {
 			label = writtenBody;
+		} else if (label !== undefined) {
+			label = this.fillLabelValues(label, ctx);
 		}
 
 		const color = this.resolveColor(explicitColor, index, isDark);
@@ -1315,7 +1363,33 @@ export default class QuickPlotPlugin extends Plugin {
 			colorIndex: index,
 			label,
 			labelAtX,
+			labelAt,
+			labelSides: sides.h || sides.v ? sides : undefined,
 		};
+
+		// --- text(x, y, "label"): before piecewise parts, since the text may hold braces ---
+		const textCall = ctx.defs.has("text") ? null : parseTextCall(sourceBody);
+		if (textCall) {
+			// The text as written (lets are not put into it).
+			let written = textCall;
+			try {
+				written = parseTextCall(writtenBody) ?? textCall;
+			} catch {
+				// keep the expanded line's text
+			}
+			const pos = (expr: string, what: string) => this.num(this.expandPiecewise(expr, ctx).body, ctx, what);
+			return {
+				...base,
+				kind: "text",
+				label: this.fillLabelValues(written.text, ctx),
+				labelAt: { x: pos(textCall.x, "x position of the text"), y: pos(textCall.y, "y position of the text") },
+			};
+		}
+
+		// Piecewise parts {cond: expr, ...} become helper calls, so the rest of the parser
+		// never sees their <, <= and colons.
+		const piecewise = this.expandPiecewise(sourceBody, ctx);
+		const rawBody = piecewise.body;
 
 		// --- Differential equations and planar systems -------------------------------------
 		if (isOdeLine(rawBody)) {
@@ -1621,6 +1695,20 @@ export default class QuickPlotPlugin extends Plugin {
 
 	/** Set when MathJax output was produced, so its stylesheet gets flushed after the render. */
 	private mathRendered = false;
+
+	/**
+	 * Puts the values of \val{formula} and \val{formula, decimals} into a label. The formulas
+	 * may use parameters, sliders, lets and functions defined above; they redraw with sliders.
+	 */
+	private fillLabelValues(label: string, ctx: BlockContext): string {
+		return fillValues(label, (formula) => {
+			const lets = ctx.lets;
+			const isFunction = (name: string) =>
+				lets?.get(name)?.params != null || typeof builtin(name) === "function" || ctx.defs.has(name);
+			const expanded = lets && lets.size > 0 ? substitute(formula, lets, isFunction) : formula;
+			return labelNumber(this.cx(expanded, ctx).evaluate());
+		});
+	}
 
 	/** Fills an HTML element with text, rendering $...$ parts with Obsidian's MathJax. */
 	private fillMathText(el: HTMLElement, text: string) {
@@ -2331,6 +2419,9 @@ export default class QuickPlotPlugin extends Plugin {
 			if (item.kind === "point" && item.point) {
 				interestX.push(item.point.x);
 				interestY.push(item.point.y);
+			} else if (item.kind === "text" && item.labelAt) {
+				interestX.push(item.labelAt.x);
+				interestY.push(item.labelAt.y);
 			} else if (item.kind === "vline" && item.vlineX !== undefined) {
 				if (Math.abs(item.vlineX) <= 100) {
 					interestX.push(item.vlineX);
@@ -3769,6 +3860,34 @@ export default class QuickPlotPlugin extends Plugin {
 			placedBoxes.push(this.makeLabelBox(x, y, visibleLength(axes.yLabel) * 10 + 10, 22, "start"));
 		}
 
+		// Text lines and labels with at: (x, y): exactly at their point, before the labels that
+		// look for a free spot. Left out while the point is outside the plot area, so a moving
+		// text leaves at the edge instead of covering the tick numbers.
+		for (const item of items) {
+			if (!item.label || !item.labelAt) continue;
+			const sx = toSvgX(item.labelAt.x);
+			const sy = toSvgY(item.labelAt.y);
+			if (!(sx >= PLOT_LEFT - 1 && sx <= PLOT_RIGHT + 1 && sy >= PLOT_TOP - 1 && sy <= plotBottom + 1)) continue;
+			const size = 20;
+			const gap = 7;
+			const side = item.labelSides;
+			const anchor = side?.h === "left" ? "end" : side?.h === "right" ? "start" : "middle";
+			const x = side?.h === "left" ? sx - gap : side?.h === "right" ? sx + gap : sx;
+			const middle = side?.v === "above" ? sy - gap - size / 2 : side?.v === "below" ? sy + gap + size / 2 : sy;
+			// Baseline of the text whose middle is at `middle`.
+			const y = middle + size * 0.35;
+			placedBoxes.push(this.makeLabelBox(x, y, Math.max(12, visibleLength(item.label) * 10 + 10), 22, anchor));
+			const isText = item.kind === "text";
+			labelGroup.appendChild(
+				this.svgLabel(item.label, x, y, anchor, {
+					color: isText && !item.explicitColor ? axisColor : item.color,
+					halo: haloColor,
+					size,
+					weight: isText ? undefined : "500",
+				})
+			);
+		}
+
 		// Coordinates of found points (roots, extrema, ...), right above each point.
 		const labelledPoints = new Set<string>();
 		for (const item of items) {
@@ -3798,7 +3917,7 @@ export default class QuickPlotPlugin extends Plugin {
 		}
 
 		for (const item of items) {
-			if (!item.label) continue;
+			if (!item.label || item.labelAt || item.kind === "text") continue;
 			const candidate = this.computeLabelPlacement(item, bounds, toSvgX, toSvgY, {
 				x: axes.logX,
 				y: axes.logY,

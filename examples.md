@@ -469,3 +469,38 @@ heatmap(sin(3x) cos(3y)) [magma]
 resolution: 5
 sin(x)
 ```
+
+**44. Text and live values.** First: the title reads "Interference, $d = 2.0$"; the orange label "max over $t$" sits right of the point $(4, 4.5)$, next to the dashed orange envelope; the gray text at the top shows the path difference at $x = 3$ on the screen, $-2.67$ (2 decimals), and "screen" sits above the line $y = 3$ at its left end. Move $d$ or press ▶: the title, the value and the envelope change together. Second: six letters around $(0, 0)$: C on the point, A above, B below, L left, R right, and AR above right, plus a red $\sin x$ label at $(-2, 1.5)$ and a cyan one placed on the curve at $x = 1$ with `at: 1`. Third: three red error lines, for `\val{x}` (no single value, so the sine is not drawn), `text(1, 2, nope)` (text without quotes) and the title's `\val{q}` (unknown name); the title shows its text unchanged, and `text(0, 0, ...)` shows $2\pi \approx 6.283$.
+
+```plot
+range: [-6, 6, -1, 6]
+title: Interference, $d = \val{d, 1}$
+d = 2 [slider: 0..5, play]
+let r1 = sqrt((x - d)^2 + 9)
+let r2 = sqrt((x + d)^2 + 9)
+4 cos((r1 - r2)/2)^2 + 3 [orange, dashed, "max over $t$", at: (4, 4.5), right]
+y = 3
+text(0, 5.5, "path difference at $x = 3$: $\val{sqrt((3 - d)^2 + 9) - sqrt((3 + d)^2 + 9), 2}$") [gray]
+text(-6, 3, "screen") [above, right]
+```
+
+```plot
+range: [-4, 4, -2, 2]
+(0, 0)
+text(0, 0, "C")
+text(0, 0, "A") [above]
+text(0, 0, "B") [below]
+text(0, 0, "L") [left]
+text(0, 0, "R") [right]
+text(0, 0, "AR") [above, right]
+sin(x) ["$\sin x$", at: (-2, 1.5), red]
+cos(x) ["$\cos x$", at: 1, cyan]
+```
+
+```plot
+range: [-5, 5, -5, 5]
+title: $\val{q}$
+sin(x) ["\val{x}"]
+text(1, 2, nope)
+text(0, 0, "$2\pi \approx \val{2 pi, 3}$")
+```

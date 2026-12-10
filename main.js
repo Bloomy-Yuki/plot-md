@@ -59656,7 +59656,8 @@ var RESERVED = /* @__PURE__ */ new Set([
   "tau",
   "range",
   "height",
-  "let"
+  "let",
+  "text"
 ]);
 var OPTION_LINE = /^[A-Za-z]+\s*:/;
 function isLetLine(line) {
@@ -59731,6 +59732,14 @@ function substitute(text, defs, isFunction2 = () => false) {
   };
   while (i2 < n) {
     const ch = text[i2];
+    if (ch === '"') {
+      const close = text.indexOf('"', i2 + 1);
+      const end = close < 0 ? n : close + 1;
+      out += text.slice(i2, end);
+      prevIdent = null;
+      i2 = end;
+      continue;
+    }
     if (/[A-Za-z_]/.test(ch)) {
       let j = i2 + 1;
       while (j < n && /[A-Za-z0-9_]/.test(text[j])) j++;
@@ -59820,6 +59829,116 @@ function splitArgs(text) {
   }
   const last2 = text.slice(start).trim();
   if (last2 || out.length) out.push(last2);
+  return out;
+}
+
+// src/annotate.ts
+var SIDE_WORDS = /* @__PURE__ */ new Set(["above", "below", "left", "right"]);
+function addSide(sides, word) {
+  if (word === "left" || word === "right") sides.h = word;
+  else if (word === "above" || word === "below") sides.v = word;
+}
+function parseTextCall(body) {
+  const m = body.match(/^text\s*\(/i);
+  if (!m) return null;
+  const usage = 'use text(x, y, "label")';
+  const s = body.trimEnd();
+  if (!s.endsWith(")")) throw new Error(usage);
+  const inner = s.slice(m[0].length, -1).trimEnd();
+  const quote = inner[inner.length - 1];
+  if (quote !== '"' && quote !== "'") throw new Error(usage);
+  for (let open = inner.indexOf(quote); open >= 0 && open < inner.length - 1; open = inner.indexOf(quote, open + 1)) {
+    const before = inner.slice(0, open);
+    const comma = before.match(/,\s*$/);
+    if (!comma) continue;
+    const parts = splitTopLevel(before.slice(0, before.length - comma[0].length));
+    if (parts.length === 2 && parts.every((p) => p !== "")) {
+      return { x: parts[0], y: parts[1], text: inner.slice(open + 1, -1) };
+    }
+  }
+  throw new Error(usage);
+}
+function fillValues(label, evaluate2) {
+  if (!label.includes("\\val")) return label;
+  const re2 = /\\val\s*\{/g;
+  let out = "";
+  let last2 = 0;
+  let m;
+  while ((m = re2.exec(label)) !== null) {
+    const open = m.index + m[0].length - 1;
+    const close = matchingBrace(label, open);
+    if (close < 0) throw new Error("\\val{...} is missing its closing }");
+    const inner = label.slice(open + 1, close);
+    const parts = splitTopLevel(inner);
+    let formula = inner.trim();
+    let digits2;
+    if (parts.length === 2 && /^\d+$/.test(parts[1])) {
+      formula = parts[0];
+      digits2 = Number(parts[1]);
+      if (digits2 > 12) throw new Error(`\\val{${inner}}: use at most 12 decimals`);
+    } else if (parts.length > 1) {
+      throw new Error(`\\val{${inner}}: use \\val{formula} or \\val{formula, decimals}`);
+    }
+    if (formula === "") throw new Error("\\val{} needs a formula, e.g. \\val{a}");
+    let v;
+    try {
+      v = evaluate2(formula);
+    } catch (err) {
+      throw new Error(`\\val{${inner}}: ${err.message}`, { cause: err });
+    }
+    out += label.slice(last2, m.index) + formatLabelValue(v, digits2, inMath(label, m.index));
+    last2 = close + 1;
+    re2.lastIndex = last2;
+  }
+  return out + label.slice(last2);
+}
+function formatLabelValue(v, digits2, math2 = false) {
+  const minus = math2 ? "-" : "\u2212";
+  if (Number.isNaN(v)) return math2 ? "\\text{undefined}" : "undefined";
+  if (!Number.isFinite(v)) return (v < 0 ? minus : "") + (math2 ? "\\infty" : "\u221E");
+  let s;
+  if (digits2 !== void 0) {
+    s = v.toFixed(digits2);
+    if (/^-0(\.0*)?$/.test(s)) s = s.slice(1);
+  } else if (Math.abs(v) < 1e-12) {
+    s = "0";
+  } else {
+    const r = Math.round(v);
+    s = Math.abs(v - r) < 1e-9 * Math.abs(v) ? String(r) : String(Number(v.toPrecision(4)));
+  }
+  if (math2) s = s.replace(/e\+?(-?\d+)$/, "\\times 10^{$1}");
+  return s.replace(/^-/, minus);
+}
+function inMath(label, at) {
+  let math2 = false;
+  for (let i2 = 0; i2 < at; i2++) {
+    if (label[i2] === "\\" && label[i2 + 1] === "$") i2++;
+    else if (label[i2] === "$") math2 = !math2;
+  }
+  return math2;
+}
+function matchingBrace(s, open) {
+  let depth = 0;
+  for (let i2 = open; i2 < s.length; i2++) {
+    if (s[i2] === "{") depth++;
+    else if (s[i2] === "}" && --depth === 0) return i2;
+  }
+  return -1;
+}
+function splitTopLevel(s) {
+  const out = [];
+  let depth = 0;
+  let start = 0;
+  for (let i2 = 0; i2 < s.length; i2++) {
+    const c = s[i2];
+    if (c === "(" || c === "[" || c === "{") depth++;
+    else if (c === ")" || c === "]" || c === "}") depth--;
+    else if (c === "," && depth === 0) {
+      out.push(s.slice(start, i2).trim());
+      start = i2 + 1;
+    }
+  }
+  out.push(s.slice(start).trim());
   return out;
 }
 
@@ -61920,7 +62039,7 @@ function parseParameterLine(line) {
   return { name: name324, expr, options };
 }
 function parseSliderSpec(options, value, evalNumber) {
-  const tokens = splitTopLevel(options).map((t) => t.trim()).filter(Boolean);
+  const tokens = splitTopLevel2(options).map((t) => t.trim()).filter(Boolean);
   let wanted = false;
   let min3 = Math.min(0, value - 5);
   let max3 = Math.max(1, value + 5);
@@ -62002,7 +62121,7 @@ function sweepValues(spec, fps) {
   }
   return out;
 }
-function splitTopLevel(text) {
+function splitTopLevel2(text) {
   const out = [];
   let depth = 0;
   let start = 0;
@@ -62031,7 +62150,7 @@ function isOdeLine(body) {
   const s = body.trim();
   return FIRST_HEAD.test(s) || SECOND_HEAD.test(s);
 }
-function splitTopLevel2(str) {
+function splitTopLevel3(str) {
   const out = [];
   let depth = 0;
   let cur = "";
@@ -62069,7 +62188,7 @@ function parseOdeSpec(body) {
   } else {
     return null;
   }
-  const parts = splitTopLevel2(rest);
+  const parts = splitTopLevel3(rest);
   if (parts.length === 0 || !parts[0]) throw new Error("missing right-hand side after '='");
   const [rhsRaw, ...condParts] = parts;
   const conditions = condParts.map((part) => {
@@ -62264,6 +62383,28 @@ function betaAny(a, b) {
 }
 var BUILTIN_CACHE = /* @__PURE__ */ new Map();
 var SCOPE_OVERRIDES = { zeta: fastZeta, erf: erfAny, beta: betaAny, laguerre, legendre, hermite };
+function builtin(name324) {
+  if (name324 in SCOPE_OVERRIDES) return SCOPE_OVERRIDES[name324];
+  if (BUILTIN_CACHE.has(name324)) return BUILTIN_CACHE.get(name324);
+  let v;
+  try {
+    v = compile(name324).evaluate({});
+    if (v && typeof v === "object" && v.type === "Unit") v = void 0;
+  } catch {
+    v = void 0;
+  }
+  BUILTIN_CACHE.set(name324, v);
+  return v;
+}
+function labelNumber(v) {
+  if (typeof v === "number") return v;
+  if (typeof v === "boolean") return v ? 1 : 0;
+  if (v && typeof v === "object" && "re" in v && "im" in v) {
+    const c = v;
+    return c.im === 0 ? c.re : NaN;
+  }
+  return NaN;
+}
 var DEFAULT_SETTINGS = {
   codeBlockLanguage: "plot",
   themeMode: "auto",
@@ -62724,19 +62865,6 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
    */
   expandBlockLets(lines) {
     const params = new Set(lines.map((l) => parseParameterLine(l)?.name).filter((n) => !!n));
-    const builtin = (name324) => {
-      if (name324 in SCOPE_OVERRIDES) return SCOPE_OVERRIDES[name324];
-      if (BUILTIN_CACHE.has(name324)) return BUILTIN_CACHE.get(name324);
-      let v;
-      try {
-        v = compile(name324).evaluate({});
-        if (v && typeof v === "object" && v.type === "Unit") v = void 0;
-      } catch {
-        v = void 0;
-      }
-      BUILTIN_CACHE.set(name324, v);
-      return v;
-    };
     return expandLets(lines, {
       taken: (name324) => params.has(name324) ? "is a parameter of this block" : builtin(name324) !== void 0 ? "is a built-in function or constant" : null,
       isFunction: (name324) => typeof builtin(name324) === "function"
@@ -62778,6 +62906,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       let manualBounds = null;
       let manualHeight = null;
       const ctx = this.newContext();
+      ctx.lets = expansion.defs;
       const skip = new Set(expansion.letLines);
       for (const e3 of expansion.errors) {
         errors.push(`Line ${e3.line + 1} ("${rawLines[e3.line]}"): ${e3.message}`);
@@ -62845,6 +62974,17 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
           errors.push(`Line ${idx + 1} ("${rawLines[idx]}"): ${err.message}`);
         }
       });
+      for (const [key, word] of [["title", "title"], ["xLabel", "xlabel"], ["yLabel", "ylabel"]]) {
+        const text = axes[key];
+        if (!text?.includes("\\val")) continue;
+        try {
+          axes[key] = this.fillLabelValues(text, ctx);
+        } catch (err) {
+          let idx = lines.length - 1;
+          while (idx > 0 && !new RegExp(`^${word}\\s*:`, "i").test(lines[idx])) idx--;
+          errors.push(`Line ${idx + 1} ("${rawLines[idx]}"): ${err.message}`);
+        }
+      }
       const complexItems = items.filter((it) => it.kind === "complex");
       const complexItem = complexItems[0] ?? null;
       for (const extra of complexItems.slice(1)) {
@@ -62988,9 +63128,10 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
           }
         });
       }
-      if (this.settings.showLegend && drawnItems.length > 0) {
+      const legendItems = drawnItems.filter((it) => it.kind !== "text");
+      if (this.settings.showLegend && legendItems.length > 0) {
         const legend = wrapper.createDiv({ cls: "qp-legend" });
-        for (const item of drawnItems) {
+        for (const item of legendItems) {
           const entry = legend.createSpan({ cls: "qp-legend-item" });
           const swatchCls = item.kind === "area" ? "qp-legend-swatch is-area" : item.kind === "complex" ? "qp-legend-swatch is-complex" : "qp-legend-swatch";
           const swatch = entry.createSpan({ cls: swatchCls });
@@ -63018,8 +63159,6 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     const match = line.match(/^(.*?)(?:\s*\[([^\]]+)\])?\s*$/);
     const sourceBody = (match?.[1] ?? line).trim();
     const writtenBody = (written.match(/^(.*?)(?:\s*\[([^\]]+)\])?\s*$/)?.[1] ?? written).trim();
-    const piecewise = this.expandPiecewise(sourceBody, ctx);
-    const rawBody = piecewise.body;
     let bracketContent = match?.[2] ?? "";
     let explicitColor = void 0;
     let lineStyle = this.settings.defaultLineStyle;
@@ -63038,15 +63177,18 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     let heatLo;
     let heatHi;
     let heatFull = false;
+    let labelAt;
+    const sides = { h: null, v: null };
     if (bracketContent) {
       const quoteMatch = bracketContent.match(/(['"])(.*?)\1/);
       if (quoteMatch) {
         label = quoteMatch[2];
         bracketContent = bracketContent.replace(quoteMatch[0], "");
       }
-      const tokens = bracketContent.split(",").map((t) => t.trim()).filter(Boolean);
+      const tokens = this.splitTopLevelArgs(bracketContent).filter(Boolean);
       for (const token of tokens) {
         const lower = token.toLowerCase();
+        if (SIDE_WORDS.has(lower)) addSide(sides, lower);
         const tRangeMatch = lower.match(/^(?:t|θ|theta)\s*:\s*(.+)\.\.(.+)$/);
         const atMatch = lower.match(/^at\s*:\s*(.+)$/);
         const colorsMatch = token.match(/^(?:colors|colours|colormap|cmap)\s*:\s*(.+)$/i);
@@ -63077,10 +63219,21 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
             paramRange = [t0, t1];
           }
         } else if (atMatch) {
-          const ax = Number(this.cx(atMatch[1], ctx).evaluate());
-          if (Number.isFinite(ax)) {
-            labelAtX = ax;
+          const spec = token.replace(/^at\s*:\s*/i, "");
+          const pair = spec.match(/^\((.*)\)$/);
+          const coords = pair ? this.splitTopLevelArgs(pair[1]) : [];
+          if (pair && coords.length !== 2) throw new Error("use at: (x, y) or at: x");
+          if (pair) {
+            const px = Number(this.cx(coords[0], ctx).evaluate());
+            const py = Number(this.cx(coords[1], ctx).evaluate());
+            if (Number.isFinite(px) && Number.isFinite(py)) labelAt = { x: px, y: py };
             autoLabelRequested = true;
+          } else {
+            const ax = Number(this.cx(spec, ctx).evaluate());
+            if (Number.isFinite(ax)) {
+              labelAtX = ax;
+              autoLabelRequested = true;
+            }
           }
         } else if (lower === "label") {
           autoLabelRequested = true;
@@ -63104,6 +63257,8 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     }
     if (label === void 0 && autoLabelRequested) {
       label = writtenBody;
+    } else if (label !== void 0) {
+      label = this.fillLabelValues(label, ctx);
     }
     const color = this.resolveColor(explicitColor, index2, isDark);
     const base = {
@@ -63115,8 +63270,27 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       explicitColor,
       colorIndex: index2,
       label,
-      labelAtX
+      labelAtX,
+      labelAt,
+      labelSides: sides.h || sides.v ? sides : void 0
     };
+    const textCall = ctx.defs.has("text") ? null : parseTextCall(sourceBody);
+    if (textCall) {
+      let written2 = textCall;
+      try {
+        written2 = parseTextCall(writtenBody) ?? textCall;
+      } catch {
+      }
+      const pos = (expr, what) => this.num(this.expandPiecewise(expr, ctx).body, ctx, what);
+      return {
+        ...base,
+        kind: "text",
+        label: this.fillLabelValues(written2.text, ctx),
+        labelAt: { x: pos(textCall.x, "x position of the text"), y: pos(textCall.y, "y position of the text") }
+      };
+    }
+    const piecewise = this.expandPiecewise(sourceBody, ctx);
+    const rawBody = piecewise.body;
     if (isOdeLine(rawBody)) {
       return this.parseOdeItem(rawBody, fieldRequested, base, ctx);
     }
@@ -63387,6 +63561,18 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       fn: compiled,
       discontinuityHints: this.denominatorHints(normalized, ctx, piecewise.hints)
     };
+  }
+  /**
+   * Puts the values of \val{formula} and \val{formula, decimals} into a label. The formulas
+   * may use parameters, sliders, lets and functions defined above; they redraw with sliders.
+   */
+  fillLabelValues(label, ctx) {
+    return fillValues(label, (formula) => {
+      const lets = ctx.lets;
+      const isFunction2 = (name324) => lets?.get(name324)?.params != null || typeof builtin(name324) === "function" || ctx.defs.has(name324);
+      const expanded = lets && lets.size > 0 ? substitute(formula, lets, isFunction2) : formula;
+      return labelNumber(this.cx(expanded, ctx).evaluate());
+    });
   }
   /** Fills an HTML element with text, rendering $...$ parts with Obsidian's MathJax. */
   fillMathText(el, text) {
@@ -63997,6 +64183,9 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       if (item.kind === "point" && item.point) {
         interestX.push(item.point.x);
         interestY.push(item.point.y);
+      } else if (item.kind === "text" && item.labelAt) {
+        interestX.push(item.labelAt.x);
+        interestY.push(item.labelAt.y);
       } else if (item.kind === "vline" && item.vlineX !== void 0) {
         if (Math.abs(item.vlineX) <= 100) {
           interestX.push(item.vlineX);
@@ -65189,6 +65378,29 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       );
       placedBoxes.push(this.makeLabelBox(x, y, visibleLength(axes.yLabel) * 10 + 10, 22, "start"));
     }
+    for (const item of items) {
+      if (!item.label || !item.labelAt) continue;
+      const sx = toSvgX(item.labelAt.x);
+      const sy = toSvgY(item.labelAt.y);
+      if (!(sx >= PLOT_LEFT - 1 && sx <= PLOT_RIGHT + 1 && sy >= PLOT_TOP - 1 && sy <= plotBottom + 1)) continue;
+      const size2 = 20;
+      const gap = 7;
+      const side = item.labelSides;
+      const anchor = side?.h === "left" ? "end" : side?.h === "right" ? "start" : "middle";
+      const x = side?.h === "left" ? sx - gap : side?.h === "right" ? sx + gap : sx;
+      const middle = side?.v === "above" ? sy - gap - size2 / 2 : side?.v === "below" ? sy + gap + size2 / 2 : sy;
+      const y = middle + size2 * 0.35;
+      placedBoxes.push(this.makeLabelBox(x, y, Math.max(12, visibleLength(item.label) * 10 + 10), 22, anchor));
+      const isText = item.kind === "text";
+      labelGroup.appendChild(
+        this.svgLabel(item.label, x, y, anchor, {
+          color: isText && !item.explicitColor ? axisColor : item.color,
+          halo: haloColor,
+          size: size2,
+          weight: isText ? void 0 : "500"
+        })
+      );
+    }
     const labelledPoints = /* @__PURE__ */ new Set();
     for (const item of items) {
       for (const p of item.pointLabels ?? []) {
@@ -65214,7 +65426,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       }
     }
     for (const item of items) {
-      if (!item.label) continue;
+      if (!item.label || item.labelAt || item.kind === "text") continue;
       const candidate = this.computeLabelPlacement(item, bounds, toSvgX, toSvgY, {
         x: axes.logX,
         y: axes.logY,

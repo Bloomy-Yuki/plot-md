@@ -33,9 +33,9 @@ One option per line, anywhere in the block. Options are not drawn.
 | `xticks: pi` | same | Same as `ticks:`. |
 | `yticks: pi` | same | y-ticks at multiples of π. |
 | `log: x` / `log: y` / `log: xy` | `x`, `y`, `xy` (`yx`, `both`); `scale:` is a synonym | Logarithmic axes with decade ticks. Ranges must be positive. Not with implicit curves, regions, contours, heatmaps, vector fields, phase portraits or slope fields. |
-| `xlabel: text` | any text, may contain `$...$` | Name at the right end of the x-axis. |
-| `ylabel: text` | any text, may contain `$...$` | Name at the top of the y-axis. |
-| `title: text` | any text, may contain `$...$` | Heading above the graph. |
+| `xlabel: text` | any text, may contain `$...$` and [`\val{...}`](#values-in-labels) | Name at the right end of the x-axis. |
+| `ylabel: text` | any text, may contain `$...$` and `\val{...}` | Name at the top of the y-axis. |
+| `title: text` | any text, may contain `$...$` and `\val{...}` | Heading above the graph. |
 | `axes: off` | `off` (`none`), `x`, `y`, `on` (`axis:` is a synonym) | Hides both axes, or keeps only the x- or y-axis: line, arrow, ticks, numbers, and its `xlabel`/`ylabel`. Hover readout, color bars and point labels stay. |
 | `grid: off` | `off`, `on` | Hides the grid lines. Not to be confused with `grid(f)` for conformal maps. |
 | `resolution: high` | `low` (0.25), `medium` (0.5), `high` (1), `max` (2), a number from 0.1 to 2, or `auto` (the setting) | Pixels per graph unit for heatmaps, regions and domain colorings (the plot area is 920 units wide, so `high` gives 920-pixel-wide images), and the detail of implicit curves and contours. Overrides the **Image resolution** setting for this block. Higher is sharper but slower: `max` computes 16 times as many pixels as `medium`. Use `high` or `max` for sharp **Copy PNG** images and saved animations. |
@@ -101,7 +101,7 @@ A defined function can be called anywhere later: `f(x - 1)`, `f(x)^2`, `tangent(
 - A let is put in as text before the line is read, so a line keeps its meaning: `y = rho` is still a curve, `heatmap(rho)` still a heatmap, and plain formulas keep the fast evaluation.
 - `a rho` and `2rho` are products, `sin rho` is `sin(rho)`.
 - Names can't be plot variables or keywords (`x`, `y`, `z`, `t`, `r`, `w`, `e`, `i`, `pi`, `theta`, `phi`, `tau`, `range`, `height`, `let`), built-in functions or constants (`sin`, `gamma`, …), parameters of the block, other lets, or `f(x) = ...` names. A let function's parameters hide lets of the same name inside its formula.
-- Lets are not put into labels, `[...]` modifiers (slider bounds, `range:`) or option lines (`title:`, `xlabel:`, …). Labels and legends show the line as written.
+- Lets are not put into labels, `[...]` modifiers (slider bounds, `range:`) or option lines (`title:`, `xlabel:`, …). Labels and legends show the line as written. Formulas in [`\val{...}`](#values-in-labels) may use lets.
 - Unlike `f(x) = ...`, a let function has no derivatives `f'`; define it with `f(x) = ...` for that.
 
 ### Derivatives
@@ -183,6 +183,43 @@ Only points inside the window are shown. Coordinates are shown with 4 significan
 | `r = expr` | expression in `θ` (or `theta`, `t`) | a polar curve for $\theta \in [0, 2\pi]$; change with `[θ: a..b]` or `[t: a..b]`; also `r(θ) = expr` |
 | `lhs = rhs` | any equation in `x` and `y` that is not `y = f(x)` or `x = a` | implicit curve, e.g. `x^2 + y^2 = 4`, `x = y^2` |
 | `lhs < rhs` | also `<=`, `>`, `>=`, `≤`, `≥` | shaded region where it holds; edge dashed for `<`, `>`, solid for `<=`, `>=`; only one relation per line |
+| `text(x, y, "text")` | a position and a quoted text | the text centered at $(x, y)$, no dot (see below) |
+
+### Text on the plot
+
+`text(x, y, "...")` writes a text at the point $(x, y)$. The text may contain `$...$` math and [values](#values-in-labels); the position may use parameters and sliders, so a text can move with an animation.
+
+```plot
+range: [-4, 4, -2, 2]
+sin(x)
+text(pi/2, 1, "maximum") [above]
+text(-pi, 0, "$\sin(-\pi) = 0$") [below, right, red]
+```
+
+- The text is centered on its point. `above`, `below`, `left` and `right` put it on that side of the point instead; combine one of each, as in `[above, right]`.
+- Without a color the text has the color of the axes; `[red]` and the other colors change it.
+- Text whose point is outside the plot area is left out. Without `range:`, the window grows to include the point, as for `(a, b)`.
+- Text lines have no legend entry. Other labels avoid them when they look for a free spot.
+
+`[at: (x, y)]` puts the label of any line at a point in the same way, with the same sides: `sin(x) ["$\sin x$", at: (-2, 1.5), above]`. `at: a` keeps placing a function's label on the curve at $x = a$.
+
+### Values in labels
+
+`\val{formula}` in a label, a `text(...)` line, a title or an axis name shows the value of the formula. It may use parameters, sliders, lets and functions defined in the block, and it updates while a slider moves:
+
+```plot
+a = 1.5 [slider: 0..3, play]
+title: Parabola with $a = \val{a, 2}$
+range: [-3, 3, -1, 5]
+a x^2 ["$y = \val{a} x^2$", at: (1, a), right]
+text(0, 4, "at $x = 1$: $y = \val{a, 1}$") [above]
+```
+
+- `\val{a}` shows whole numbers exactly and other values with 4 significant digits.
+- `\val{a, 2}` always shows 2 decimals (up to 12), so the text keeps its width while a slider moves.
+- Inside `$...$` the value is typeset as math (`1.5 \times 10^{21}` for large numbers); outside it is plain text.
+- Values that are not real numbers show as `undefined`, and $\pm\infty$ as `∞`.
+- The formula can't use `x` or `y`: a label has one value, not one per point. Formulas that can't be evaluated give a red error line.
 
 ---
 
@@ -302,9 +339,11 @@ Put them in brackets at the end of a line, comma-separated, in any order: `x^2 [
 | :--- | :--- | :--- |
 | color | `red`, `cyan`, `purple`, `violet`, `blue`, `green`, `orange`, `amber`, `yellow`, `pink`, `teal`, `white`, `black`, `gray`/`grey`, `#hex`, `rgb(...)`, `hsl(...)` | everything |
 | line style | `solid`, `dashed`, `dotted`, `dashdot` | curves, lines, region edges, contours |
-| `"text"` | label text; `$...$` parts are rendered as LaTeX; `\$` for a literal dollar | everything |
+| `"text"` | label text; `$...$` parts are rendered as LaTeX; `\$` for a literal dollar; [`\val{...}`](#values-in-labels) shows a value | everything |
 | `label` | uses the line itself as the label | everything |
 | `at: a` | puts the label at $x = a$ | functions, ODE curves |
+| `at: (x, y)` | puts the label at the point $(x, y)$ | everything |
+| `above`, `below`, `left`, `right` | side of the point for `at: (x, y)` and `text(...)`; centered without | text lines, labels with `at: (x, y)` |
 | `nolabel` | hides coordinates | `roots`, `extrema`, `inflections`, `intersect` |
 | `t: a..b`, `θ: a..b`, `theta: a..b` | parameter range | parametric and polar curves |
 | `field` | adds a slope or direction field | `y' = ...`, `x' = ..., y' = ...` |

@@ -79,6 +79,7 @@ You can also open the [plugin page](https://obsidian.md/plugins?id=plot-md) and 
 | `x = 3` | a vertical line |
 | `// note` or `# note` | a comment, also at the end of a line |
 | `x^2 [red, dashed, "label"]` | a styled line ([all modifiers](#styling-the--modifiers)) |
+| `text(2, 1, "$\alpha$")` | a text at a point |
 | `range: [-5, 5, -2, 2]` | a fixed window ([all block options](#block-options)) |
 
 Without `range:`, every graph starts at $[-15, 15] \times [-5, 5]$, so plots across your notes share a scale. The window grows to fit points, vertices and shaded areas, but not endless waves like $\sin x$.
@@ -134,6 +135,22 @@ let r2 = x^2 + y^2
 let bump(u, w) = exp(-u / w^2)
 heatmap(bump(r2, 1) cos(k sqrt(r2)))
 ```
+
+### Text and live values
+
+`text(x, y, "...")` writes text at a point, and `\val{...}` shows the value of a formula. Both work in titles, axis names and labels, and update while a slider moves:
+
+```plot
+a = 1.5 [slider: 0..3, play]
+title: Parabola with $a = \val{a, 2}$
+range: [-3, 3, -1, 5]
+a x^2 ["$y = \val{a} x^2$", at: (1, a), right]
+text(0, 4, "at $x = 1$: $y = \val{a, 1}$") [above]
+```
+
+- **Sides:** the text is centered on its point; `above`, `below`, `left` and `right` move it to that side.
+- **Labels anywhere:** `at: (x, y)` puts the label of any line at a point, with the same sides. Here `at: (1, a)` keeps the label on the curve as $a$ changes.
+- **Decimals:** `\val{a, 2}` shows 2 decimals, so the text keeps its width while it changes.
 
 ## Calculus and analysis
 
@@ -298,10 +315,10 @@ Put modifiers in square brackets at the end of a line, in any order: `x^2 [cyan,
 
 | Modifier | Values |
 | :--- | :--- |
-| Color | `red`, `cyan`, `purple`, `blue`, `green`, `orange`, `amber`, `yellow`, `pink`, `teal`, `gray`, or `#hex` |
+| Color | `red`, `cyan`, `purple`, `blue`, `green`, `orange`, `amber`, `yellow`, `pink`, `teal`, `gray`, `#hex`, or `rgb(...)` |
 | Line style | `solid`, `dashed`, `dotted`, `dashdot` |
-| Label | `"text"`, may contain `$...$` LaTeX; `label` uses the formula itself |
-| Label position | `at: -2` |
+| Label | `"text"`, may contain `$...$` LaTeX and `\val{a}` values; `label` uses the formula itself |
+| Label position | `at: -2` (on the curve), `at: (2, 1)` (at a point), `above`, `below`, `left`, `right` |
 | Curve range | `t: 0..4pi`, `θ: 0..6pi` |
 | Hide coordinates | `nolabel` (on `roots`, `extrema`, …) |
 | Complex style | `bands`, `plain`, `phase` |
@@ -320,7 +337,7 @@ One per line, anywhere in the block.
 | `aspect: equal` | the same scale on both axes, so circles are round |
 | `ticks: pi` (`yticks: pi`) | ticks at multiples of $\pi$ |
 | `log: x`, `log: y`, `log: xy` | logarithmic axes |
-| `title:`, `xlabel:`, `ylabel:` | text, may contain `$...$` |
+| `title:`, `xlabel:`, `ylabel:` | text, may contain `$...$` and `\val{...}` |
 | `axes: off` (`x`, `y`, `on`) | hides both axes or one of them |
 | `grid: off` | hides the grid lines |
 | `resolution: high` (`low`, `medium`, `max`, or 0.1–2) | sharper or faster heatmaps, regions, complex plots and implicit curves |

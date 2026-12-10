@@ -48,7 +48,7 @@ export interface LetOptions {
 const LET_LINE = /^let\s+([A-Za-z][A-Za-z0-9_]*)\s*(?:\(([^)]*)\))?\s*=\s*(.+?)\s*$/;
 /** Plot variables and words the plot syntax gives a meaning. */
 const RESERVED = new Set([
-	"x", "y", "z", "t", "r", "w", "e", "i", "pi", "theta", "phi", "tau", "range", "height", "let",
+	"x", "y", "z", "t", "r", "w", "e", "i", "pi", "theta", "phi", "tau", "range", "height", "let", "text",
 ]);
 /** Option lines (`title: ...`, `xlabel: ...`, `range: [...]`): free text, never expanded. */
 const OPTION_LINE = /^[A-Za-z]+\s*:/;
@@ -141,6 +141,15 @@ export function substitute(
 	};
 	while (i < n) {
 		const ch = text[i];
+		if (ch === '"') {
+			// A quoted string (the label of text(x, y, "...")) stays as written.
+			const close = text.indexOf('"', i + 1);
+			const end = close < 0 ? n : close + 1;
+			out += text.slice(i, end);
+			prevIdent = null;
+			i = end;
+			continue;
+		}
 		if (/[A-Za-z_]/.test(ch)) {
 			let j = i + 1;
 			while (j < n && /[A-Za-z0-9_]/.test(text[j])) j++;
