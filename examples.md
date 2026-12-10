@@ -403,3 +403,22 @@ aspect: equal
 range: [-3, 3, -1.5, 1.5]
 heatmap(sin(3x) cos(3y))
 ```
+
+**40. Definitions with let.** First: a ring pattern $e^{-r^2} \cos(k r)$ in a heatmap, from a let variable and a two-argument let function; the slider $k$ changes the number of rings, and no extra curves are drawn. Second: red error lines for `let sin = 3` (a built-in name) and `G(1, 2)` (wrong number of arguments), while `G(x)` draws the parabola $y = x^2$ and the legend label reads `G(x)`.
+
+```plot
+k = 4 [slider: 1..10]
+let r2 = x^2 + y^2
+let bump(u, w) = exp(-u / w^2)
+aspect: equal
+range: [-3, 3, -2, 2]
+heatmap(bump(r2, 1.5) cos(k sqrt(r2)))
+```
+
+```plot
+let G(u) = u^2
+let sin = 3
+G(1, 2)
+G(x) [label]
+```
+

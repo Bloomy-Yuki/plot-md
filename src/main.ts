@@ -38,6 +38,7 @@ import {
 	zetaComplex,
 } from "./complex";
 import { encodeGif, encodeVideo, ExportCancelled, type FrameSource } from "./animexport";
+import { expandLets, type LetExpansion } from "./lets";
 import { NATIVE_FALLBACK, nativeReal, type NativeFn } from "./fastfn";
 import { COLORMAPS, colorAt, colormapLut, heatRange, isColormapName, type HeatColoring, type RGB } from "./colormap";
 import {
@@ -334,7 +335,10 @@ interface ParsedItem {
 	complexStyle?: ComplexStyle;
 	/** Heatmaps: colormap and fixed ends of the color scale. */
 	heat?: HeatColoring;
+	/** The formula after let expansion (also part of image cache keys). */
 	rawLabel: string;
+	/** The formula as written in the block, for legends and messages. */
+	writtenLabel?: string;
 	color: string;
 	lineStyle: LineStyle;
 	explicitColor?: string;
@@ -743,7 +747,7 @@ export default class QuickPlotPlugin extends Plugin {
 	private findSliders(lines: string[]): SliderDef[] {
 		const ctx = this.newContext();
 		const out: SliderDef[] = [];
-		for (const raw of lines) {
+		for (const raw of this.expandBlockLets(lines).lines) {
 			const p = parseParameterLine(raw);
 			if (!p) continue;
 			const evalNumber = (e: string) => Number(this.cx(e, ctx).evaluate());
@@ -763,7 +767,37 @@ export default class QuickPlotPlugin extends Plugin {
 	}
 
 	/** Draws the plot of a block into `host`, replacing what was there. */
-	private renderPlot(lines: string[], host: HTMLElement, sliderValues: Record<string, number>) {
+	/**
+	 * Expands `let` definitions (see lets.ts). Names already meaning something (mathjs
+	 * functions and constants, the plugin's special functions, parameters) can't be redefined.
+	 */
+	private expandBlockLets(lines: string[]): LetExpansion {
+		const params = new Set(lines.map((l) => parseParameterLine(l)?.name).filter((n): n is string => !!n));
+		const builtin = (name: string): unknown => {
+			if (name in SCOPE_OVERRIDES) return SCOPE_OVERRIDES[name as keyof typeof SCOPE_OVERRIDES];
+			try {
+				const v = compile(name).evaluate({}) as unknown;
+				// Unit names (m, s, g, cm, ...) evaluate to units; they don't block a let name.
+				if (v && typeof v === "object" && (v as { type?: string }).type === "Unit") return undefined;
+				return v;
+			} catch {
+				return undefined;
+			}
+		};
+		return expandLets(lines, {
+			taken: (name) =>
+				params.has(name)
+					? "is a parameter of this block"
+					: builtin(name) !== undefined
+						? "is a built-in function or constant"
+						: null,
+			isFunction: (name) => typeof builtin(name) === "function",
+		});
+	}
+
+	private renderPlot(rawLines: string[], host: HTMLElement, sliderValues: Record<string, number>) {
+		const expansion = this.expandBlockLets(rawLines);
+		const lines = expansion.lines;
 		host.empty();
 		const container = host;
 		try {
@@ -781,10 +815,17 @@ export default class QuickPlotPlugin extends Plugin {
 			let manualBounds: AxisBounds | null = null;
 			let manualHeight: number | null = null;
 			const ctx = this.newContext();
+			// Lines whose lets could not be put in are reported once and not parsed further.
+			const skip = new Set(expansion.letLines);
+			for (const e of expansion.errors) {
+				errors.push(`Line ${e.line + 1} ("${rawLines[e.line]}"): ${e.message}`);
+				skip.add(e.line);
+			}
 
 			// Parameters first, so functions may use parameters defined further down.
 			const paramLines = new Set<number>();
 			lines.forEach((line, idx) => {
+				if (skip.has(idx)) return;
 				const p = parseParameterLine(line);
 				if (!p) return;
 				paramLines.add(idx);
@@ -794,7 +835,7 @@ export default class QuickPlotPlugin extends Plugin {
 					if (!Number.isFinite(v)) throw new Error(`"${p.expr}" is not a number`);
 					ctx.scope[p.name] = v;
 				} catch (err) {
-					errors.push(`Line ${idx + 1} ("${line}"): ${(err as Error).message}`);
+					errors.push(`Line ${idx + 1} ("${rawLines[idx]}"): ${(err as Error).message}`);
 				}
 			});
 			ctx.key = JSON.stringify(
@@ -803,11 +844,11 @@ export default class QuickPlotPlugin extends Plugin {
 
 			const axes: AxisOptions = defaultAxisOptions();
 			lines.forEach((line, idx) => {
-				if (paramLines.has(idx)) return;
+				if (paramLines.has(idx) || skip.has(idx)) return;
 				try {
 					if (parseAxisOption(line, axes)) return;
 				} catch (err) {
-					errors.push(`Line ${idx + 1} ("${line}"): ${(err as Error).message}`);
+					errors.push(`Line ${idx + 1} ("${rawLines[idx]}"): ${(err as Error).message}`);
 					return;
 				}
 				const heightMatch = line.match(/^height\s*:\s*(.+?)\s*(?:px)?$/i);
@@ -817,7 +858,7 @@ export default class QuickPlotPlugin extends Plugin {
 						manualHeight = Math.round(h);
 					} else {
 						errors.push(
-							`Line ${idx + 1} ("${line}"): height must be a number between ${MIN_GRAPH_HEIGHT} and ${MAX_GRAPH_HEIGHT}`
+							`Line ${idx + 1} ("${rawLines[idx]}"): height must be a number between ${MIN_GRAPH_HEIGHT} and ${MAX_GRAPH_HEIGHT}`
 						);
 					}
 					return;
@@ -836,11 +877,11 @@ export default class QuickPlotPlugin extends Plugin {
 				}
 
 				try {
-					const item = this.parseLine(line, idx, isDark, ctx);
+					const item = this.parseLine(line, idx, isDark, ctx, rawLines[idx]);
 					item.ctxKey = ctx.key;
 					items.push(item);
 				} catch (err) {
-					errors.push(`Line ${idx + 1} ("${line}"): ${(err as Error).message}`);
+					errors.push(`Line ${idx + 1} ("${rawLines[idx]}"): ${(err as Error).message}`);
 				}
 			});
 
@@ -850,7 +891,7 @@ export default class QuickPlotPlugin extends Plugin {
 			const complexItem = complexItems[0] ?? null;
 			for (const extra of complexItems.slice(1)) {
 				errors.push(
-					`"${extra.rawLabel}": only one complex function f(z) can be drawn per block; use a separate block.`
+					`"${extra.writtenLabel ?? extra.rawLabel}": only one complex function f(z) can be drawn per block; use a separate block.`
 				);
 			}
 			const drawnItems = complexItem
@@ -908,7 +949,7 @@ export default class QuickPlotPlugin extends Plugin {
 					);
 					const m = manualBounds as AxisBounds | null;
 					if (unsupported) {
-						errors.push(`log axes can't be combined with "${unsupported.rawLabel}"; drawing with linear axes`);
+						errors.push(`log axes can't be combined with "${unsupported.writtenLabel ?? unsupported.rawLabel}"; drawing with linear axes`);
 						axes.logX = axes.logY = false;
 					} else if (m && ((axes.logX && m.xMin <= 0) || (axes.logY && m.yMin <= 0))) {
 						errors.push("a log axis needs a range with positive bounds, e.g. range: [0.1, 100, 0.01, 1000]");
@@ -1034,7 +1075,7 @@ export default class QuickPlotPlugin extends Plugin {
 					swatch.setCssProps({
 						"--qp-swatch-color": item.color,
 					});
-					this.fillMathText(entry.createSpan(), item.label || item.rawLabel);
+					this.fillMathText(entry.createSpan(), item.label || item.writtenLabel || item.rawLabel);
 				}
 			}
 
@@ -1053,9 +1094,11 @@ export default class QuickPlotPlugin extends Plugin {
 		}
 	}
 
-	private parseLine(line: string, index: number, isDark: boolean, ctx: BlockContext): ParsedItem {
+	private parseLine(line: string, index: number, isDark: boolean, ctx: BlockContext, written = line): ParsedItem {
 		const match = line.match(/^(.*?)(?:\s*\[([^\]]+)\])?\s*$/);
 		const sourceBody = (match?.[1] ?? line).trim();
+		// The line as written, before let expansion: what labels and legends show.
+		const writtenBody = (written.match(/^(.*?)(?:\s*\[([^\]]+)\])?\s*$/)?.[1] ?? written).trim();
 		// Piecewise parts {cond: expr, ...} become helper calls, so the rest of the parser
 		// never sees their <, <= and colons.
 		const piecewise = this.expandPiecewise(sourceBody, ctx);
@@ -1160,12 +1203,13 @@ export default class QuickPlotPlugin extends Plugin {
 		}
 
 		if (label === undefined && autoLabelRequested) {
-			label = sourceBody;
+			label = writtenBody;
 		}
 
 		const color = this.resolveColor(explicitColor, index, isDark);
 		const base: Omit<ParsedItem, "kind"> = {
 			rawLabel: sourceBody,
+			writtenLabel: writtenBody,
 			color,
 			lineStyle,
 			lineStyleExplicit,

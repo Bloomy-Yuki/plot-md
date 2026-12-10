@@ -124,6 +124,17 @@ Jumps, holes and vertical asymptotes are marked on every function: a filled and 
 | :---: | :---: | :---: |
 | <img src="imgs/ext_piecewise.png"/> | <img src="imgs/ext_poles.png"/> | <img src="imgs/ext_floor.png"/> |
 
+### Definitions with let
+
+`let` names a formula or a helper function without drawing it. Later lines use the name as if you had written the formula there, so it may contain `x`, `y` (or `t`, `z`), parameters and sliders:
+
+```plot
+k = 2 [slider: 1..5]
+let r2 = x^2 + y^2
+let bump(u, w) = exp(-u / w^2)
+heatmap(bump(r2, 1) cos(k sqrt(r2)))
+```
+
 ## Calculus and analysis
 
 Name a function with `f(x) = ...` and use it in later lines. Derivatives are computed exactly (power-series arithmetic), not by finite differences.
@@ -266,20 +277,19 @@ range: [-3, 3, -1.5, 1.5]
 heatmap((2n sqrt(x^2 + y^2))^(2l) exp(-2n sqrt(x^2 + y^2)) laguerre(n - l - 1, 2l + 1, 2n sqrt(x^2 + y^2))^2 legendre(l, m, x / sqrt(x^2 + y^2))^2)
 ```
 
-The animation at the top crossfades five orbitals with one slider $s$. The weights `a0` … `a4` are parameters computed from $s$: each is 1 while its orbital shows and eases to 0 during the fades, and each orbital is divided by its 98th percentile so all of them fill the fixed color range `0..1`. Axes and grid are off.
+The animation at the top crossfades five orbitals with one slider $s$. It uses `let` (see [Definitions with let](#definitions-with-let)): `rho` and `c` are the scaled radius and $\cos\theta$, `psi2(l, m)` is $|\psi_{4\ell m}|^2$ up to a constant, and `fade(d)` is 1 while an orbital shows and eases to 0 during the fades. Each orbital is divided by its 98th percentile so all of them fill the fixed color range `0..1`. Axes and grid are off.
 
 ```plot
 s = 0 [slider: 0..5, step: 0.005, play, duration: 15s]
-a0 = min(max((0.7 - min(abs(s), abs(s - 5))) / 0.4, 0), 1)^2 (3 - 2 min(max((0.7 - min(abs(s), abs(s - 5))) / 0.4, 0), 1)) / 8.328
-a1 = min(max((0.7 - abs(s - 1)) / 0.4, 0), 1)^2 (3 - 2 min(max((0.7 - abs(s - 1)) / 0.4, 0), 1)) / 75.69
-a2 = min(max((0.7 - abs(s - 2)) / 0.4, 0), 1)^2 (3 - 2 min(max((0.7 - abs(s - 2)) / 0.4, 0), 1)) / 34.12
-a3 = min(max((0.7 - abs(s - 3)) / 0.4, 0), 1)^2 (3 - 2 min(max((0.7 - abs(s - 3)) / 0.4, 0), 1)) / 3110
-a4 = min(max((0.7 - abs(s - 4)) / 0.4, 0), 1)^2 (3 - 2 min(max((0.7 - abs(s - 4)) / 0.4, 0), 1)) / 0.9017
+let fade(d) = min(max((0.7 - d) / 0.4, 0), 1)^2 (3 - 2 min(max((0.7 - d) / 0.4, 0), 1))
+let rho = 8 sqrt(x^2 + y^2)
+let c = x / sqrt(x^2 + y^2)
+let psi2(l, m) = rho^(2l) exp(-rho) laguerre(3 - l, 2l + 1, rho)^2 legendre(l, m, c)^2
 aspect: equal
 range: [-3, 3, -1.5, 1.5]
 axes: off
 grid: off
-heatmap(a0 * (8 sqrt(x^2 + y^2))^4 exp(-8 sqrt(x^2 + y^2)) laguerre(1, 5, 8 sqrt(x^2 + y^2))^2 legendre(2, 0, x / sqrt(x^2 + y^2))^2 + a1 * (8 sqrt(x^2 + y^2))^6 exp(-8 sqrt(x^2 + y^2)) laguerre(0, 7, 8 sqrt(x^2 + y^2))^2 legendre(3, 0, x / sqrt(x^2 + y^2))^2 + a2 * (8 sqrt(x^2 + y^2))^4 exp(-8 sqrt(x^2 + y^2)) laguerre(1, 5, 8 sqrt(x^2 + y^2))^2 legendre(2, 1, x / sqrt(x^2 + y^2))^2 + a3 * (8 sqrt(x^2 + y^2))^6 exp(-8 sqrt(x^2 + y^2)) laguerre(0, 7, 8 sqrt(x^2 + y^2))^2 legendre(3, 2, x / sqrt(x^2 + y^2))^2 + a4 * (8 sqrt(x^2 + y^2))^2 exp(-8 sqrt(x^2 + y^2)) laguerre(2, 3, 8 sqrt(x^2 + y^2))^2 legendre(1, 0, x / sqrt(x^2 + y^2))^2) [range: 0..1]
+heatmap(fade(min(abs(s), abs(s - 5))) psi2(2, 0) / 8.328 + fade(abs(s - 1)) psi2(3, 0) / 75.69 + fade(abs(s - 2)) psi2(2, 1) / 34.12 + fade(abs(s - 3)) psi2(3, 2) / 3110 + fade(abs(s - 4)) psi2(1, 0) / 0.9017) [range: 0..1]
 ```
 
 ## Styling: the `[...]` modifiers

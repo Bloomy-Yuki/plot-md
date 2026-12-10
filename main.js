@@ -59600,6 +59600,185 @@ async function encodeVideo(src) {
   return { data: target.buffer, ext };
 }
 
+// src/lets.ts
+var LET_LINE = /^let\s+([A-Za-z][A-Za-z0-9_]*)\s*(?:\(([^)]*)\))?\s*=\s*(.+?)\s*$/;
+var RESERVED = /* @__PURE__ */ new Set([
+  "x",
+  "y",
+  "z",
+  "t",
+  "r",
+  "w",
+  "e",
+  "i",
+  "pi",
+  "theta",
+  "phi",
+  "tau",
+  "range",
+  "height",
+  "let"
+]);
+var OPTION_LINE = /^[A-Za-z]+\s*:/;
+function isLetLine(line) {
+  return /^let\s/.test(line);
+}
+function expandLets(lines, opts = {}) {
+  const defs = /* @__PURE__ */ new Map();
+  const letLines = /* @__PURE__ */ new Set();
+  const errors = [];
+  const isFunction2 = (name324) => defs.get(name324)?.params != null || opts.isFunction?.(name324) === true;
+  const curveDefs = /* @__PURE__ */ new Set();
+  for (const line of lines) {
+    const m = line.match(/^([A-Za-z][A-Za-z0-9_]*)\s*\(\s*[xz]\s*\)\s*=/);
+    if (m) curveDefs.add(m[1]);
+  }
+  lines.forEach((line, idx) => {
+    if (!isLetLine(line)) return;
+    letLines.add(idx);
+    const m = line.match(LET_LINE);
+    if (!m) {
+      errors.push({ line: idx, message: "use let name = expression or let name(a, b) = expression" });
+      return;
+    }
+    const [, name324, paramText, bodyText] = m;
+    const params = paramText === void 0 ? null : paramText.split(",").map((p) => p.trim());
+    try {
+      if (RESERVED.has(name324)) throw new Error(`"${name324}" is a plot variable or keyword; choose another name`);
+      if (defs.has(name324)) throw new Error(`"${name324}" is already defined by an earlier let`);
+      if (curveDefs.has(name324)) throw new Error(`"${name324}" is already defined as ${name324}(x) = ...`);
+      const reason = opts.taken?.(name324);
+      if (reason) throw new Error(`"${name324}" ${reason}; choose another name`);
+      if (params) {
+        if (params.length === 0 || params.some((p) => !/^[A-Za-z][A-Za-z0-9_]*$/.test(p))) {
+          throw new Error(`let ${name324}(...) needs parameter names like let ${name324}(u, v) = ...`);
+        }
+        if (new Set(params).size !== params.length) throw new Error(`let ${name324}: parameter names must differ`);
+      }
+      const visible = params ? new Map([...defs].filter(([k]) => !params.includes(k))) : defs;
+      const body = substitute(bodyText, visible, isFunction2);
+      if (identifiers(body).has(name324)) {
+        throw new Error(`let ${name324} uses itself; a let can only use lets defined above it`);
+      }
+      defs.set(name324, { name: name324, params, body, line: idx });
+    } catch (err) {
+      errors.push({ line: idx, message: err.message });
+    }
+  });
+  const out = lines.map((line, idx) => {
+    if (letLines.has(idx) || defs.size === 0 || OPTION_LINE.test(line)) return line;
+    const m = line.match(/^(.*?)(\s*\[[^\]]*\]\s*)?$/);
+    const body = m?.[1] ?? line;
+    const tail = m?.[2] ?? "";
+    try {
+      return substitute(body, defs, isFunction2) + tail;
+    } catch (err) {
+      errors.push({ line: idx, message: err.message });
+      return line;
+    }
+  });
+  return { lines: out, letLines, errors, defs };
+}
+function substitute(text, defs, isFunction2 = () => false) {
+  let out = "";
+  let prevIdent = null;
+  let i2 = 0;
+  const n = text.length;
+  const emitGroup = (group) => {
+    if (prevIdent !== null && !isFunction2(prevIdent)) out += "* ";
+    out += group;
+    prevIdent = null;
+  };
+  while (i2 < n) {
+    const ch = text[i2];
+    if (/[A-Za-z_]/.test(ch)) {
+      let j = i2 + 1;
+      while (j < n && /[A-Za-z0-9_]/.test(text[j])) j++;
+      const name324 = text.slice(i2, j);
+      const def = defs.get(name324);
+      if (def?.params) {
+        let k = j;
+        while (k < n && text[k] === " ") k++;
+        if (text[k] === "(") {
+          const close = matchingParen(text, k);
+          if (close < 0) throw new Error(`missing ")" after ${name324}(`);
+          const args = splitArgs(text.slice(k + 1, close)).map((a) => substitute(a, defs, isFunction2));
+          if (args.length !== def.params.length) {
+            throw new Error(
+              `${name324} takes ${def.params.length} argument${def.params.length === 1 ? "" : "s"} (${def.params.join(", ")}), got ${args.length}`
+            );
+          }
+          const values = new Map(
+            def.params.map((p, idx) => [p, { name: p, params: null, body: args[idx], line: def.line }])
+          );
+          emitGroup(`(${substitute(def.body, values, isFunction2)})`);
+          i2 = close + 1;
+          continue;
+        }
+        throw new Error(`${name324} is a let function; call it as ${name324}(${def.params.join(", ")})`);
+      }
+      if (def) {
+        emitGroup(`(${def.body})`);
+        i2 = j;
+        continue;
+      }
+      out += name324;
+      prevIdent = name324;
+      i2 = j;
+      continue;
+    }
+    if (/[0-9.]/.test(ch)) {
+      let j = i2;
+      while (j < n && /[0-9.]/.test(text[j])) j++;
+      if (/[eE]/.test(text[j] ?? "") && /^[eE][+-]?[0-9]/.test(text.slice(j, j + 3))) {
+        j++;
+        if (/[+-]/.test(text[j])) j++;
+        while (j < n && /[0-9]/.test(text[j])) j++;
+      }
+      out += text.slice(i2, j);
+      prevIdent = null;
+      i2 = j;
+      continue;
+    }
+    out += ch;
+    if (ch !== " " && ch !== "	") prevIdent = null;
+    i2++;
+  }
+  return out;
+}
+function identifiers(text) {
+  return new Set(text.match(/[A-Za-z_][A-Za-z0-9_]*/g) ?? []);
+}
+function matchingParen(text, open) {
+  let depth = 0;
+  for (let i2 = open; i2 < text.length; i2++) {
+    const c = text[i2];
+    if (c === "(" || c === "[" || c === "{") depth++;
+    else if (c === ")" || c === "]" || c === "}") {
+      depth--;
+      if (depth === 0) return c === ")" ? i2 : -1;
+    }
+  }
+  return -1;
+}
+function splitArgs(text) {
+  const out = [];
+  let depth = 0;
+  let start = 0;
+  for (let i2 = 0; i2 < text.length; i2++) {
+    const c = text[i2];
+    if (c === "(" || c === "[" || c === "{") depth++;
+    else if (c === ")" || c === "]" || c === "}") depth--;
+    else if (c === "," && depth === 0) {
+      out.push(text.slice(start, i2).trim());
+      start = i2 + 1;
+    }
+  }
+  const last2 = text.slice(start).trim();
+  if (last2 || out.length) out.push(last2);
+  return out;
+}
+
 // src/fastfn.ts
 var NativeFallback = class extends Error {
   constructor() {
@@ -61154,7 +61333,7 @@ function stripInlineComment(line) {
   }
   return line;
 }
-var RESERVED = /* @__PURE__ */ new Set([
+var RESERVED2 = /* @__PURE__ */ new Set([
   "x",
   "y",
   "z",
@@ -61173,7 +61352,7 @@ function parseParameterLine(line) {
   const m = line.match(/^([A-Za-z][A-Za-z0-9_]*)\s*=\s*([^=<>[]+?)\s*(?:\[([^\]]*)\])?\s*$/);
   if (!m) return null;
   const [, name324, expr, options = ""] = m;
-  if (RESERVED.has(name324.toLowerCase())) return null;
+  if (RESERVED2.has(name324.toLowerCase())) return null;
   if (/(^|[^A-Za-z0-9_])[xyzt]([^A-Za-z0-9_(]|$)/.test(expr)) return null;
   return { name: name324, expr, options };
 }
@@ -61890,7 +62069,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
   findSliders(lines) {
     const ctx = this.newContext();
     const out = [];
-    for (const raw of lines) {
+    for (const raw of this.expandBlockLets(lines).lines) {
       const p = parseParameterLine(raw);
       if (!p) continue;
       const evalNumber = (e3) => Number(this.cx(e3, ctx).evaluate());
@@ -61908,7 +62087,30 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     return { scope: {}, defs: /* @__PURE__ */ new Map(), key: "" };
   }
   /** Draws the plot of a block into `host`, replacing what was there. */
-  renderPlot(lines, host, sliderValues) {
+  /**
+   * Expands `let` definitions (see lets.ts). Names already meaning something (mathjs
+   * functions and constants, the plugin's special functions, parameters) can't be redefined.
+   */
+  expandBlockLets(lines) {
+    const params = new Set(lines.map((l) => parseParameterLine(l)?.name).filter((n) => !!n));
+    const builtin = (name324) => {
+      if (name324 in SCOPE_OVERRIDES) return SCOPE_OVERRIDES[name324];
+      try {
+        const v = compile(name324).evaluate({});
+        if (v && typeof v === "object" && v.type === "Unit") return void 0;
+        return v;
+      } catch {
+        return void 0;
+      }
+    };
+    return expandLets(lines, {
+      taken: (name324) => params.has(name324) ? "is a parameter of this block" : builtin(name324) !== void 0 ? "is a built-in function or constant" : null,
+      isFunction: (name324) => typeof builtin(name324) === "function"
+    });
+  }
+  renderPlot(rawLines, host, sliderValues) {
+    const expansion = this.expandBlockLets(rawLines);
+    const lines = expansion.lines;
     host.empty();
     const container = host;
     try {
@@ -61924,8 +62126,14 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       let manualBounds = null;
       let manualHeight = null;
       const ctx = this.newContext();
+      const skip = new Set(expansion.letLines);
+      for (const e3 of expansion.errors) {
+        errors.push(`Line ${e3.line + 1} ("${rawLines[e3.line]}"): ${e3.message}`);
+        skip.add(e3.line);
+      }
       const paramLines = /* @__PURE__ */ new Set();
       lines.forEach((line, idx) => {
+        if (skip.has(idx)) return;
         const p = parseParameterLine(line);
         if (!p) return;
         paramLines.add(idx);
@@ -61934,7 +62142,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
           if (!Number.isFinite(v)) throw new Error(`"${p.expr}" is not a number`);
           ctx.scope[p.name] = v;
         } catch (err) {
-          errors.push(`Line ${idx + 1} ("${line}"): ${err.message}`);
+          errors.push(`Line ${idx + 1} ("${rawLines[idx]}"): ${err.message}`);
         }
       });
       ctx.key = JSON.stringify(
@@ -61942,11 +62150,11 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       );
       const axes = defaultAxisOptions();
       lines.forEach((line, idx) => {
-        if (paramLines.has(idx)) return;
+        if (paramLines.has(idx) || skip.has(idx)) return;
         try {
           if (parseAxisOption(line, axes)) return;
         } catch (err) {
-          errors.push(`Line ${idx + 1} ("${line}"): ${err.message}`);
+          errors.push(`Line ${idx + 1} ("${rawLines[idx]}"): ${err.message}`);
           return;
         }
         const heightMatch = line.match(/^height\s*:\s*(.+?)\s*(?:px)?$/i);
@@ -61956,7 +62164,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
             manualHeight = Math.round(h);
           } else {
             errors.push(
-              `Line ${idx + 1} ("${line}"): height must be a number between ${MIN_GRAPH_HEIGHT} and ${MAX_GRAPH_HEIGHT}`
+              `Line ${idx + 1} ("${rawLines[idx]}"): height must be a number between ${MIN_GRAPH_HEIGHT} and ${MAX_GRAPH_HEIGHT}`
             );
           }
           return;
@@ -61972,18 +62180,18 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
           }
         }
         try {
-          const item = this.parseLine(line, idx, isDark, ctx);
+          const item = this.parseLine(line, idx, isDark, ctx, rawLines[idx]);
           item.ctxKey = ctx.key;
           items.push(item);
         } catch (err) {
-          errors.push(`Line ${idx + 1} ("${line}"): ${err.message}`);
+          errors.push(`Line ${idx + 1} ("${rawLines[idx]}"): ${err.message}`);
         }
       });
       const complexItems = items.filter((it) => it.kind === "complex");
       const complexItem = complexItems[0] ?? null;
       for (const extra of complexItems.slice(1)) {
         errors.push(
-          `"${extra.rawLabel}": only one complex function f(z) can be drawn per block; use a separate block.`
+          `"${extra.writtenLabel ?? extra.rawLabel}": only one complex function f(z) can be drawn per block; use a separate block.`
         );
       }
       const drawnItems = complexItem ? items.filter((it) => it.kind !== "complex" || it === complexItem) : items;
@@ -62029,7 +62237,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
           );
           const m = manualBounds;
           if (unsupported) {
-            errors.push(`log axes can't be combined with "${unsupported.rawLabel}"; drawing with linear axes`);
+            errors.push(`log axes can't be combined with "${unsupported.writtenLabel ?? unsupported.rawLabel}"; drawing with linear axes`);
             axes.logX = axes.logY = false;
           } else if (m && (axes.logX && m.xMin <= 0 || axes.logY && m.yMin <= 0)) {
             errors.push("a log axis needs a range with positive bounds, e.g. range: [0.1, 100, 0.01, 1000]");
@@ -62130,7 +62338,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
           swatch.setCssProps({
             "--qp-swatch-color": item.color
           });
-          this.fillMathText(entry.createSpan(), item.label || item.rawLabel);
+          this.fillMathText(entry.createSpan(), item.label || item.writtenLabel || item.rawLabel);
         }
       }
       if (errors.length > 0) {
@@ -62147,9 +62355,10 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       console.error("[Plot MD]", fatal);
     }
   }
-  parseLine(line, index2, isDark, ctx) {
+  parseLine(line, index2, isDark, ctx, written = line) {
     const match = line.match(/^(.*?)(?:\s*\[([^\]]+)\])?\s*$/);
     const sourceBody = (match?.[1] ?? line).trim();
+    const writtenBody = (written.match(/^(.*?)(?:\s*\[([^\]]+)\])?\s*$/)?.[1] ?? written).trim();
     const piecewise = this.expandPiecewise(sourceBody, ctx);
     const rawBody = piecewise.body;
     let bracketContent = match?.[2] ?? "";
@@ -62235,11 +62444,12 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       }
     }
     if (label === void 0 && autoLabelRequested) {
-      label = sourceBody;
+      label = writtenBody;
     }
     const color = this.resolveColor(explicitColor, index2, isDark);
     const base = {
       rawLabel: sourceBody,
+      writtenLabel: writtenBody,
       color,
       lineStyle,
       lineStyleExplicit,

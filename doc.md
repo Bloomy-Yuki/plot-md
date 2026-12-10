@@ -87,6 +87,20 @@ Points where a function is undefined (`sqrt(-1)` for real plots, `1/0`) are left
 
 A defined function can be called anywhere later: `f(x - 1)`, `f(x)^2`, `tangent(f, 1)`, and so on.
 
+### Definitions with let
+
+| Line | Defines (draws nothing) |
+| :--- | :--- |
+| `let name = expr` | a named formula: every later use of `name` means `(expr)` |
+| `let name(a, b, ...) = expr` | a helper function with any parameter names and any number of arguments: `name(u, v)` means `(expr)` with `u`, `v` put in for `a`, `b` |
+
+- The formula may use `x`, `y`, `t`, `z` (meaning the point being drawn where the name is used), parameters, sliders and lets defined **above** it. Lines anywhere in the block can use a let.
+- A let is put in as text before the line is read, so a line keeps its meaning: `y = rho` is still a curve, `heatmap(rho)` still a heatmap, and plain formulas keep the fast evaluation.
+- `a rho` and `2rho` are products, `sin rho` is `sin(rho)`.
+- Names can't be plot variables or keywords (`x`, `y`, `z`, `t`, `r`, `w`, `e`, `i`, `pi`, `theta`, `phi`, `tau`, `range`, `height`, `let`), built-in functions or constants (`sin`, `gamma`, …), parameters of the block, other lets, or `f(x) = ...` names. A let function's parameters hide lets of the same name inside its formula.
+- Lets are not put into labels, `[...]` modifiers (slider bounds, `range:`) or option lines (`title:`, `xlabel:`, …). Labels and legends show the line as written.
+- Unlike `f(x) = ...`, a let function has no derivatives `f'`; define it with `f(x) = ...` for that.
+
 ### Derivatives
 
 | Line | Draws |
