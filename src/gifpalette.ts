@@ -58,6 +58,8 @@ export function samplePixels(frames: ArrayLike<number>[], maxPixels = 400_000): 
  * Maps every pixel of an opaque RGBA frame to the index of the nearest palette color.
  * `grain` is the noise amplitude in 0..255 units (0 = no dithering). Colors the palette
  * already holds (background, axes, solid text) get no grain, so flat areas stay clean.
+ * `grainShift` makes each grain 2^grainShift pixels square: bigger grains repeat along
+ * rows, which GIF's LZW compression stores much more compactly than per-pixel noise.
  * `cache` (from paletteCache) remembers nearest colors between frames.
  */
 export function mapToPalette(
@@ -66,7 +68,8 @@ export function mapToPalette(
 	height: number,
 	palette: number[][],
 	grain: number,
-	cache: Int16Array = paletteCache()
+	cache: Int16Array = paletteCache(),
+	grainShift = 0
 ): Uint8Array {
 	const n = palette.length;
 	const pr = new Int32Array(n);
@@ -80,7 +83,7 @@ export function mapToPalette(
 	const tile = noise();
 	const out = new Uint8Array(width * height);
 	for (let y = 0, p = 0, q = 0; y < height; y++) {
-		const row = (y % NOISE_SIZE) * NOISE_SIZE;
+		const row = ((y >> grainShift) % NOISE_SIZE) * NOISE_SIZE;
 		for (let x = 0; x < width; x++, p += 4, q++) {
 			const r0 = rgba[p];
 			const g0 = rgba[p + 1];
@@ -91,7 +94,7 @@ export function mapToPalette(
 				continue;
 			}
 			// Same offset on all three channels: grain in brightness, no colored speckles.
-			const d = tile[row + (x % NOISE_SIZE)] * grain;
+			const d = tile[row + ((x >> grainShift) % NOISE_SIZE)] * grain;
 			out[q] = nearest(clamp255(r0 + d), clamp255(g0 + d), clamp255(b0 + d));
 		}
 	}
@@ -128,6 +131,200 @@ export function deltaIndices(index: Uint8Array, shown: Uint8Array, transparentIn
 	const out = new Uint8Array(index.length);
 	for (let q = 0; q < index.length; q++) out[q] = index[q] === shown[q] ? transparentIndex : index[q];
 	return out;
+}
+
+export interface Rect {
+	x: number;
+	y: number;
+	width: number;
+	height: number;
+}
+
+/** Smallest rectangle holding every pixel whose index differs from `shown`, or null. */
+export function changedRect(index: Uint8Array, shown: Uint8Array, width: number, height: number): Rect | null {
+	let x0 = width;
+	let x1 = -1;
+	let y0 = height;
+	let y1 = -1;
+	for (let y = 0, q = 0; y < height; y++) {
+		let first = -1;
+		let last = -1;
+		for (let x = 0; x < width; x++, q++) {
+			if (index[q] !== shown[q]) {
+				if (first < 0) first = x;
+				last = x;
+			}
+		}
+		if (first < 0) continue;
+		if (y < y0) y0 = y;
+		y1 = y;
+		if (first < x0) x0 = first;
+		if (last > x1) x1 = last;
+	}
+	if (x1 < 0) return null;
+	return { x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 };
+}
+
+/** The pixels of `rect` from a width-wide index image, row by row. */
+export function cropIndices(index: Uint8Array, width: number, rect: Rect): Uint8Array {
+	const out = new Uint8Array(rect.width * rect.height);
+	for (let y = 0; y < rect.height; y++) {
+		const from = (rect.y + y) * width + rect.x;
+		out.set(index.subarray(from, from + rect.width), y * rect.width);
+	}
+	return out;
+}
+
+/** Number of bits per palette index for a palette of n colors (1..8, as GIF needs). */
+export function colorDepthFor(n: number): number {
+	let bits = 1;
+	while (1 << bits < n) bits++;
+	return bits;
+}
+
+/** The part of gifenc's encoder that GifWriter uses. */
+export interface GifEncoderLike {
+	writeHeader(): void;
+	writeFrame(
+		index: Uint8Array,
+		width: number,
+		height: number,
+		opts: {
+			first?: boolean;
+			palette?: number[][];
+			repeat?: number;
+			delay?: number;
+			dispose?: number;
+			colorDepth?: number;
+			transparent?: boolean;
+			transparentIndex?: number;
+		}
+	): void;
+	reset(): void;
+	finish(): void;
+	bytes(): Uint8Array;
+	bytesView(): Uint8Array;
+	readonly stream: { writeBytesView(data: Uint8Array): void };
+}
+
+/**
+ * Assembles a looping GIF from full frames of palette indices, keeping it small:
+ * - frames after the first cover only the rectangle that changed;
+ * - inside it, a frame is stored whole or as a delta (unchanged pixels transparent),
+ *   whichever compresses smaller;
+ * - a frame identical to the one before just lengthens that one's delay;
+ * - indices use as few bits as the palette needs.
+ * `make(auto)` creates a gifenc encoder (GIFEncoder({ auto })).
+ */
+export class GifWriter {
+	private readonly width: number;
+	private readonly height: number;
+	private readonly out: GifEncoderLike;
+	private readonly scratchWhole: GifEncoderLike;
+	private readonly scratchDelta: GifEncoderLike;
+	private readonly palette: number[][];
+	private readonly depth: number;
+	/** Palette index for "unchanged" (transparent); never used by a color. */
+	private readonly unchanged: number;
+	private readonly shown: Uint8Array;
+	private readonly frameDelay: number;
+	/** Encoded bytes of the last frame, held back until its delay is known. */
+	private pending: { bytes: Uint8Array; gce: number; delay: number } | null = null;
+
+	constructor(
+		make: (auto: boolean) => GifEncoderLike,
+		width: number,
+		height: number,
+		colors: number[][],
+		fps: number
+	) {
+		this.width = width;
+		this.height = height;
+		if (colors.length > 255) throw new Error("at most 255 colors (one index stays transparent)");
+		this.depth = colorDepthFor(colors.length + 1);
+		const size = 1 << this.depth;
+		this.unchanged = size - 1;
+		this.palette = colors.concat(Array.from({ length: size - colors.length }, () => [0, 0, 0]));
+		// GIF delays are in hundredths of a second.
+		this.frameDelay = Math.max(2, Math.round(100 / fps));
+		this.shown = new Uint8Array(width * height);
+		this.out = make(false);
+		this.out.writeHeader();
+		this.scratchWhole = make(false);
+		this.scratchDelta = make(false);
+	}
+
+	add(index: Uint8Array): void {
+		const { width, height } = this;
+		if (!this.pending) {
+			// First frame: also writes the screen size, the global palette and the loop flag.
+			this.scratchWhole.reset();
+			this.scratchWhole.writeFrame(index, width, height, {
+				first: true,
+				palette: this.palette,
+				repeat: 0,
+				delay: 0,
+				dispose: 1,
+				colorDepth: this.depth,
+			});
+			const bytes = this.scratchWhole.bytes();
+			// Its graphic control block follows the screen descriptor (7 bytes), the palette
+			// and the loop block.
+			this.pending = { bytes, gce: findGce(bytes, 7 + 3 * this.palette.length), delay: this.frameDelay };
+			this.shown.set(index);
+			return;
+		}
+		const rect = changedRect(index, this.shown, width, height);
+		if (!rect) {
+			this.pending.delay += this.frameDelay;
+			return;
+		}
+		const common = { delay: 0, dispose: 1, colorDepth: this.depth };
+		this.scratchWhole.reset();
+		this.scratchWhole.writeFrame(cropIndices(index, width, rect), rect.width, rect.height, common);
+		this.scratchDelta.reset();
+		this.scratchDelta.writeFrame(
+			cropIndices(deltaIndices(index, this.shown, this.unchanged), width, rect),
+			rect.width,
+			rect.height,
+			{ ...common, transparent: true, transparentIndex: this.unchanged }
+		);
+		const whole = this.scratchWhole.bytesView();
+		const delta = this.scratchDelta.bytesView();
+		const bytes = (delta.length < whole.length ? delta : whole).slice();
+		// gifenc always places frames at (0, 0); move this one to its rectangle.
+		bytes[9] = rect.x & 255;
+		bytes[10] = rect.x >> 8;
+		bytes[11] = rect.y & 255;
+		bytes[12] = rect.y >> 8;
+		this.flush();
+		this.pending = { bytes, gce: 0, delay: this.frameDelay };
+		this.shown.set(index);
+	}
+
+	finish(): Uint8Array {
+		this.flush();
+		this.out.finish();
+		return this.out.bytes();
+	}
+
+	private flush() {
+		const p = this.pending;
+		if (!p) return;
+		const delay = Math.min(65535, p.delay);
+		p.bytes[p.gce + 4] = delay & 255;
+		p.bytes[p.gce + 5] = delay >> 8;
+		this.out.stream.writeBytesView(p.bytes);
+		this.pending = null;
+	}
+}
+
+/** Offset of the first graphic control extension (21 F9 04) at or after `from`. */
+function findGce(bytes: Uint8Array, from: number): number {
+	for (let i = from; i + 2 < bytes.length; i++) {
+		if (bytes[i] === 0x21 && bytes[i + 1] === 0xf9 && bytes[i + 2] === 0x04) return i;
+	}
+	throw new Error("GIF frame without a graphic control block");
 }
 
 /** Empty nearest-color cache for mapToPalette (one per palette). */

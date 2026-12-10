@@ -14,8 +14,10 @@ declare module "gifenc" {
 				transparent?: boolean;
 				transparentIndex?: number;
 				dispose?: number;
+				colorDepth?: number;
 			}
 		): void;
+		writeHeader(): void;
 		finish(): void;
 		reset(): void;
 		bytes(): Uint8Array;

@@ -45911,7 +45911,7 @@ function samplePixels(frames, maxPixels = 4e5) {
   }
   return out.subarray(0, o);
 }
-function mapToPalette(rgba, width, height, palette, grain, cache = paletteCache()) {
+function mapToPalette(rgba, width, height, palette, grain, cache = paletteCache(), grainShift = 0) {
   const n = palette.length;
   const pr = new Int32Array(n);
   const pg = new Int32Array(n);
@@ -45924,7 +45924,7 @@ function mapToPalette(rgba, width, height, palette, grain, cache = paletteCache(
   const tile = noise();
   const out = new Uint8Array(width * height);
   for (let y = 0, p = 0, q = 0; y < height; y++) {
-    const row2 = y % NOISE_SIZE * NOISE_SIZE;
+    const row2 = (y >> grainShift) % NOISE_SIZE * NOISE_SIZE;
     for (let x = 0; x < width; x++, p += 4, q++) {
       const r0 = rgba[p];
       const g0 = rgba[p + 1];
@@ -45934,7 +45934,7 @@ function mapToPalette(rgba, width, height, palette, grain, cache = paletteCache(
         out[q] = plain;
         continue;
       }
-      const d = tile[row2 + x % NOISE_SIZE] * grain;
+      const d = tile[row2 + (x >> grainShift) % NOISE_SIZE] * grain;
       out[q] = nearest(clamp255(r0 + d), clamp255(g0 + d), clamp255(b0 + d));
     }
   }
@@ -45963,6 +45963,124 @@ function deltaIndices(index2, shown, transparentIndex) {
   const out = new Uint8Array(index2.length);
   for (let q = 0; q < index2.length; q++) out[q] = index2[q] === shown[q] ? transparentIndex : index2[q];
   return out;
+}
+function changedRect(index2, shown, width, height) {
+  let x0 = width;
+  let x1 = -1;
+  let y0 = height;
+  let y1 = -1;
+  for (let y = 0, q = 0; y < height; y++) {
+    let first = -1;
+    let last2 = -1;
+    for (let x = 0; x < width; x++, q++) {
+      if (index2[q] !== shown[q]) {
+        if (first < 0) first = x;
+        last2 = x;
+      }
+    }
+    if (first < 0) continue;
+    if (y < y0) y0 = y;
+    y1 = y;
+    if (first < x0) x0 = first;
+    if (last2 > x1) x1 = last2;
+  }
+  if (x1 < 0) return null;
+  return { x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 };
+}
+function cropIndices(index2, width, rect) {
+  const out = new Uint8Array(rect.width * rect.height);
+  for (let y = 0; y < rect.height; y++) {
+    const from = (rect.y + y) * width + rect.x;
+    out.set(index2.subarray(from, from + rect.width), y * rect.width);
+  }
+  return out;
+}
+function colorDepthFor(n) {
+  let bits = 1;
+  while (1 << bits < n) bits++;
+  return bits;
+}
+var GifWriter = class {
+  constructor(make, width, height, colors, fps) {
+    /** Encoded bytes of the last frame, held back until its delay is known. */
+    this.pending = null;
+    this.width = width;
+    this.height = height;
+    if (colors.length > 255) throw new Error("at most 255 colors (one index stays transparent)");
+    this.depth = colorDepthFor(colors.length + 1);
+    const size2 = 1 << this.depth;
+    this.unchanged = size2 - 1;
+    this.palette = colors.concat(Array.from({ length: size2 - colors.length }, () => [0, 0, 0]));
+    this.frameDelay = Math.max(2, Math.round(100 / fps));
+    this.shown = new Uint8Array(width * height);
+    this.out = make(false);
+    this.out.writeHeader();
+    this.scratchWhole = make(false);
+    this.scratchDelta = make(false);
+  }
+  add(index2) {
+    const { width, height } = this;
+    if (!this.pending) {
+      this.scratchWhole.reset();
+      this.scratchWhole.writeFrame(index2, width, height, {
+        first: true,
+        palette: this.palette,
+        repeat: 0,
+        delay: 0,
+        dispose: 1,
+        colorDepth: this.depth
+      });
+      const bytes3 = this.scratchWhole.bytes();
+      this.pending = { bytes: bytes3, gce: findGce(bytes3, 7 + 3 * this.palette.length), delay: this.frameDelay };
+      this.shown.set(index2);
+      return;
+    }
+    const rect = changedRect(index2, this.shown, width, height);
+    if (!rect) {
+      this.pending.delay += this.frameDelay;
+      return;
+    }
+    const common = { delay: 0, dispose: 1, colorDepth: this.depth };
+    this.scratchWhole.reset();
+    this.scratchWhole.writeFrame(cropIndices(index2, width, rect), rect.width, rect.height, common);
+    this.scratchDelta.reset();
+    this.scratchDelta.writeFrame(
+      cropIndices(deltaIndices(index2, this.shown, this.unchanged), width, rect),
+      rect.width,
+      rect.height,
+      { ...common, transparent: true, transparentIndex: this.unchanged }
+    );
+    const whole = this.scratchWhole.bytesView();
+    const delta = this.scratchDelta.bytesView();
+    const bytes2 = (delta.length < whole.length ? delta : whole).slice();
+    bytes2[9] = rect.x & 255;
+    bytes2[10] = rect.x >> 8;
+    bytes2[11] = rect.y & 255;
+    bytes2[12] = rect.y >> 8;
+    this.flush();
+    this.pending = { bytes: bytes2, gce: 0, delay: this.frameDelay };
+    this.shown.set(index2);
+  }
+  finish() {
+    this.flush();
+    this.out.finish();
+    return this.out.bytes();
+  }
+  flush() {
+    const p = this.pending;
+    if (!p) return;
+    const delay = Math.min(65535, p.delay);
+    p.bytes[p.gce + 4] = delay & 255;
+    p.bytes[p.gce + 5] = delay >> 8;
+    this.out.stream.writeBytesView(p.bytes);
+    this.pending = null;
+  }
+};
+function findGce(bytes2, from) {
+  for (let i2 = from; i2 + 2 < bytes2.length; i2++) {
+    if (bytes2[i2] === 33 && bytes2[i2 + 1] === 249 && bytes2[i2 + 2] === 4) return i2;
+  }
+  throw new Error("GIF frame without a graphic control block");
 }
 function paletteCache() {
   return new Int16Array(1 << 18).fill(-1);
@@ -59424,8 +59542,8 @@ function makeCanvas(width, height) {
   return { canvas, c };
 }
 var PALETTE_SAMPLES = 8;
-var GIF_GRAIN = 6;
-var UNCHANGED = 255;
+var GIF_GRAIN = 5;
+var GIF_GRAIN_SHIFT = 1;
 async function encodeGif(src) {
   const { width, height, count: count2 } = src;
   const { c } = makeCanvas(width, height);
@@ -59437,41 +59555,17 @@ async function encodeGif(src) {
     sampled.push(c.getImageData(0, 0, width, height).data);
     if (src.progress?.(k + 1, total) === false) throw new ExportCancelled();
   }
-  const colors = (0, import_gifenc.quantize)(samplePixels(sampled), UNCHANGED);
+  const colors = (0, import_gifenc.quantize)(samplePixels(sampled), 255);
   sampled.length = 0;
-  const palette = colors.concat(Array.from({ length: 256 - colors.length }, () => [0, 0, 0]));
   const cache = paletteCache();
-  const shown = new Uint8Array(width * height);
-  const gif = (0, import_gifenc.GIFEncoder)();
-  const asWhole = (0, import_gifenc.GIFEncoder)({ auto: false });
-  const asDelta = (0, import_gifenc.GIFEncoder)({ auto: false });
-  const delay = Math.round(1e3 / src.fps);
+  const writer = new GifWriter((auto) => (0, import_gifenc.GIFEncoder)({ auto }), width, height, colors, src.fps);
   for (let i2 = 0; i2 < count2; i2++) {
     await src.draw(i2, c);
     const { data } = c.getImageData(0, 0, width, height);
-    const index2 = mapToPalette(data, width, height, colors, GIF_GRAIN, cache);
-    if (i2 === 0) {
-      shown.set(index2);
-      gif.writeFrame(index2, width, height, { palette, delay, repeat: 0, dispose: 1 });
-    } else {
-      asWhole.reset();
-      asWhole.writeFrame(index2, width, height, { delay, dispose: 1 });
-      asDelta.reset();
-      asDelta.writeFrame(deltaIndices(index2, shown, UNCHANGED), width, height, {
-        delay,
-        transparent: true,
-        transparentIndex: UNCHANGED,
-        dispose: 1
-      });
-      const whole = asWhole.bytesView();
-      const delta = asDelta.bytesView();
-      gif.stream.writeBytesView(delta.length < whole.length ? delta : whole);
-      shown.set(index2);
-    }
+    writer.add(mapToPalette(data, width, height, colors, GIF_GRAIN, cache, GIF_GRAIN_SHIFT));
     if (src.progress?.(samples + i2 + 1, total) === false) throw new ExportCancelled();
   }
-  gif.finish();
-  return gif.bytes();
+  return writer.finish();
 }
 async function videoFormat(width, height) {
   if (typeof VideoEncoder === "undefined") return null;

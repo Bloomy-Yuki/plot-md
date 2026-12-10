@@ -6,7 +6,7 @@
 // has an encoder for it, otherwise WebM (VP9).
 
 import { GIFEncoder, quantize } from "gifenc";
-import { deltaIndices, mapToPalette, paletteCache, samplePixels } from "./gifpalette";
+import { GifWriter, mapToPalette, paletteCache, samplePixels } from "./gifpalette";
 import {
 	BufferTarget,
 	CanvasSource,
@@ -50,18 +50,15 @@ const PALETTE_SAMPLES = 8;
  * step, enough to hide bands. Stronger grain is noisier and much larger (noise hardly
  * compresses).
  */
-const GIF_GRAIN = 6;
-/** Palette index meaning "unchanged since the previous frame". */
-const UNCHANGED = 255;
+const GIF_GRAIN = 5;
+/** Grains are 2×2 pixels (2^1): still grainy, and 10–15% smaller than 1-pixel grain. */
+const GIF_GRAIN_SHIFT = 1;
 
 /**
- * Animated, looping GIF. One palette of 255 colors, built from frames spread over the
- * whole animation, is shared by every frame so colors stay steady; gradients get a fine
- * fixed grain instead of bands. Each later frame is stored either whole or as only its
- * changed pixels (the rest transparent over the previous frame), whichever is smaller:
- * the delta wins when axes, labels and background stay put, the whole frame when grain
- * changes nearly everywhere and scattered transparent pixels would break up the runs
- * that GIF compression relies on.
+ * Animated, looping GIF. One palette of up to 255 colors, built from frames spread over
+ * the whole animation, is shared by every frame so colors stay steady; gradients get a
+ * fixed grain instead of bands. GifWriter keeps the file small (changed rectangles,
+ * deltas, merged repeats).
  */
 export async function encodeGif(src: FrameSource): Promise<Uint8Array> {
 	const { width, height, count } = src;
@@ -74,46 +71,17 @@ export async function encodeGif(src: FrameSource): Promise<Uint8Array> {
 		sampled.push(c.getImageData(0, 0, width, height).data);
 		if (src.progress?.(k + 1, total) === false) throw new ExportCancelled();
 	}
-	const colors = quantize(samplePixels(sampled), UNCHANGED);
+	const colors = quantize(samplePixels(sampled), 255);
 	sampled.length = 0;
-	// Pad to 256 entries; the last one is the transparent "unchanged" index.
-	const palette = colors.concat(Array.from({ length: 256 - colors.length }, () => [0, 0, 0]));
 	const cache = paletteCache();
-	const shown = new Uint8Array(width * height);
-	const gif = GIFEncoder();
-	// Scratch encoders (no header) to measure both ways of storing a frame.
-	const asWhole = GIFEncoder({ auto: false });
-	const asDelta = GIFEncoder({ auto: false });
-	const delay = Math.round(1000 / src.fps);
+	const writer = new GifWriter((auto) => GIFEncoder({ auto }), width, height, colors, src.fps);
 	for (let i = 0; i < count; i++) {
 		await src.draw(i, c);
 		const { data } = c.getImageData(0, 0, width, height);
-		const index = mapToPalette(data, width, height, colors, GIF_GRAIN, cache);
-		if (i === 0) {
-			shown.set(index);
-			// The first frame's palette becomes the global color table used by all frames.
-			// Dispose 1 ("leave in place") so later frames draw over it.
-			gif.writeFrame(index, width, height, { palette, delay, repeat: 0, dispose: 1 });
-		} else {
-			asWhole.reset();
-			asWhole.writeFrame(index, width, height, { delay, dispose: 1 });
-			asDelta.reset();
-			asDelta.writeFrame(deltaIndices(index, shown, UNCHANGED), width, height, {
-				delay,
-				transparent: true,
-				transparentIndex: UNCHANGED,
-				dispose: 1,
-			});
-			const whole = asWhole.bytesView();
-			const delta = asDelta.bytesView();
-			gif.stream.writeBytesView(delta.length < whole.length ? delta : whole);
-			// Either way the screen now shows this frame.
-			shown.set(index);
-		}
+		writer.add(mapToPalette(data, width, height, colors, GIF_GRAIN, cache, GIF_GRAIN_SHIFT));
 		if (src.progress?.(samples + i + 1, total) === false) throw new ExportCancelled();
 	}
-	gif.finish();
-	return gif.bytes();
+	return writer.finish();
 }
 
 /** Video codecs this system can encode at this size, best first. */
