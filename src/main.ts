@@ -3,6 +3,7 @@ import {
 	finishRenderMath,
 	loadMathJax,
 	MarkdownPostProcessorContext,
+	MarkdownRenderChild,
 	Menu,
 	Notice,
 	Plugin,
@@ -39,7 +40,9 @@ import {
 } from "./complex";
 import { encodeGif, encodeVideo, ExportCancelled, type FrameSource } from "./animexport";
 import { expandLets, type LetExpansion } from "./lets";
-import { NATIVE_FALLBACK, nativeReal, type NativeFn } from "./fastfn";
+import { NATIVE_FALLBACK, nativeReal, POINT_FALLBACK, type NativeFn } from "./fastfn";
+import { LayeredScope } from "./scope";
+import { COMPLEX_FALLBACK, COMPLEX_POINT_FALLBACK, complexValue, nativeComplex, type NativeComplexFn } from "./fastcomplex";
 import { COLORMAPS, colorAt, colormapLut, heatRange, isColormapName, type HeatColoring, type RGB } from "./colormap";
 import {
 	cauchyCoefficients,
@@ -142,11 +145,21 @@ function betaAny(a: unknown, b: unknown): unknown {
 	return mDivide(mMultiply(mGamma(ca), mGamma(cb)), mGamma(mAdd(ca, cb)));
 }
 
+/** What a name means to mathjs on its own (a function, a constant, or undefined); see expandBlockLets. */
+const BUILTIN_CACHE = new Map<string, unknown>();
+
 /** Functions that override or extend mathjs wherever plot expressions are evaluated. */
 const SCOPE_OVERRIDES = { zeta: fastZeta, erf: erfAny, beta: betaAny, laguerre, legendre, hermite };
 
-/** A compiled formula that may also carry a native real evaluator (see fastfn.ts). */
-type FastEvalFunction = EvalFunction & { real?: NativeFn };
+/**
+ * A compiled formula that may also carry native evaluators: `real` for real points (see
+ * fastfn.ts), and `complex` for f(z), built on first use (null: not possible).
+ */
+type FastEvalFunction = EvalFunction & {
+	real?: NativeFn;
+	complex?: NativeComplexFn | null;
+	makeComplex?: () => NativeComplexFn | null;
+};
 
 /**
  * Per-block evaluation context: parameters (`a = 2`, sliders) and user functions
@@ -266,6 +279,9 @@ const NAMED_COLORS_LIGHT: Record<string, string> = {
 };
 
 const LINE_STYLES: Set<string> = new Set(["solid", "dashed", "dotted", "dashdot"]);
+/** Variables and constants that are values, never functions: `x (x + 1)` is a product. */
+const PLOT_VALUE_NAMES = new Set(["x", "y", "z", "t", "yp", "pi", "PI", "e", "E", "i", "tau", "phi", "theta"]);
+
 /** Matches a free variable y (not part of a longer name). */
 const USES_Y = /(^|[^A-Za-z0-9_])y([^A-Za-z0-9_]|$)/;
 
@@ -387,6 +403,10 @@ interface Layout {
 
 const DEFAULT_LAYOUT: Layout = { svgHeight: 320, plotBottom: 310, plotHeight: 310 - PLOT_TOP };
 const LAYOUT_BOTTOM_MARGIN = 10;
+/** A full-quality frame slower than this makes slider moves draw draft frames (see draftRender). */
+const SLOW_FRAME_MS = 45;
+/** The full-quality frame follows this long after the last slider move. */
+const SETTLE_MS = 250;
 const COMPLEX_MIN_PLOT_HEIGHT = 160;
 const COMPLEX_MAX_PLOT_HEIGHT = PLOT_WIDTH;
 const COMPLEX_DEFAULT_BOUNDS: AxisBounds = { xMin: -3, xMax: 3, yMin: -2, yMax: 2 };
@@ -428,6 +448,11 @@ export default class QuickPlotPlugin extends Plugin {
 					this.renderGraphBlock(source, el, ctx.sourcePath);
 				};
 				this.activeRenderers.add(render);
+				// Forget the block when Obsidian discards it, so closed notes don't stay in memory
+				// (with their images) until the next theme change.
+				const child = new MarkdownRenderChild(el);
+				child.register(() => this.activeRenderers.delete(render));
+				ctx.addChild(child);
 			}
 		);
 
@@ -514,12 +539,28 @@ export default class QuickPlotPlugin extends Plugin {
 		}
 		const host = container.createDiv();
 		let pending = false;
+		// Plots that take long to draw get draft frames (half-resolution images) while a
+		// slider moves, and one full-quality frame when it has rested for a moment.
+		let slow = false;
+		let settle: number | null = null;
+		const draw = (draft: boolean) => {
+			const t0 = performance.now();
+			this.renderPlot(lines, host, values, draft);
+			if (!draft) slow = performance.now() - t0 > SLOW_FRAME_MS;
+		};
 		const redraw = () => {
 			if (pending) return;
 			pending = true;
 			window.requestAnimationFrame(() => {
 				pending = false;
-				this.renderPlot(lines, host, values);
+				if (!host.isConnected) return;
+				draw(slow);
+				if (!slow) return;
+				if (settle !== null) window.clearTimeout(settle);
+				settle = window.setTimeout(() => {
+					settle = null;
+					if (host.isConnected) draw(false);
+				}, SETTLE_MS);
 			});
 		};
 		for (const s of sliders) {
@@ -561,7 +602,7 @@ export default class QuickPlotPlugin extends Plugin {
 			});
 			if (s.play) this.addSaveButton(row, s, lines, values, sourcePath);
 		}
-		this.renderPlot(lines, host, values);
+		draw(false);
 	}
 
 	/**
@@ -750,13 +791,18 @@ export default class QuickPlotPlugin extends Plugin {
 		for (const raw of this.expandBlockLets(lines).lines) {
 			const p = parseParameterLine(raw);
 			if (!p) continue;
-			const evalNumber = (e: string) => Number(this.cx(e, ctx).evaluate());
-			const value = evalNumber(p.expr);
-			if (!Number.isFinite(value)) continue;
-			ctx.scope[p.name] = value;
-			const spec = parseSliderSpec(p.options, value, evalNumber);
-			if (spec) {
-				out.push({ ...spec, name: p.name, value: Math.min(spec.max, Math.max(spec.min, value)) });
+			// A broken line is reported by renderPlot; the other sliders still appear.
+			try {
+				const evalNumber = (e: string) => Number(this.cx(e, ctx).evaluate());
+				const value = evalNumber(p.expr);
+				if (!Number.isFinite(value)) continue;
+				ctx.scope[p.name] = value;
+				const spec = parseSliderSpec(p.options, value, evalNumber);
+				if (spec) {
+					out.push({ ...spec, name: p.name, value: Math.min(spec.max, Math.max(spec.min, value)) });
+				}
+			} catch {
+				continue;
 			}
 		}
 		return out;
@@ -766,7 +812,6 @@ export default class QuickPlotPlugin extends Plugin {
 		return { scope: {}, defs: new Map(), key: "" };
 	}
 
-	/** Draws the plot of a block into `host`, replacing what was there. */
 	/**
 	 * Expands `let` definitions (see lets.ts). Names already meaning something (mathjs
 	 * functions and constants, the plugin's special functions, parameters) can't be redefined.
@@ -775,14 +820,17 @@ export default class QuickPlotPlugin extends Plugin {
 		const params = new Set(lines.map((l) => parseParameterLine(l)?.name).filter((n): n is string => !!n));
 		const builtin = (name: string): unknown => {
 			if (name in SCOPE_OVERRIDES) return SCOPE_OVERRIDES[name as keyof typeof SCOPE_OVERRIDES];
+			if (BUILTIN_CACHE.has(name)) return BUILTIN_CACHE.get(name);
+			let v: unknown;
 			try {
-				const v = compile(name).evaluate({}) as unknown;
+				v = compile(name).evaluate({}) as unknown;
 				// Unit names (m, s, g, cm, ...) evaluate to units; they don't block a let name.
-				if (v && typeof v === "object" && (v as { type?: string }).type === "Unit") return undefined;
-				return v;
+				if (v && typeof v === "object" && (v as { type?: string }).type === "Unit") v = undefined;
 			} catch {
-				return undefined;
+				v = undefined;
 			}
+			BUILTIN_CACHE.set(name, v);
+			return v;
 		};
 		return expandLets(lines, {
 			taken: (name) =>
@@ -795,7 +843,17 @@ export default class QuickPlotPlugin extends Plugin {
 		});
 	}
 
-	private renderPlot(rawLines: string[], host: HTMLElement, sliderValues: Record<string, number>) {
+	/** Draws the plot of a block into `host`, replacing what was there (see draftRender for `draft`). */
+	private renderPlot(rawLines: string[], host: HTMLElement, sliderValues: Record<string, number>, draft = false) {
+		this.draftRender = draft;
+		try {
+			this.renderPlotNow(rawLines, host, sliderValues);
+		} finally {
+			this.draftRender = false;
+		}
+	}
+
+	private renderPlotNow(rawLines: string[], host: HTMLElement, sliderValues: Record<string, number>) {
 		const expansion = this.expandBlockLets(rawLines);
 		const lines = expansion.lines;
 		host.empty();
@@ -865,15 +923,22 @@ export default class QuickPlotPlugin extends Plugin {
 				}
 
 
-				const rangeMatch = line.match(
-					/^range\s*:\s*\[\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^\]]+)\s*\]$/i
-				);
+				// range: [xMin, xMax, yMin, yMax]; the values may be expressions (-2pi, a + 1).
+				const rangeMatch = line.match(/^range\s*:\s*(.*)$/i);
 				if (rangeMatch) {
-					const vals = rangeMatch.slice(1, 5).map((v) => Number(v.trim()));
-					if (vals.every((n) => Number.isFinite(n)) && vals[0] < vals[1] && vals[2] < vals[3]) {
+					try {
+						const inner = rangeMatch[1].trim().match(/^\[(.*)\]$/);
+						const parts = inner ? this.splitTopLevelArgs(inner[1]) : [];
+						if (parts.length !== 4) throw new Error("use range: [xMin, xMax, yMin, yMax]");
+						const vals = parts.map((v) => this.num(v, ctx, "range value"));
+						if (!(vals[0] < vals[1] && vals[2] < vals[3])) {
+							throw new Error("range: [xMin, xMax, yMin, yMax] needs xMin < xMax and yMin < yMax");
+						}
 						manualBounds = { xMin: vals[0], xMax: vals[1], yMin: vals[2], yMax: vals[3] };
-						return;
+					} catch (err) {
+						errors.push(`Line ${idx + 1} ("${rawLines[idx]}"): ${(err as Error).message}`);
 					}
+					return;
 				}
 
 				try {
@@ -1457,7 +1522,8 @@ export default class QuickPlotPlugin extends Plugin {
 		}
 
 		// --- Inequalities: shaded regions ---------------------------------------------------------
-		const rel = this.splitRelation(rawBody);
+		// A conditional `c ? a : b` is a formula whose condition happens to compare things.
+		const rel = rawBody.includes("?") ? null : this.splitRelation(rawBody);
 		if (rel) {
 			const fn = this.cx(`(${rel.lhs}) - (${rel.rhs})`, ctx);
 			fn.evaluate({ x: 0.31, y: 0.47 });
@@ -1472,7 +1538,7 @@ export default class QuickPlotPlugin extends Plugin {
 		}
 
 		// --- Equations ---------------------------------------------------------------------------
-		const eqParts = rawBody.split("=");
+		const eqParts = this.splitAtEquals(rawBody);
 		let bodyExpr = rawBody;
 		if (eqParts.length === 2) {
 			const lhs = eqParts[0].trim();
@@ -1683,7 +1749,8 @@ export default class QuickPlotPlugin extends Plugin {
 			const pieces = parsePiecewise(body.slice(start, end));
 			if (!pieces) continue;
 			const source = piecewiseToConditional(pieces);
-			const compiled = this.cx(source, ctx);
+			// Sensitive: the helper's value may be used inside abs(…) and the like (see fastfn.ts).
+			const compiled = this.compileFast(this.prepare(source, ctx), ctx, true);
 			// Pass on only the variables the pieces use (x, y, t), so a y-free piece works in
 			// a function of x, a t-only piece in a parametric curve, and both in heatmaps.
 			const used = new Set(
@@ -1693,8 +1760,12 @@ export default class QuickPlotPlugin extends Plugin {
 			);
 			const vars = ["x", "y", "t"].filter((v) => used.has(v));
 			const name = `__pw${(ctx.pieces = (ctx.pieces ?? 0) + 1)}`;
-			ctx.scope[name] = (...args: unknown[]) =>
-				compiled.evaluate(Object.fromEntries(vars.map((v, i) => [v, args[i]]))) as unknown;
+			// One scope object per helper, refilled on each call (arguments are evaluated before).
+			const local: Record<string, unknown> = {};
+			ctx.scope[name] = (...args: unknown[]) => {
+				for (let i = 0; i < vars.length; i++) local[vars[i]] = args[i];
+				return this.evalAt(compiled, local);
+			};
 			// Probe so bad syntax inside the braces is reported on this line.
 			compiled.evaluate(Object.fromEntries(vars.map((v) => [v, 0.37])));
 			for (const p of pieces) if (p.cond) hints.push(...this.conditionBoundaries(p.cond, ctx));
@@ -1721,7 +1792,7 @@ export default class QuickPlotPlugin extends Plugin {
 		const tryPair = (a: N, b: N) => {
 			if (isX(a) && !mentionsX(b)) {
 				try {
-					const v = Number(this.bindScope(compile(b.toString()), ctx).evaluate());
+					const v = Number(this.compileFast(b.toString(), ctx).evaluate());
 					if (Number.isFinite(v)) out.push(v);
 				} catch {
 					// not a constant
@@ -1780,7 +1851,7 @@ export default class QuickPlotPlugin extends Plugin {
 		}
 		const fns = denominators.slice(0, 12).flatMap((d) => {
 			try {
-				const fn = this.bindScope(compile(d), ctx);
+				const fn = this.compileFast(d, ctx);
 				return [(x: number) => this.safeEval(fn, { x }) ?? NaN];
 			} catch {
 				return [];
@@ -1799,7 +1870,24 @@ export default class QuickPlotPlugin extends Plugin {
 
 	/** Applies the block's prime notation (f'(x) → f__d(x)) and the usual shorthand rewriting. */
 	private prepare(expr: string, ctx: BlockContext): string {
-		return this.normalizeExpression(this.rewritePrimes(expr, ctx));
+		return this.explicitProducts(this.normalizeExpression(this.rewritePrimes(expr, ctx)), ctx);
+	}
+
+	/**
+	 * mathjs reads `name (...)` as a call even when `name` is a number, so `pi (x - 1)`,
+	 * `a (x + 1)` or `x (x - 1)` failed with "'pi' is not a function". A `*` goes in after
+	 * plot variables, constants and parameters; functions keep their calls.
+	 */
+	private explicitProducts(expr: string, ctx: BlockContext): string {
+		if (!expr.includes("(")) return expr;
+		return expr.replace(/[A-Za-z_][A-Za-z0-9_]*(?=\s*\()/g, (name: string, offset: number) => {
+			// Part of a number or a longer token (1e5, a.b): not a name of its own.
+			if (offset > 0 && /[A-Za-z0-9_.]/.test(expr[offset - 1])) return name;
+			const bound = ctx.scope[name];
+			if (typeof bound === "function" || ctx.defs.has(name)) return name;
+			const value = typeof bound === "number" || PLOT_VALUE_NAMES.has(name);
+			return value ? `${name} *` : name;
+		});
 	}
 
 	/** Compiles an expression for this block: it sees the block's parameters and user functions. */
@@ -1811,19 +1899,38 @@ export default class QuickPlotPlugin extends Plugin {
 	 * bindScope(compile(prepared)) plus, when the formula is plain real arithmetic, a native
 	 * evaluator that safeEval uses instead of mathjs (much faster for heatmaps and regions).
 	 */
-	private compileFast(prepared: string, ctx: BlockContext): EvalFunction {
+	private compileFast(prepared: string, ctx: BlockContext, sensitive = false): EvalFunction {
 		const node = parse(prepared);
 		const fn: FastEvalFunction = this.bindScope(node.compile(), ctx);
-		const real = nativeReal(node, ctx.scope, (name) => name in SCOPE_OVERRIDES);
+		const real = nativeReal(node, ctx.scope, { functions: SCOPE_OVERRIDES, sensitive });
 		if (real) fn.real = real;
+		fn.makeComplex = () => nativeComplex(node, ctx.scope, SCOPE_OVERRIDES);
 		return fn;
 	}
 
+	/** The compiled formula evaluated in the block scope: call scope, then parameters and functions, then overrides. */
 	private bindScope(fn: EvalFunction, ctx: BlockContext): EvalFunction {
 		return {
 			evaluate: (s?: Record<string, unknown>): unknown =>
-				fn.evaluate({ ...SCOPE_OVERRIDES, ...ctx.scope, ...(s ?? {}) }) as unknown,
+				fn.evaluate(new LayeredScope([s ?? {}, ctx.scope, SCOPE_OVERRIDES])) as unknown,
 		};
+	}
+
+	/**
+	 * Evaluates a compiled formula at a point: natively when it can (see fastfn.ts), else
+	 * with mathjs. Returns whatever mathjs would (numbers, complex numbers, booleans).
+	 */
+	private evalAt(fn: EvalFunction, scope: Record<string, unknown>): unknown {
+		const fast = fn as FastEvalFunction;
+		if (fast.real) {
+			try {
+				return fast.real(scope);
+			} catch (err) {
+				if (err === NATIVE_FALLBACK) fast.real = undefined;
+				else if (err !== POINT_FALLBACK) throw err;
+			}
+		}
+		return fn.evaluate(scope);
 	}
 
 	/** Wraps a JS function of x as an EvalFunction. */
@@ -1863,6 +1970,20 @@ export default class QuickPlotPlugin extends Plugin {
 		return depth === 0 ? { name: m[1], args: s.slice(m[0].length, -1) } : null;
 	}
 
+	/** Splits at each `=` that is not part of <=, >=, == or != (those are comparisons). */
+	private splitAtEquals(s: string): string[] {
+		const parts: string[] = [];
+		let start = 0;
+		for (let i = 0; i < s.length; i++) {
+			if (s[i] !== "=") continue;
+			if ("<>!=".includes(s[i - 1] ?? "") || s[i + 1] === "=") continue;
+			parts.push(s.slice(start, i));
+			start = i + 1;
+		}
+		parts.push(s.slice(start));
+		return parts;
+	}
+
 	/** Splits `lhs < rhs` (also <=, >=, >, ≤, ≥). Returns null if there is no relation. */
 	private splitRelation(s: string): { lhs: string; rhs: string; op: "<" | "<=" | ">" | ">=" } | null {
 		const m = s.match(/^([^<>≤≥]+?)\s*(<=|>=|≤|≥|<|>)\s*([^<>≤≥]+)$/);
@@ -1877,10 +1998,28 @@ export default class QuickPlotPlugin extends Plugin {
 	/** Registers `name(param) = body` so later lines can call name(...), name'(...), name''(...). */
 	private registerFunction(name: string, param: string, body: string, ctx: BlockContext) {
 		const prepared = this.prepare(body, ctx);
-		const compiled = compile(prepared);
-		ctx.defs.set(name, { param, body: parse(prepared) });
-		ctx.scope[name] = (arg: unknown): unknown =>
-			compiled.evaluate({ ...SCOPE_OVERRIDES, ...ctx.scope, [param]: arg }) as unknown;
+		const node = parse(prepared);
+		const compiled = node.compile();
+		ctx.defs.set(name, { param, body: node });
+		// Real arguments: a native body when the formula allows (sensitive, because the caller
+		// may turn a complex value back into a real one, as in abs(f(x))).
+		let native = nativeReal(node, ctx.scope, { functions: SCOPE_OVERRIDES, sensitive: true });
+		const local: Record<string, unknown> = {};
+		ctx.scope[name] = (arg: unknown): unknown => {
+			if (native && typeof arg === "number") {
+				const prev = local[param];
+				local[param] = arg;
+				try {
+					return native(local);
+				} catch (err) {
+					if (err === NATIVE_FALLBACK) native = null;
+					else if (err !== POINT_FALLBACK) throw err;
+				} finally {
+					local[param] = prev;
+				}
+			}
+			return compiled.evaluate(new LayeredScope([{ [param]: arg }, ctx.scope, SCOPE_OVERRIDES])) as unknown;
+		};
 	}
 
 	/** Rewrites f'(…) and f''(…) for user functions f into calls of derivative functions. */
@@ -1912,9 +2051,9 @@ export default class QuickPlotPlugin extends Plugin {
 	private derivativeFunction(expr: string, order: 1 | 2, ctx: BlockContext): EvalFunction {
 		const prepared = this.prepare(expr, ctx);
 		const node = parse(prepared) as unknown as ExprNode;
-		const plain = this.bindScope(compile(prepared), ctx);
+		const plain = this.compileFast(prepared, ctx);
 		const numeric = (x: number) =>
-			numericDerivative((t) => Number(plain.evaluate({ x: t })), x, order);
+			numericDerivative((t) => Number(this.evalAt(plain, { x: t })), x, order);
 		return this.jsFunction((x) => {
 			try {
 				return derivativeAt(node, "x", x, order, ctx);
@@ -2135,8 +2274,9 @@ export default class QuickPlotPlugin extends Plugin {
 			s = s.replace(/\blog\s*\(/gi, "log10(");
 		}
 		s = s.replace(/\bln\s*\(/gi, "log(");
-		// 2x → 2*x, 3(x+1) → 3*(x+1); digits inside names (f2, x1) are left alone.
-		s = s.replace(/(^|[^A-Za-z_\d.])(\d+(?:\.\d+)?)(?=[a-zA-Z(])/g, "$1$2*");
+		// 2x → 2*x, 3(x+1) → 3*(x+1); digits inside names (f2, x1) are left alone, and so are
+		// exponents: 1e5 and 2.5e-3 are numbers, 1e-3x is 1e-3*x.
+		s = s.replace(/(^|[^A-Za-z_\d.])(\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)(?![eE][+-]?\d)(?=[a-zA-Z(])/g, "$1$2*");
 		s = s.replace(/\)([a-zA-Z0-9(])/g, ")*$1");
 		return s;
 	}
@@ -2317,13 +2457,15 @@ export default class QuickPlotPlugin extends Plugin {
 				return Number.isFinite(v) ? v : null;
 			} catch (err) {
 				// A variable is not a plain number here (complex, function, undefined):
-				// mathjs from now on, so the result and any error match it.
+				// mathjs from now on, so the result and any error match it. At a point where
+				// mathjs would pass through a complex number: mathjs for this point only.
 				if (err === NATIVE_FALLBACK) fast.real = undefined;
-				else return null;
+				else if (err !== POINT_FALLBACK) return null;
 			}
 		}
 		try {
-			const res: unknown = fn.evaluate({ ...SCOPE_OVERRIDES, ...scope });
+			// Compiled formulas carry the block scope and the overrides themselves (bindScope).
+			const res: unknown = fn.evaluate(scope);
 			if (typeof res === "number" && Number.isFinite(res)) {
 				return res;
 			}
@@ -2335,14 +2477,37 @@ export default class QuickPlotPlugin extends Plugin {
 
 	/** Evaluates f at z = re + i·im. Returns null if mathjs throws or returns a non-number. */
 	private safeEvalComplex(fn: EvalFunction, re: number, im: number): { re: number; im: number } | null {
+		const fast = fn as FastEvalFunction;
+		if (fast.complex === undefined) fast.complex = fast.makeComplex?.() ?? null;
+		if (fast.complex) {
+			try {
+				return toComplexParts(fast.complex({ z: complexValue(re, im) }));
+			} catch (err) {
+				if (err === COMPLEX_FALLBACK) fast.complex = null;
+				else if (err !== COMPLEX_POINT_FALLBACK) return null;
+			}
+		}
 		try {
-			return toComplexParts(fn.evaluate({ ...SCOPE_OVERRIDES, z: complex(re, im) }));
+			return toComplexParts(fn.evaluate({ z: complexValue(re, im) }));
 		} catch {
 			return null;
 		}
 	}
 
 	private complexImageCache: Map<string, string> = new Map();
+
+	/**
+	 * Set while drawing a frame of a running animation or slider drag that would be slow
+	 * at full quality: raster images (heatmaps, regions, domain colorings) use half the
+	 * resolution. The full-quality frame follows once the slider rests.
+	 */
+	private draftRender = false;
+
+	/** Resolution of raster images as a fraction of the plot's size in SVG units. */
+	private rasterQuality(): number {
+		const q = Math.max(0.1, Math.min(1, this.settings.complexQuality || 0.5));
+		return this.draftRender ? q / 2 : q;
+	}
 
 	/**
 	 * Renders the domain coloring of f over `bounds` into a PNG data URL.
@@ -2619,36 +2784,7 @@ export default class QuickPlotPlugin extends Plugin {
 
 	private rasterCache: Map<string, { url: string; lo?: number; hi?: number }> = new Map();
 
-	/** Renders pixels into a cached PNG data URL. `pixel` returns RGBA or null (transparent). */
-	private rasterImage(
-		key: string,
-		width: number,
-		height: number,
-		pixel: (col: number, row: number) => [number, number, number, number] | null,
-		meta: { lo?: number; hi?: number } = {}
-	): { url: string; lo?: number; hi?: number } | null {
-		return this.rasterFill(
-			key,
-			width,
-			height,
-			(data) => {
-				for (let row = 0; row < height; row++) {
-					for (let col = 0; col < width; col++) {
-						const px = pixel(col, row);
-						if (!px) continue;
-						const o = (row * width + col) * 4;
-						data[o] = px[0];
-						data[o + 1] = px[1];
-						data[o + 2] = px[2];
-						data[o + 3] = px[3];
-					}
-				}
-			},
-			meta
-		);
-	}
-
-	/** Like rasterImage, but `fill` writes the RGBA bytes (row-major, zero = transparent) itself. */
+	/** Renders an image into a cached PNG data URL; `fill` writes the RGBA bytes (row-major, zero = transparent). */
 	private rasterFill(
 		key: string,
 		width: number,
@@ -2740,17 +2876,29 @@ export default class QuickPlotPlugin extends Plugin {
 	/** Translucent fill of the region where the inequality holds. */
 	private renderRegion(item: ParsedItem, bounds: AxisBounds, w: number, h: number, isDark: boolean) {
 		const key = this.rasterKey("region", item, bounds, w, h, String(isDark));
+		const cached = this.rasterCache.get(key);
+		if (cached) return cached;
 		const fn = item.fn as EvalFunction;
 		const [r, g, b] = this.cssColorToRgb(item.color);
 		const alpha = isDark ? 70 : 56;
 		const rel = item.relation;
-		return this.rasterImage(key, w, h, (col, row) => {
-			const x = bounds.xMin + ((col + 0.5) / w) * (bounds.xMax - bounds.xMin);
-			const y = bounds.yMax - ((row + 0.5) / h) * (bounds.yMax - bounds.yMin);
-			const v = this.safeEval(fn, { x, y });
-			if (v === null) return null;
-			const inside = rel === "<" ? v < 0 : rel === "<=" ? v <= 0 : rel === ">" ? v > 0 : v >= 0;
-			return inside ? [r, g, b, alpha] : null;
+		const inside =
+			rel === "<" ? (v: number) => v < 0 : rel === "<=" ? (v: number) => v <= 0 : rel === ">" ? (v: number) => v > 0 : (v: number) => v >= 0;
+		return this.rasterFill(key, w, h, (data) => {
+			// One scope object for all pixels; safeEval only reads it.
+			const scope = { x: 0, y: 0 };
+			for (let row = 0, o = 0; row < h; row++) {
+				scope.y = bounds.yMax - ((row + 0.5) / h) * (bounds.yMax - bounds.yMin);
+				for (let col = 0; col < w; col++, o += 4) {
+					scope.x = bounds.xMin + ((col + 0.5) / w) * (bounds.xMax - bounds.xMin);
+					const v = this.safeEval(fn, scope);
+					if (v === null || !inside(v)) continue;
+					data[o] = r;
+					data[o + 1] = g;
+					data[o + 2] = b;
+					data[o + 3] = alpha;
+				}
+			}
 		});
 	}
 
@@ -2834,7 +2982,7 @@ export default class QuickPlotPlugin extends Plugin {
 			case "implicit":
 			case "inequality": {
 				if (!item.fn) return true;
-				const { trace } = this.sampleField(item.fn, bounds, plotHeight, 320);
+				const { trace } = this.sampleField(item.fn, bounds, plotHeight, this.draftRender ? 200 : 320);
 				const lines = trace(0);
 				const dash = this.getDashArray(item.lineStyle, width);
 				stroke(
@@ -2850,7 +2998,7 @@ export default class QuickPlotPlugin extends Plugin {
 			}
 			case "contour": {
 				if (!item.fn) return true;
-				const { grid, trace } = this.sampleField(item.fn, bounds, plotHeight, 200);
+				const { grid, trace } = this.sampleField(item.fn, bounds, plotHeight, this.draftRender ? 130 : 200);
 				const levels = item.levels ?? niceLevels(grid.values, 10);
 				for (const level of levels) {
 					const lines = trace(level);
@@ -3040,7 +3188,7 @@ export default class QuickPlotPlugin extends Plugin {
 
 		// 0. Domain coloring of f(z), drawn underneath everything else.
 		if (complexItem) {
-			const quality = Math.max(0.1, Math.min(1, this.settings.complexQuality || 0.5));
+			const quality = this.rasterQuality();
 			const pixelWidth = Math.max(16, Math.round(PLOT_WIDTH * quality));
 			const pixelHeight = Math.max(16, Math.round(plotHeight * quality));
 			const url = this.renderDomainColoring(complexItem, bounds, pixelWidth, pixelHeight);
@@ -3060,7 +3208,7 @@ export default class QuickPlotPlugin extends Plugin {
 		// 0b. Heatmaps and inequality regions: raster images under the axes.
 		const heatmaps: Array<{ item: ParsedItem; lo: number; hi: number }> = [];
 		{
-			const quality = Math.max(0.1, Math.min(1, this.settings.complexQuality || 0.5));
+			const quality = this.rasterQuality();
 			const pw = Math.max(16, Math.round(PLOT_WIDTH * quality));
 			const ph = Math.max(16, Math.round(plotHeight * quality));
 			for (const item of items) {
@@ -3089,9 +3237,13 @@ export default class QuickPlotPlugin extends Plugin {
 		const xStep = this.getNiceStep(bounds.xMax - bounds.xMin, 6);
 		const linearTicks = (lo: number, hi: number, step: number): Tick[] => {
 			const out: Tick[] = [];
-			const first = Math.ceil(lo / step) * step;
-			for (let t = first; t <= hi; t = Number((t + step).toFixed(6))) {
-				if (Math.abs(t) > 1e-6) out.push({ value: t, label: this.formatTickLabel(t) });
+			// Counted by index and rounded, so 3 · 0.2 shows as 0.6 (not 0.6000000000000001)
+			// and a narrow window far from 0 can't stall a running sum. 0 is labelled at the origin.
+			const last = Math.floor(hi / step + 1e-9);
+			for (let k = Math.ceil(lo / step - 1e-9); k <= last && out.length < 100; k++) {
+				if (k === 0) continue;
+				const t = Number((k * step).toPrecision(12));
+				out.push({ value: t, label: this.formatTickLabel(t) });
 			}
 			return out;
 		};

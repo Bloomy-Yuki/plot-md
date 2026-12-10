@@ -95,6 +95,19 @@ test("blocks without lets are unchanged; isLetLine needs the keyword", () => {
 	assert.equal(isLetLine("letter = 3"), false);
 });
 
+test("parameters don't capture variables inside earlier lets", () => {
+	// rho's x is the point being drawn, not g's parameter x.
+	const r = expandLets(["let rho = sqrt(x^2 + y^2)", "let g(x) = rho x", "heatmap(g(2))"], opts);
+	assert.deepEqual(r.errors, []);
+	assert.equal(evaluate(r.lines[2].slice(8, -1), { x: 3, y: 4 }), 5 * 2);
+	const t = expandLets(["let k = 3 t", "let F(t) = k + t", "F(1)"], {});
+	assert.equal(evaluate(t.lines[2], { t: 10 }), 30 + 1);
+	// A function may use its own name as a parameter name.
+	const u = expandLets(["let u(u) = u^2", "u(3)"], {});
+	assert.deepEqual(u.errors, []);
+	assert.equal(evaluate(u.lines[1]), 9);
+});
+
 test("numbers with exponents are not split into a let named e", () => {
 	const r = expandLets(["let k = 3", "1e5 k + 2.5e-3"], {});
 	assert.equal(r.lines[1], "1e5 (3) + 2.5e-3");

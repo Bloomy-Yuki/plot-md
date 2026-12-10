@@ -26,7 +26,7 @@ One option per line, anywhere in the block. Options are not drawn.
 
 | Option | Arguments | Effect |
 | :--- | :--- | :--- |
-| `range: [xMin, xMax, yMin, yMax]` | four plain numbers, `xMin < xMax`, `yMin < yMax` | Fixes the window. Without it the window is `[-15, 15] × [-5, 5]`, expanded to show extrema, points and areas. |
+| `range: [xMin, xMax, yMin, yMax]` | four numbers or expressions (`-2pi`, `a + 1` with a parameter `a`), `xMin < xMax`, `yMin < yMax` | Fixes the window. Without it the window is `[-15, 15] × [-5, 5]`, expanded to show extrema, points and areas. |
 | `height: n` | number 120–2000 (`px` optional) | Graph height in SVG units (the graph is 1000 wide; default 320). Also labels the y-axis. |
 | `aspect: equal` | `equal` (or `1`), `auto` | Same scale on both axes. The height follows from the range (160–920); if that is out of bounds, the window is widened. Not with log axes. |
 | `ticks: pi` | `pi` / `π`, or `auto` | x-ticks at multiples of π (π/4, π/2, π, 2π, … depending on the range). |
@@ -50,6 +50,8 @@ Expressions use [mathjs](https://mathjs.org/docs/reference/functions.html) synta
 | You write | Means |
 | :--- | :--- |
 | `2x`, `3(x+1)`, `(x+1)(x-1)` | implicit multiplication |
+| `pi (x - 1)`, `a (x + 1)`, `x (x - 1)` | also multiplication: after a variable, constant or parameter, `(` starts a factor, not a call (functions such as `sin (x)` and your own `f (x)` are still calls) |
+| `1e5`, `2.5e-3` | numbers in scientific notation (`1e-3x` is `0.001 x`) |
 | `sinx`, `cosx`, `sqrtx`, `expx`, `lnx`, … | `sin(x)`, … (also with `t` and `z`) |
 | `sin^2(x)` | `(sin(x))^2` (all trig, hyperbolic, `ln`, `log`) |
 | `|x - 1|` | `abs(x - 1)` |
@@ -70,7 +72,7 @@ All mathjs functions work. The most useful ones:
 | Special functions | `gamma(x)`, `lgamma(x)`, `factorial(n)`, `zeta(s)` (fast, real and complex), `erf(x)` (real and complex), `beta(a, b)` (real and complex) |
 | Orthogonal polynomials | `laguerre(k, x)`, `laguerre(k, α, x)` (generalized Laguerre $L_k^{(\alpha)}$), `legendre(l, x)`, `legendre(l, m, x)` (associated Legendre $P_l^m$ with the Condon–Shortley phase; $0$ for $\lvert m\rvert > l$, undefined outside $[-1, 1]$), `hermite(n, x)` (physicists' $H_n$). Degrees must be whole numbers $\ge 0$. |
 | Complex numbers | `re(z)`, `im(z)`, `arg(z)`, `abs(z)`, `conj(z)` |
-| Logic (for conditions) | `<`, `<=`, `>`, `>=`, `==`, `!=`, `and`, `or`, `not`, `cond ? a : b`; chains like `0 <= x < 1` |
+| Logic (for conditions) | `<`, `<=`, `>`, `>=`, `==`, `!=`, `and`, `or`, `not`, `cond ? a : b`; chains like `0 <= x < 1`. A line with `? :` is a formula, not a region: `x > 0 ? x : -x`, `f(x) = x < 1 ? 0 : x f(x - 1)` |
 
 Points where a function is undefined (`sqrt(-1)` for real plots, `1/0`) are left out of the curve.
 
@@ -285,7 +287,9 @@ Example: `a = 0 [slider: 0..2pi, play, duration: 8s]`. The animation runs only w
 
 Saving an animation renders every frame off-screen at fixed slider values, with the other sliders at their current positions, so the file is smooth even when the plot redraws slowly. A notice shows the progress; click it to cancel. Titles above the graph are not part of the frames, and `$...$` labels are drawn as plain text (as with **Copy PNG**). The file is looping and has no sound.
 
-Parameters work in every expression, curve range (`t: 0..a`), initial condition, and argument (`taylor(f, 0, n)`, `riemann(f, 0, b, n)`, `grid(...)`). Whole-number arguments (Taylor degree, Riemann pieces, grid lines) need a slider with `step: 1`. `range:` and `height:` take plain numbers only.
+Parameters work in every expression, curve range (`t: 0..a`), initial condition, `range:` value and argument (`taylor(f, 0, n)`, `riemann(f, 0, b, n)`, `grid(...)`). Whole-number arguments (Taylor degree, Riemann pieces, grid lines) need a slider with `step: 1`. `height:` takes a plain number.
+
+**Speed.** Formulas built from arithmetic, comparisons, `? :`, the elementary and special functions above, `let` definitions and your own `f(x)` are evaluated natively instead of by mathjs, and a subexpression that occurs several times (as after `let`) is computed once per point. Complex formulas f(z) are evaluated the same way for domain colorings and conformal grids. When a plot takes longer than about 45 ms to draw, moving a slider or playing an animation draws heatmaps, regions and domain colorings at half resolution (and implicit curves a bit coarser); the full-quality plot follows a quarter of a second after the slider stops. Saved GIFs and videos always use full quality.
 
 ---
 

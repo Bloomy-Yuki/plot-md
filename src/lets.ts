@@ -15,6 +15,11 @@ export interface LetDef {
 	name: string;
 	/** Parameter names for a function (`let R(u, l) = ...`), null for a variable. */
 	params: string[] | null;
+	/**
+	 * The names the parameters have inside `body`: unique placeholders, so a parameter
+	 * named like a variable inside an earlier let (`x` in rho) doesn't capture it.
+	 */
+	slots?: string[];
 	/** Fully expanded body (earlier lets already put in). */
 	body: string;
 	/** Index of the defining line. */
@@ -87,13 +92,15 @@ export function expandLets(lines: string[], opts: LetOptions = {}): LetExpansion
 				}
 				if (new Set(params).size !== params.length) throw new Error(`let ${name}: parameter names must differ`);
 			}
-			// A parameter hides an earlier let of the same name inside the body.
-			const visible = params ? new Map([...defs].filter(([k]) => !params.includes(k))) : defs;
-			const body = substitute(bodyText, visible, isFunction);
+			// Parameters become placeholders before earlier lets go in: they hide lets of the
+			// same name, and an earlier let's own x or t stays the point being drawn.
+			const slots = params?.map((_, i) => `__let${idx}_${i}`);
+			const renamed = params && slots ? renameIdentifiers(bodyText, new Map(params.map((p, i) => [p, slots[i]]))) : bodyText;
+			const body = substitute(renamed, defs, isFunction);
 			if (identifiers(body).has(name)) {
 				throw new Error(`let ${name} uses itself; a let can only use lets defined above it`);
 			}
-			defs.set(name, { name, params, body, line: idx });
+			defs.set(name, { name, params, slots, body, line: idx });
 		} catch (err) {
 			errors.push({ line: idx, message: (err as Error).message });
 		}
@@ -153,8 +160,9 @@ export function substitute(
 					}
 					// The arguments go in for the parameters like let variables, with the same
 					// care for products (`a u` with u = (...) must not become a call).
+					const slots = def.slots ?? def.params;
 					const values = new Map<string, LetDef>(
-						def.params.map((p, idx) => [p, { name: p, params: null, body: args[idx], line: def.line }])
+						slots.map((p, idx) => [p, { name: p, params: null, body: args[idx], line: def.line }])
 					);
 					emitGroup(`(${substitute(def.body, values, isFunction)})`);
 					i = close + 1;
@@ -191,6 +199,11 @@ export function substitute(
 		i++;
 	}
 	return out;
+}
+
+/** Renames whole identifiers (not parts of longer names, not the e in 1e5). */
+function renameIdentifiers(text: string, names: Map<string, string>): string {
+	return text.replace(/[A-Za-z_][A-Za-z0-9_]*|\d+(?:\.\d*)?(?:[eE][+-]?\d+)?|\.\d+/g, (tok) => names.get(tok) ?? tok);
 }
 
 function identifiers(text: string): Set<string> {

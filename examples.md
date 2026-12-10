@@ -422,3 +422,26 @@ G(1, 2)
 G(x) [label]
 ```
 
+
+**41. Conditionals, products and expression ranges.** The window runs from $-2\pi$ to $2\pi$ (ticks at the usual numbers). Red: $|x|$ written as `x > 0 ? x : -x`. Cyan: the recursive `f(x) = x < 1 ? 1 : x f(x - 1)`: $1$ left of $x = 1$, then $x$ up to $x = 2$ (on top of the red line), then $x(x - 1)$, leaving the window at $x = 3$. Purple: $0.5 \sin(\pi (x - 1))$ with a space before the parenthesis, a wave through $x = 1$. Green: the line $y = 2.5 \cdot 10^{-3} x - 3$, almost flat at $y = -3$. No error lines.
+
+```plot
+range: [-2pi, 2pi, -4, 6]
+x > 0 ? x : -x
+f(x) = x < 1 ? 1 : x f(x - 1)
+0.5 sin(pi (x - 1))
+2.5e-3 x - 3
+```
+
+**42. Interference of two point sources (animation).** Two sources at $(\pm 2, 0)$; the slider $a$ is time. Dark hyperbolas where the waves cancel stay put while bright wave fronts move outwards along the bright bands. Press ▶: the animation stays smooth (half-resolution frames while it moves) and the picture sharpens a moment after pausing.
+
+```plot
+grid: off
+axes: off
+aspect: equal
+range: [-5, 5, -5, 5]
+a = 0 [slider: 0..2, step: 0.01, play]
+let r1 = sqrt((x - 2)^2 + y^2)
+let r2 = sqrt((x + 2)^2 + y^2)
+heatmap((cos(pi (r1 - a)) + cos(pi (r2 - a)))^2) [range: 0..4, magma]
+```

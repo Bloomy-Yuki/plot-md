@@ -257,7 +257,7 @@ sin(a x)
 taylor(sin(a x), 0, n) [dashed]
 ```
 
-Add `play` for a ▶ button that sweeps the slider. `duration: 10s` sets the speed, and `bounce` sweeps back and forth. The ⤓ button next to it saves the animation as a GIF or a video in your attachment folder.
+Add `play` for a ▶ button that sweeps the slider. `duration: 10s` sets the speed, and `bounce` sweeps back and forth. The ⤓ button next to it saves the animation as a GIF or a video in your attachment folder. Heavy plots stay smooth while they move: heatmaps and domain colorings are drawn at half resolution during the motion, and at full quality once the slider stops.
 ![sin(k x) with a bouncing slider](imgs/shot_slider_bounce.png)
 
 ```plot

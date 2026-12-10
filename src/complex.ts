@@ -308,31 +308,45 @@ function cMul(a: ComplexParts, b: ComplexParts): ComplexParts {
 }
 
 function erfSeries(z: ComplexParts): ComplexParts {
-	const z2 = cMul(z, z);
+	// Plain numbers instead of {re, im} objects: a domain coloring calls this per pixel.
+	const z2r = z.re * z.re - z.im * z.im;
+	const z2i = z.re * z.im + z.im * z.re;
 	// term_n = (-1)^n z^(2n+1) / n!
-	let term = { re: z.re, im: z.im };
-	let sum = { re: z.re, im: z.im };
+	let tr = z.re;
+	let ti = z.im;
+	let sr = z.re;
+	let si = z.im;
 	for (let n = 1; n < 800; n++) {
-		term = cMul(term, z2);
-		term = { re: -term.re / n, im: -term.im / n };
-		const add = { re: term.re / (2 * n + 1), im: term.im / (2 * n + 1) };
-		sum = { re: sum.re + add.re, im: sum.im + add.im };
-		if (Math.hypot(add.re, add.im) <= 1e-17 * Math.hypot(sum.re, sum.im)) break;
+		const pr = tr * z2r - ti * z2i;
+		const pi = tr * z2i + ti * z2r;
+		tr = -pr / n;
+		ti = -pi / n;
+		const ar = tr / (2 * n + 1);
+		const ai = ti / (2 * n + 1);
+		sr = sr + ar;
+		si = si + ai;
+		// |add| ≤ 1e-17 |sum|, with |a| + |b| for the length (≥ hypot, so never earlier).
+		if (Math.abs(ar) + Math.abs(ai) <= 0.7e-17 * (Math.abs(sr) + Math.abs(si))) break;
 	}
-	return { re: TWO_OVER_SQRT_PI * sum.re, im: TWO_OVER_SQRT_PI * sum.im };
+	return { re: TWO_OVER_SQRT_PI * sr, im: TWO_OVER_SQRT_PI * si };
 }
 
 function erfcContinuedFraction(z: ComplexParts): ComplexParts {
 	// Evaluate bottom-up: t = z + (k/2) / t for k = K..1, then erfc = e^(-z²)/√π / t.
-	let t = { re: z.re, im: z.im };
+	let tr = z.re;
+	let ti = z.im;
 	for (let k = 120; k >= 1; k--) {
-		const q = cDiv({ re: k / 2, im: 0 }, t);
-		t = { re: z.re + q.re, im: z.im + q.im };
+		// (k/2) / t
+		const den = tr * tr + ti * ti;
+		const qr = ((k / 2) * tr) / den;
+		const qi = (-(k / 2) * ti) / den;
+		tr = z.re + qr;
+		ti = z.im + qi;
 	}
 	const z2 = cMul(z, z);
 	const m = Math.exp(-z2.re) / Math.sqrt(Math.PI);
 	const e = { re: m * Math.cos(-z2.im), im: m * Math.sin(-z2.im) };
-	return cDiv(e, t);
+	return cDiv(e, { re: tr, im: ti });
 }
 
 /** Error function erf(z) for complex z. */

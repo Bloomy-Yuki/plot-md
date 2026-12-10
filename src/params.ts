@@ -41,7 +41,10 @@ export function parseParameterLine(line: string): ParameterLine | null {
 	if (!m) return null;
 	const [, name, expr, options = ""] = m;
 	if (RESERVED.has(name.toLowerCase())) return null;
-	if (/(^|[^A-Za-z0-9_])[xyzt]([^A-Za-z0-9_(]|$)/.test(expr)) return null;
+	// A plot variable anywhere, also after a number (2x): not a parameter.
+	for (const m of expr.matchAll(/[A-Za-z_][A-Za-z0-9_]*(\s*\()?/g)) {
+		if (!m[1] && /^[xyzt]$/.test(m[0])) return null;
+	}
 	return { name, expr, options };
 }
 
@@ -69,7 +72,7 @@ export function parseSliderSpec(
 	value: number,
 	evalNumber: (expr: string) => number
 ): SliderSpec | null {
-	const tokens = options.split(",").map((t) => t.trim()).filter(Boolean);
+	const tokens = splitTopLevel(options).map((t) => t.trim()).filter(Boolean);
 	let wanted = false;
 	let min = Math.min(0, value - 5);
 	let max = Math.max(1, value + 5);
@@ -133,7 +136,13 @@ export function niceSliderStep(span: number): number {
 
 /** Formats a slider value with as many decimals as its step needs. */
 export function formatSliderValue(value: number, step: number): string {
-	const decimals = Math.max(0, Math.min(6, -Math.floor(Math.log10(step) + 1e-9)));
+	// As many decimals as the step needs: 0.25 → 2, 0.125 → 3, 2.5 → 1 (at most 6).
+	let decimals = 0;
+	while (decimals < 6) {
+		const scaled = step * 10 ** decimals;
+		if (Math.abs(scaled - Math.round(scaled)) <= 1e-9 * Math.max(1, scaled)) break;
+		decimals++;
+	}
 	return value.toFixed(decimals);
 }
 
@@ -164,5 +173,23 @@ export function sweepValues(spec: SweepSpec, fps: number): number[] {
 		const snapped = step > 0 ? min + Math.round((v - min) / step) * step : v;
 		out.push(Number(Math.min(max, Math.max(min, snapped)).toFixed(10)));
 	}
+	return out;
+}
+
+/** Splits at commas outside parentheses, so `slider: 0..max(1, a)` stays one option. */
+function splitTopLevel(text: string): string[] {
+	const out: string[] = [];
+	let depth = 0;
+	let start = 0;
+	for (let i = 0; i < text.length; i++) {
+		const c = text[i];
+		if (c === "(") depth++;
+		else if (c === ")") depth = Math.max(0, depth - 1);
+		else if (c === "," && depth === 0) {
+			out.push(text.slice(start, i));
+			start = i + 1;
+		}
+	}
+	out.push(text.slice(start));
 	return out;
 }

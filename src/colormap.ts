@@ -68,7 +68,7 @@ export const VIRIDIS: Array<[number, number, number]> = [
 
 /** Viridis color for t in [0, 1] (clamped). */
 export function viridis(t: number): [number, number, number] {
-	const x = Math.max(0, Math.min(1, t)) * (VIRIDIS.length - 1);
+	const x = (t >= 0 ? Math.min(1, t) : 0) * (VIRIDIS.length - 1); // NaN → the low end
 	const i = Math.min(VIRIDIS.length - 2, Math.floor(x));
 	const f = x - i;
 	const a = VIRIDIS[i];
@@ -101,7 +101,7 @@ export function isColormapName(name: string): boolean {
 /** Color at t in [0, 1] (clamped) of a colormap given by evenly spaced stops. */
 export function colorAt(stops: readonly RGB[], t: number): RGB {
 	if (stops.length === 1) return [...stops[0]];
-	const x = Math.max(0, Math.min(1, t)) * (stops.length - 1);
+	const x = (t >= 0 ? Math.min(1, t) : 0) * (stops.length - 1); // NaN → the low end
 	const i = Math.min(stops.length - 2, Math.floor(x));
 	const f = x - i;
 	const a = stops[i];

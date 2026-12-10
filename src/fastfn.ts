@@ -3,29 +3,47 @@
 // mathjs evaluates every node through typed-function dispatch and a fresh scope map,
 // which costs about a microsecond per call. Heatmaps, regions and contours evaluate a
 // formula ~10^5 times per frame, so slider animations spend nearly all their time there.
-// This module turns a mathjs expression tree built only from numbers, variables, the
-// arithmetic operators and common elementary functions into a tree of JS closures.
-// Anything else (user functions, comparisons, matrices, units, complex constants…) is
-// not translated, and the caller keeps using mathjs.
+// This module turns a mathjs expression tree built from numbers, variables, arithmetic,
+// comparisons, conditionals, common elementary functions, the plugin's special functions
+// and the block's own functions into a tree of JS closures. Anything else (matrices,
+// units, strings, complex constants…) is not translated, and the caller keeps using mathjs.
 //
-// When a variable at run time is not a plain number (a complex z, a function, missing),
-// the closure throws NATIVE_FALLBACK, and the caller evaluates with mathjs instead, so
-// results and error behaviour match mathjs.
+// Two ways back to mathjs keep results and errors identical to it:
+// - NATIVE_FALLBACK: a variable is not a plain number (a complex z, a function, missing),
+//   so the formula as a whole is better evaluated by mathjs from now on.
+// - POINT_FALLBACK: only this evaluation needs mathjs, e.g. sqrt(x) at x < 0 under abs(),
+//   where mathjs would go through a complex number and come back real.
 
-import { ceil as mCeil, fix as mFix, floor as mFloor, mod as mMod, round as mRound, type MathNode } from "mathjs";
+import { ceil as mCeil, fix as mFix, floor as mFloor, gamma as mGamma, mod as mMod, round as mRound, type MathNode } from "mathjs";
 
 /** Thrown when a native function cannot answer exactly like mathjs would. */
 class NativeFallback extends Error {
-	constructor() {
-		super("evaluate with mathjs");
+	constructor(message: string) {
+		super(message);
 		this.name = "NativeFallback";
 	}
 }
 
-/** The one NativeFallback instance (no new error object, or stack trace, per pixel). */
-export const NATIVE_FALLBACK: Error = new NativeFallback();
+/** The formula needs mathjs (one shared instance: no new error object, or stack trace, per pixel). */
+export const NATIVE_FALLBACK: Error = new NativeFallback("evaluate with mathjs");
+/** This one evaluation needs mathjs; later ones may stay native. */
+export const POINT_FALLBACK: Error = new NativeFallback("evaluate this point with mathjs");
 
 export type NativeFn = (scope: Record<string, unknown>) => number;
+
+export interface NativeOptions {
+	/**
+	 * Functions of the plugin that take and return plain numbers (laguerre, erf, …). They are
+	 * called directly; a result that is not a number sends the point to mathjs.
+	 */
+	functions?: Record<string, (...args: never[]) => unknown>;
+	/**
+	 * The value may be used by a caller that turns complex numbers back into real ones (the
+	 * body of a user function, called inside abs(…)). Where mathjs would produce a complex
+	 * number, the evaluation goes to mathjs instead of returning NaN.
+	 */
+	sensitive?: boolean;
+}
 
 const CONSTANTS: Record<string, number> = {
 	pi: Math.PI,
@@ -77,7 +95,24 @@ const UNARY: Record<string, (x: number) => number> = {
 	ceil: num1(mCeil),
 	round: num1(mRound),
 	fix: num1(mFix),
+	gamma: num1(mGamma),
 };
+
+/** Where mathjs' number version of a function returns a complex number instead. */
+const COMPLEX_DOMAIN: Record<string, (x: number) => boolean> = {
+	sqrt: (x) => x < 0,
+	log: (x) => x < 0,
+	log10: (x) => x < 0,
+	log2: (x) => x < 0,
+	log1p: (x) => x < -1,
+	asin: (x) => x < -1 || x > 1,
+	acos: (x) => x < -1 || x > 1,
+	acosh: (x) => x < 1,
+	atanh: (x) => x < -1 || x > 1,
+};
+
+/** Functions whose result is real even for a complex argument: their arguments are sensitive. */
+const REALIZING = new Set(["abs", "hypot"]);
 
 const BINARY: Record<string, (a: number, b: number) => number> = {
 	add: (a, b) => a + b,
@@ -96,22 +131,133 @@ const VARIADIC: Record<string, (...xs: number[]) => number> = {
 	hypot: Math.hypot,
 };
 
+// mathjs compares numbers with a tolerance (config relTol 1e-12, absTol 1e-15).
+function nearlyEqual(a: number, b: number): boolean {
+	if (Number.isNaN(a) || Number.isNaN(b)) return false;
+	if (!Number.isFinite(a) || !Number.isFinite(b)) return a === b;
+	if (a === b) return true;
+	return Math.abs(a - b) <= Math.max(1e-12 * Math.max(Math.abs(a), Math.abs(b)), 1e-15);
+}
+
+const COMPARE: Record<string, (a: number, b: number) => boolean> = {
+	smaller: (a, b) => a < b && !nearlyEqual(a, b),
+	smallerEq: (a, b) => a <= b || nearlyEqual(a, b),
+	larger: (a, b) => a > b && !nearlyEqual(a, b),
+	largerEq: (a, b) => a >= b || nearlyEqual(a, b),
+	equal: (a, b) => nearlyEqual(a, b),
+	unequal: (a, b) => !nearlyEqual(a, b),
+};
+
 /**
  * Translates `node` into a native function, or returns null if it uses anything
- * outside the supported subset. `shadowed(name)` says whether a function name is
- * redefined by the block (user functions, plugin overrides); those stay with mathjs.
- * Symbols are looked up at call time in the call scope, then `blockScope`, then the
- * mathjs constants.
+ * outside the supported subset. Symbols are looked up at call time in the call scope,
+ * then `blockScope`, then the mathjs constants. Functions are, in this order, the
+ * block's own (`f(x) = ...`, looked up at call time), `opts.functions`, then built-ins.
  */
-export function nativeReal(
-	node: MathNode,
-	blockScope: Record<string, unknown>,
-	shadowed: (name: string) => boolean = () => false
-): NativeFn | null {
+export function nativeReal(node: MathNode, blockScope: Record<string, unknown>, opts: NativeOptions = {}): NativeFn | null {
 	try {
-		return build(node, blockScope, shadowed);
+		const ids = subtreeIds(node);
+		const b = new Builder(blockScope, opts.functions ?? {}, ids, repeatedSubtrees(node, ids));
+		const fn = b.build(node, opts.sensitive === true);
+		// A comparison as the whole formula: mathjs answers true/false, which is not a value to plot.
+		if (b.isBool(fn)) return null;
+		if (!b.usesCache) return fn;
+		// Each evaluation gets a new generation, so cached subexpressions are computed afresh.
+		// A recursive user function re-enters while the outer evaluation is still running:
+		// the outer generation comes back afterwards, and slots the inner call overwrote no
+		// longer match it, so they are computed again.
+		return (s) => {
+			const outer = b.generation;
+			b.generation = ++b.lastGeneration;
+			try {
+				return fn(s);
+			} finally {
+				b.generation = outer;
+			}
+		};
 	} catch {
 		return null;
+	}
+}
+
+/**
+ * Numbers subtrees so that equal subtrees (same operators, functions, symbols and constants)
+ * get the same id, in one pass (hash-consing; no text of whole subtrees).
+ */
+function subtreeIds(root: MathNode): Map<MathNode, number> {
+	const ids = new Map<MathNode, number>();
+	const table = new Map<string, number>();
+	const visit = (n: MathNode): number => {
+		const t = n as Node;
+		if (t.type === "ParenthesisNode") {
+			const id = visit(t.content as MathNode);
+			ids.set(n, id);
+			return id;
+		}
+		const kids = children(t).map(visit);
+		const head =
+			t.type === "ConstantNode"
+				? `c${String(t.value)}`
+				: t.type === "SymbolNode"
+					? `s${String(t.name)}`
+					: t.type === "OperatorNode"
+						? `o${String(t.fn)}`
+						: t.type === "FunctionNode"
+							? `f${String((t.fn as Node | undefined)?.name)}`
+							: t.type === "RelationalNode"
+								? `r${(t.conditionals ?? []).join(",")}`
+								: t.type === "ConditionalNode"
+									? "?"
+									: `${t.type}#${table.size}`; // other kinds: never shared
+		const key = `${head}(${kids.join(",")})`;
+		let id = table.get(key);
+		if (id === undefined) {
+			id = table.size;
+			table.set(key, id);
+		}
+		ids.set(n, id);
+		return id;
+	};
+	visit(root);
+	return ids;
+}
+
+/**
+ * Subexpressions that occur more than once (`let` puts its formula in at every use, so
+ * `rho` in a let function becomes the same `8 sqrt(x^2 + y^2)` many times): computed
+ * once per evaluation. Returns the node ids (see subtreeIds) worth caching.
+ */
+function repeatedSubtrees(node: MathNode, ids: Map<MathNode, number>): Set<number> {
+	const counts = new Map<number, number>();
+	const visit = (n: MathNode) => {
+		const t = n as Node;
+		if (t.type === "ParenthesisNode") return visit(t.content as MathNode);
+		if (t.type === "OperatorNode" || t.type === "FunctionNode" || t.type === "ConditionalNode") {
+			const id = ids.get(n) as number;
+			const seen = counts.get(id) ?? 0;
+			counts.set(id, seen + 1);
+			// The inside of a repeated subtree is cached with it; count it once.
+			if (seen > 0) return;
+		}
+		for (const child of children(t)) visit(child);
+	};
+	visit(node);
+	return new Set([...counts].filter(([, c]) => c > 1).map(([k]) => k));
+}
+
+function children(n: Node): MathNode[] {
+	switch (n.type) {
+		case "OperatorNode":
+		case "FunctionNode":
+			return n.args ?? [];
+		case "ConditionalNode":
+			return [n.condition, n.trueExpr, n.falseExpr].filter((c): c is MathNode => !!c);
+		case "RelationalNode":
+			return n.params ?? [];
+		case "ParenthesisNode":
+			return n.content ? [n.content] : [];
+		default:
+			return [];
 	}
 }
 
@@ -119,92 +265,323 @@ class Unsupported extends Error {}
 
 const has = (table: object, key: string): boolean => Object.getOwnPropertyDescriptor(table, key) !== undefined;
 
-function build(node: MathNode, block: Record<string, unknown>, shadowed: (name: string) => boolean): NativeFn {
-	const n = node as MathNode & {
-		value?: unknown;
-		name?: string;
-		fn?: string | MathNode;
-		args?: MathNode[];
-		content?: MathNode;
-	};
-	switch (node.type) {
-		case "ConstantNode": {
-			const v = n.value;
-			if (typeof v !== "number") throw new Unsupported();
-			return () => v;
+type Node = MathNode & {
+	value?: unknown;
+	name?: string;
+	fn?: string | MathNode;
+	op?: string;
+	args?: MathNode[];
+	content?: MathNode;
+	condition?: MathNode;
+	trueExpr?: MathNode;
+	falseExpr?: MathNode;
+	conditionals?: string[];
+	params?: MathNode[];
+};
+
+class Builder {
+	private block: Record<string, unknown>;
+	private functions: Record<string, (...args: never[]) => unknown>;
+	/** Closures whose value is true/false (as 1/0), like mathjs comparisons. */
+	private bools = new WeakSet<NativeFn>();
+	/** Closures that return a fixed number (folded constants like `2(2) + 1`). */
+	private consts = new Map<NativeFn, number>();
+	private ids: Map<MathNode, number>;
+	private repeated: Set<number>;
+	private cached = new Map<string, NativeFn>();
+	usesCache = false;
+	/** The evaluation running now; cached values from other generations are stale. */
+	generation = 0;
+	lastGeneration = 0;
+
+	constructor(
+		block: Record<string, unknown>,
+		functions: Record<string, (...args: never[]) => unknown>,
+		ids: Map<MathNode, number>,
+		repeated: Set<number>
+	) {
+		this.block = block;
+		this.functions = functions;
+		this.ids = ids;
+		this.repeated = repeated;
+	}
+
+	isBool(fn: NativeFn): boolean {
+		return this.bools.has(fn);
+	}
+
+	private constant(v: number): NativeFn {
+		const fn: NativeFn = () => v;
+		this.consts.set(fn, v);
+		return fn;
+	}
+
+	/** Arithmetic on constants only is done once, here. */
+	private fold(args: NativeFn[], fn: NativeFn): NativeFn {
+		if (args.length === 0 || !args.every((a) => this.consts.has(a))) return fn;
+		try {
+			return this.constant(fn({}));
+		} catch {
+			// e.g. (-8)^(1/3), which mathjs answers with a complex number: keep it a run-time step.
+			return fn;
 		}
-		case "ParenthesisNode":
-			return build(n.content as MathNode, block, shadowed);
-		case "SymbolNode": {
-			const name = n.name as string;
-			const constant = has(CONSTANTS, name) ? CONSTANTS[name] : undefined;
+	}
+
+	private bool(fn: NativeFn): NativeFn {
+		this.bools.add(fn);
+		return fn;
+	}
+
+	/** `sensitive`: a complex intermediate value could become real again above this node. */
+	build(node: MathNode, sensitive: boolean): NativeFn {
+		if (this.repeated.size > 0 && node.type !== "ParenthesisNode") {
+			const id = this.ids.get(node);
+			if (id !== undefined && this.repeated.has(id)) {
+				const slot = `${sensitive ? "s" : "n"}${id}`;
+				const done = this.cached.get(slot);
+				if (done) return done;
+				const inner = this.buildNode(node, sensitive);
+				if (this.consts.has(inner)) return inner;
+				let gen = -1;
+				let value = 0;
+				const fn: NativeFn = (s) => {
+					if (gen === this.generation) return value;
+					value = inner(s);
+					gen = this.generation;
+					return value;
+				};
+				if (this.isBool(inner)) this.bools.add(fn);
+				this.cached.set(slot, fn);
+				this.usesCache = true;
+				return fn;
+			}
+		}
+		return this.buildNode(node, sensitive);
+	}
+
+	private buildNode(node: MathNode, sensitive: boolean): NativeFn {
+		const n = node as Node;
+		const block = this.block;
+		switch (node.type) {
+			case "ConstantNode": {
+				const v = n.value;
+				if (typeof v !== "number") throw new Unsupported();
+				return this.constant(v);
+			}
+			case "ParenthesisNode": {
+				const inner = this.build(n.content as MathNode, sensitive);
+				return inner;
+			}
+			case "SymbolNode": {
+				const name = n.name as string;
+				const constant = has(CONSTANTS, name) ? CONSTANTS[name] : undefined;
+				return (s) => {
+					const v = s[name];
+					if (typeof v === "number") return v;
+					if (v !== undefined) return fallback();
+					const b = block[name];
+					if (typeof b === "number") return b;
+					if (b !== undefined || constant === undefined) return fallback();
+					return constant;
+				};
+			}
+			case "ConditionalNode": {
+				const test = this.build(n.condition as MathNode, true);
+				const a = this.build(n.trueExpr as MathNode, sensitive);
+				const b = this.build(n.falseExpr as MathNode, sensitive);
+				if (this.isBool(a) !== this.isBool(b)) throw new Unsupported();
+				// mathjs: a number condition is true unless it is 0 or NaN.
+				const fn: NativeFn = (s) => (test(s) ? a(s) : b(s));
+				return this.isBool(a) ? this.bool(fn) : fn;
+			}
+			case "RelationalNode": {
+				const params = (n.params ?? []).map((p) => this.build(p, true));
+				const tests = (n.conditionals ?? []).map((c) => {
+					if (!has(COMPARE, c)) throw new Unsupported();
+					return COMPARE[c];
+				});
+				return this.bool((s) => {
+					let rhs = params[0](s);
+					for (let i = 0; i < tests.length; i++) {
+						const lhs = rhs;
+						rhs = params[i + 1](s);
+						if (!tests[i](lhs, rhs)) return 0;
+					}
+					return 1;
+				});
+			}
+			case "OperatorNode":
+				return this.operator(n, sensitive);
+			case "FunctionNode":
+				return this.call(n, sensitive);
+			default:
+				throw new Unsupported();
+		}
+	}
+
+	private operator(n: Node, sensitive: boolean): NativeFn {
+		const op = n.fn as string;
+		const nodes = n.args ?? [];
+		if (has(COMPARE, op) && nodes.length === 2) {
+			const [a, b] = nodes.map((x) => this.build(x, true));
+			const test = COMPARE[op];
+			return this.bool((s) => (test(a(s), b(s)) ? 1 : 0));
+		}
+		if ((op === "and" || op === "or" || op === "xor") && nodes.length === 2) {
+			const [a, b] = nodes.map((x) => this.build(x, true));
+			if (op === "and") return this.bool((s) => (a(s) && b(s) ? 1 : 0));
+			if (op === "or") return this.bool((s) => (a(s) || b(s) ? 1 : 0));
+			return this.bool((s) => (!a(s) !== !b(s) ? 1 : 0));
+		}
+		if (op === "not" && nodes.length === 1) {
+			const a = this.build(nodes[0], true);
+			return this.bool((s) => (a(s) ? 0 : 1));
+		}
+		const args = nodes.map((x) => this.build(x, sensitive));
+		if (args.length === 1) {
+			const [a] = args;
+			if (op === "unaryMinus") return this.fold(args, (s) => -a(s));
+			if (op === "unaryPlus") return a;
+			throw new Unsupported();
+		}
+		if (args.length === 2) {
+			const [a, b] = args;
+			// A constant operand is read once instead of being called per evaluation.
+			const ca = this.consts.get(a);
+			const cb = this.consts.get(b);
+			switch (op) {
+				case "add":
+					if (cb !== undefined) return this.fold(args, (s) => a(s) + cb);
+					return this.fold(args, (s) => a(s) + b(s));
+				case "subtract":
+					if (cb !== undefined) return this.fold(args, (s) => a(s) - cb);
+					if (ca !== undefined) return this.fold(args, (s) => ca - b(s));
+					return this.fold(args, (s) => a(s) - b(s));
+				case "multiply":
+					if (ca !== undefined) return this.fold(args, (s) => ca * b(s));
+					if (cb !== undefined) return this.fold(args, (s) => a(s) * cb);
+					return this.fold(args, (s) => a(s) * b(s));
+				case "divide":
+					if (cb !== undefined) return this.fold(args, (s) => a(s) / cb);
+					return this.fold(args, (s) => a(s) / b(s));
+				case "pow":
+					if (sensitive && !(cb !== undefined && Number.isInteger(cb))) return this.fold(args, sensitivePow(a, b));
+					if (cb === 2) return this.fold(args, (s) => {
+						const v = a(s);
+						return v * v;
+					});
+					if (cb !== undefined) return this.fold(args, (s) => Math.pow(a(s), cb));
+					return this.fold(args, (s) => Math.pow(a(s), b(s)));
+				case "mod": {
+					const f = BINARY.mod;
+					return this.fold(args, (s) => f(a(s), b(s)));
+				}
+			}
+		}
+		throw new Unsupported();
+	}
+
+	private call(n: Node, sensitive: boolean): NativeFn {
+		const fnNode = n.fn as MathNode & { name?: string };
+		if (fnNode.type !== "SymbolNode") throw new Unsupported();
+		const name = fnNode.name as string;
+		const nodes = n.args ?? [];
+		const block = this.block;
+
+		// The block's own functions (f(x) = ..., piecewise helpers, f'), and names not known
+		// here that may be defined further down the block: looked up when called.
+		if (block[name] !== undefined || (!has(this.functions, name) && !isBuiltin(name, nodes.length))) {
+			const args = nodes.map((x) => this.build(x, true));
 			return (s) => {
-				const v = s[name];
-				if (typeof v === "number") return v;
-				if (v !== undefined) return fallback();
-				const b = block[name];
-				if (typeof b === "number") return b;
-				if (b !== undefined || constant === undefined) return fallback();
-				return constant;
+				const f = s[name] === undefined ? block[name] : undefined;
+				if (typeof f !== "function") return fallback();
+				return numberResult(callWith(f as (...a: number[]) => unknown, args, s));
 			};
 		}
-		case "OperatorNode": {
-			const op = n.fn as string;
-			const args = (n.args ?? []).map((a) => build(a, block, shadowed));
-			if (args.length === 1) {
-				const [a] = args;
-				if (op === "unaryMinus") return (s) => -a(s);
-				if (op === "unaryPlus") return a;
-				throw new Unsupported();
+		if (has(this.functions, name)) {
+			const f = this.functions[name] as (...a: number[]) => unknown;
+			const args = nodes.map((x) => this.build(x, true));
+			return (s) => numberResult(callWith(f, args, s));
+		}
+
+		const args = nodes.map((x) => this.build(x, sensitive || REALIZING.has(name)));
+		if (args.length === 1 && has(UNARY, name)) {
+			const f = UNARY[name];
+			const [a] = args;
+			const domain = sensitive && has(COMPLEX_DOMAIN, name) ? COMPLEX_DOMAIN[name] : null;
+			if (domain) {
+				const checked: NativeFn = (s) => {
+					const x = a(s);
+					if (domain(x)) throw POINT_FALLBACK;
+					return f(x);
+				};
+				// A constant in the complex domain stays a run-time check (it sends points to mathjs).
+				const c = this.consts.get(a);
+				return c !== undefined && domain(c) ? checked : this.fold(args, checked);
 			}
+			return this.fold(args, (s) => f(a(s)));
+		}
+		if (args.length === 2 && has(BINARY, name)) {
+			const [a, b] = args;
+			if (name === "pow" && sensitive) return sensitivePow(a, b);
+			const f = BINARY[name];
+			if (name === "log" && sensitive) {
+				return (s) => {
+					const x = a(s);
+					const base = b(s);
+					if (x < 0 || base < 0) throw POINT_FALLBACK;
+					return f(x, base);
+				};
+			}
+			return this.fold(args, (s) => f(a(s), b(s)));
+		}
+		if (args.length >= 1 && has(VARIADIC, name)) {
+			const f = VARIADIC[name];
 			if (args.length === 2) {
 				const [a, b] = args;
-				switch (op) {
-					case "add":
-						return (s) => a(s) + b(s);
-					case "subtract":
-						return (s) => a(s) - b(s);
-					case "multiply":
-						return (s) => a(s) * b(s);
-					case "divide":
-						return (s) => a(s) / b(s);
-					case "pow":
-						return (s) => Math.pow(a(s), b(s));
-					case "mod": {
-						const f = BINARY.mod;
-						return (s) => f(a(s), b(s));
-					}
-				}
+				return this.fold(args, (s) => f(a(s), b(s)));
 			}
-			throw new Unsupported();
+			return this.fold(args, (s) => f(...args.map((a) => a(s))));
 		}
-		case "FunctionNode": {
-			const fnNode = n.fn as MathNode & { name?: string };
-			if (fnNode.type !== "SymbolNode") throw new Unsupported();
-			const name = fnNode.name as string;
-			if (shadowed(name) || block[name] !== undefined) throw new Unsupported();
-			const args = (n.args ?? []).map((a) => build(a, block, shadowed));
-			if (args.length === 1 && has(UNARY, name)) {
-				const f = UNARY[name];
-				const [a] = args;
-				return (s) => f(a(s));
-			}
-			if (args.length === 2 && has(BINARY, name)) {
-				const f = BINARY[name];
-				const [a, b] = args;
-				return (s) => f(a(s), b(s));
-			}
-			if (args.length >= 1 && has(VARIADIC, name)) {
-				const f = VARIADIC[name];
-				if (args.length === 2) {
-					const [a, b] = args;
-					return (s) => f(a(s), b(s));
-				}
-				return (s) => f(...args.map((a) => a(s)));
-			}
-			throw new Unsupported();
-		}
-		default:
-			throw new Unsupported();
+		throw new Unsupported();
 	}
+}
+
+function isBuiltin(name: string, arity: number): boolean {
+	return (
+		(arity === 1 && has(UNARY, name)) ||
+		(arity === 2 && has(BINARY, name)) ||
+		(arity >= 1 && has(VARIADIC, name))
+	);
+}
+
+/** mathjs gives a complex power for a negative base and a non-integer exponent. */
+function sensitivePow(a: NativeFn, b: NativeFn): NativeFn {
+	return (s) => {
+		const x = a(s);
+		const y = b(s);
+		if (x < 0 && !Number.isInteger(y)) throw POINT_FALLBACK;
+		return Math.pow(x, y);
+	};
+}
+
+function callWith(f: (...a: number[]) => unknown, args: NativeFn[], s: Record<string, unknown>): unknown {
+	switch (args.length) {
+		case 0:
+			return f();
+		case 1:
+			return f(args[0](s));
+		case 2:
+			return f(args[0](s), args[1](s));
+		case 3:
+			return f(args[0](s), args[1](s), args[2](s));
+		default:
+			return f(...args.map((a) => a(s)));
+	}
+}
+
+/** A function's result as a number; anything else (complex, boolean, …) is left to mathjs. */
+function numberResult(v: unknown): number {
+	if (typeof v === "number") return v;
+	throw POINT_FALLBACK;
 }

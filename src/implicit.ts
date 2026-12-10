@@ -192,8 +192,14 @@ export function niceLevels(values: ArrayLike<number>, count = 10): number[] {
 	const mag = Math.pow(10, Math.floor(Math.log10(raw)));
 	const norm = raw / mag;
 	const step = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10) * mag;
+	// A nearly constant field (1 ± rounding): steps below the spacing of floats near the
+	// values would never move a running sum, so count levels by index instead.
+	if (!(step > 1e-12 * Math.max(Math.abs(lo), Math.abs(hi)))) return [lo];
 	const out: number[] = [];
-	for (let l = Math.ceil(lo / step) * step; l <= hi + 1e-12 * step; l += step) {
+	const first = Math.ceil(lo / step);
+	const last = Math.floor(hi / step + 1e-9);
+	for (let k = first; k <= last && out.length < 200; k++) {
+		const l = k * step;
 		out.push(Math.abs(l) < 1e-12 * step ? 0 : Number(l.toPrecision(12)));
 	}
 	return out;

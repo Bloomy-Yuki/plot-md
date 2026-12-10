@@ -155,9 +155,10 @@ export function solveOde(order: OdeOrder, f: OdeRhs, init: InitialState, opts: S
 	const maxSteps = opts.maxSteps ?? 50 * opts.steps;
 	const forward = integrate(order, f, init, h, opts, maxSteps);
 	const backward = integrate(order, f, init, -h, opts, maxSteps);
-	// backward starts at x0 as well; drop the duplicate and reverse.
-	const xs = backward.xs.slice(1).reverse().concat(forward.xs);
-	const ys = backward.ys.slice(1).reverse().concat(forward.ys);
+	// Both start at x0 when it is in the window; drop the duplicate and reverse.
+	const dup = backward.xs.length > 0 && forward.xs.length > 0 && backward.xs[0] === forward.xs[0] ? 1 : 0;
+	const xs = backward.xs.slice(dup).reverse().concat(forward.xs);
+	const ys = backward.ys.slice(dup).reverse().concat(forward.ys);
 	return { xs, ys };
 }
 

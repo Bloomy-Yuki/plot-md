@@ -5616,7 +5616,7 @@ function maxOrMin(Ctor, args, n) {
   return x;
 }
 function naturalExponential(x, sd) {
-  var denominator, guard, j, pow3, sum3, t, wpr, rep = 0, i2 = 0, k = 0, Ctor = x.constructor, rm = Ctor.rounding, pr = Ctor.precision;
+  var denominator, guard, j, pow4, sum3, t, wpr, rep = 0, i2 = 0, k = 0, Ctor = x.constructor, rm = Ctor.rounding, pr = Ctor.precision;
   if (!x.d || !x.d[0] || x.e > 17) {
     return new Ctor(x.d ? !x.d[0] ? 1 : x.s < 0 ? 0 : 1 / 0 : x.s ? x.s < 0 ? 0 : x : 0 / 0);
   }
@@ -5633,19 +5633,19 @@ function naturalExponential(x, sd) {
   }
   guard = Math.log(mathpow(2, k)) / Math.LN10 * 2 + 5 | 0;
   wpr += guard;
-  denominator = pow3 = sum3 = new Ctor(1);
+  denominator = pow4 = sum3 = new Ctor(1);
   Ctor.precision = wpr;
   for (; ; ) {
-    pow3 = finalise(pow3.times(x), wpr, 1);
+    pow4 = finalise(pow4.times(x), wpr, 1);
     denominator = denominator.times(++i2);
-    t = sum3.plus(divide(pow3, denominator, wpr, 1));
+    t = sum3.plus(divide(pow4, denominator, wpr, 1));
     if (digitsToString(t.d).slice(0, wpr) === digitsToString(sum3.d).slice(0, wpr)) {
       j = k;
       while (j--) sum3 = finalise(sum3.times(sum3), wpr, 1);
       if (sd == null) {
         if (rep < 3 && checkRoundingDigits(sum3.d, wpr - guard, rm, rep)) {
           Ctor.precision = wpr += 10;
-          denominator = pow3 = t = new Ctor(1);
+          denominator = pow4 = t = new Ctor(1);
           i2 = 0;
           rep++;
         } else {
@@ -10156,13 +10156,13 @@ var createClone = /* @__PURE__ */ factory(name8, dependencies9, (_ref) => {
 
 // node_modules/mathjs/lib/esm/utils/switch.js
 function _switch(mat) {
-  var I = mat.length;
+  var I2 = mat.length;
   var J = mat[0].length;
   var i2, j;
   var ret = [];
   for (j = 0; j < J; j++) {
     var tmp = [];
-    for (i2 = 0; i2 < I; i2++) {
+    for (i2 = 0; i2 < I2; i2++) {
       tmp.push(mat[i2][j]);
     }
     ret.push(tmp);
@@ -12484,13 +12484,13 @@ function _mapSlices(mat, dim, callback) {
   }
 }
 function _switch2(mat) {
-  var I = mat.length;
+  var I2 = mat.length;
   var J = mat[0].length;
   var i2, j;
   var ret = [];
   for (j = 0; j < J; j++) {
     var tmp = [];
-    for (i2 = 0; i2 < I; i2++) {
+    for (i2 = 0; i2 < I2; i2++) {
       tmp.push(mat[i2][j]);
     }
     ret.push(tmp);
@@ -16500,7 +16500,7 @@ function noMatrix() {
 var name102 = "range";
 var dependencies103 = ["typed", "config", "?matrix", "?bignumber", "equal", "smaller", "smallerEq", "larger", "largerEq", "add", "isZero", "isPositive"];
 var createRange = /* @__PURE__ */ factory(name102, dependencies103, (_ref) => {
-  var typed3 = _ref.typed, config4 = _ref.config, matrix2 = _ref.matrix, bignumber2 = _ref.bignumber, smaller2 = _ref.smaller, smallerEq2 = _ref.smallerEq, larger2 = _ref.larger, largerEq2 = _ref.largerEq, add4 = _ref.add, isZero2 = _ref.isZero, isPositive2 = _ref.isPositive;
+  var typed3 = _ref.typed, config4 = _ref.config, matrix2 = _ref.matrix, bignumber2 = _ref.bignumber, smaller2 = _ref.smaller, smallerEq2 = _ref.smallerEq, larger2 = _ref.larger, largerEq2 = _ref.largerEq, add5 = _ref.add, isZero2 = _ref.isZero, isPositive2 = _ref.isPositive;
   return typed3(name102, {
     // TODO: simplify signatures when typed-function supports default values and optional arguments
     string: _strRange,
@@ -16608,7 +16608,7 @@ var createRange = /* @__PURE__ */ factory(name102, dependencies103, (_ref) => {
     var x = start;
     while (ongoing(x, end)) {
       array.push(x);
-      x = add4(x, step);
+      x = add5(x, step);
     }
     return array;
   }
@@ -16923,7 +16923,7 @@ var createSqueeze = /* @__PURE__ */ factory(name109, dependencies110, (_ref) => 
 var name110 = "subset";
 var dependencies111 = ["typed", "matrix", "zeros", "add"];
 var createSubset = /* @__PURE__ */ factory(name110, dependencies111, (_ref) => {
-  var typed3 = _ref.typed, matrix2 = _ref.matrix, zeros3 = _ref.zeros, add4 = _ref.add;
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, zeros3 = _ref.zeros, add5 = _ref.add;
   return typed3(name110, {
     // get subset
     "Matrix, Index": function Matrix_Index(value, index2) {
@@ -16979,7 +16979,7 @@ var createSubset = /* @__PURE__ */ factory(name110, dependencies111, (_ref) => {
     var indexSize = index2.size();
     if (indexSize.every((d) => d > 0)) {
       try {
-        return add4(replacement, zeros3(indexSize));
+        return add5(replacement, zeros3(indexSize));
       } catch (error) {
         return replacement;
       }
@@ -17271,7 +17271,7 @@ var createZeros = /* @__PURE__ */ factory(name113, dependencies114, (_ref) => {
 var name114 = "fft";
 var dependencies115 = ["typed", "matrix", "addScalar", "multiplyScalar", "divideScalar", "exp", "tau", "i", "dotDivide", "conj", "pow", "ceil", "log2"];
 var createFft = /* @__PURE__ */ factory(name114, dependencies115, (_ref) => {
-  var typed3 = _ref.typed, matrix2 = _ref.matrix, addScalar2 = _ref.addScalar, multiplyScalar2 = _ref.multiplyScalar, divideScalar2 = _ref.divideScalar, exp4 = _ref.exp, tau3 = _ref.tau, I = _ref.i, dotDivide2 = _ref.dotDivide, conj2 = _ref.conj, pow3 = _ref.pow, ceil3 = _ref.ceil, log25 = _ref.log2;
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, addScalar2 = _ref.addScalar, multiplyScalar2 = _ref.multiplyScalar, divideScalar2 = _ref.divideScalar, exp4 = _ref.exp, tau3 = _ref.tau, I2 = _ref.i, dotDivide2 = _ref.dotDivide, conj2 = _ref.conj, pow4 = _ref.pow, ceil3 = _ref.ceil, log25 = _ref.log2;
   return typed3(name114, {
     Array: _ndFft,
     Matrix: function Matrix2(matrix3) {
@@ -17295,12 +17295,12 @@ var createFft = /* @__PURE__ */ factory(name114, dependencies115, (_ref) => {
   }
   function _czt(arr) {
     var n = arr.length;
-    var w = exp4(divideScalar2(multiplyScalar2(-1, multiplyScalar2(I, tau3)), n));
+    var w = exp4(divideScalar2(multiplyScalar2(-1, multiplyScalar2(I2, tau3)), n));
     var chirp = [];
     for (var i2 = 1 - n; i2 < n; i2++) {
-      chirp.push(pow3(w, divideScalar2(pow3(i2, 2), 2)));
+      chirp.push(pow4(w, divideScalar2(pow4(i2, 2), 2)));
     }
-    var N2 = pow3(2, ceil3(log25(n + n - 1)));
+    var N2 = pow4(2, ceil3(log25(n + n - 1)));
     var xp = [...new Array(n).fill(0).map((_, i3) => multiplyScalar2(arr[i3], chirp[n - 1 + i3])), ...new Array(N2 - n).fill(0)];
     var ichirp = [...new Array(n + n - 1).fill(0).map((_, i3) => divideScalar2(1, chirp[i3])), ...new Array(N2 - (n + n - 1)).fill(0)];
     var fftXp = _fft(xp);
@@ -17320,7 +17320,7 @@ var createFft = /* @__PURE__ */ factory(name114, dependencies115, (_ref) => {
       var ret = [..._fft(arr.filter((_, i2) => i2 % 2 === 0), len / 2), ..._fft(arr.filter((_, i2) => i2 % 2 === 1), len / 2)];
       for (var k = 0; k < len / 2; k++) {
         var p = ret[k];
-        var q = multiplyScalar2(ret[k + len / 2], exp4(multiplyScalar2(multiplyScalar2(tau3, I), divideScalar2(-k, len))));
+        var q = multiplyScalar2(ret[k + len / 2], exp4(multiplyScalar2(multiplyScalar2(tau3, I2), divideScalar2(-k, len))));
         ret[k] = addScalar2(p, q);
         ret[k + len / 2] = addScalar2(p, multiplyScalar2(-1, q));
       }
@@ -17407,7 +17407,7 @@ function _objectSpread(e3) {
 var name116 = "solveODE";
 var dependencies117 = ["typed", "add", "subtract", "multiply", "divide", "max", "map", "abs", "isPositive", "isNegative", "larger", "smaller", "matrix", "bignumber", "unaryMinus"];
 var createSolveODE = /* @__PURE__ */ factory(name116, dependencies117, (_ref) => {
-  var typed3 = _ref.typed, add4 = _ref.add, subtract2 = _ref.subtract, multiply2 = _ref.multiply, divide3 = _ref.divide, max3 = _ref.max, map3 = _ref.map, abs3 = _ref.abs, isPositive2 = _ref.isPositive, isNegative2 = _ref.isNegative, larger2 = _ref.larger, smaller2 = _ref.smaller, matrix2 = _ref.matrix, bignumber2 = _ref.bignumber, unaryMinus2 = _ref.unaryMinus;
+  var typed3 = _ref.typed, add5 = _ref.add, subtract2 = _ref.subtract, multiply2 = _ref.multiply, divide3 = _ref.divide, max3 = _ref.max, map3 = _ref.map, abs3 = _ref.abs, isPositive2 = _ref.isPositive, isNegative2 = _ref.isNegative, larger2 = _ref.larger, smaller2 = _ref.smaller, matrix2 = _ref.matrix, bignumber2 = _ref.bignumber, unaryMinus2 = _ref.unaryMinus;
   function _rk(butcherTableau) {
     return function(f, tspan, y0, options) {
       var wrongTSpan = !(tspan.length === 2 && (tspan.every(isNumOrBig) || tspan.every(isUnit)));
@@ -17453,12 +17453,12 @@ var createSolveODE = /* @__PURE__ */ factory(name116, dependencies117, (_ref) =>
         h = trimStep(t[n], tf, h);
         k.push(f(t[n], y[n]));
         for (var i2 = 1; i2 < c.length; ++i2) {
-          k.push(f(add4(t[n], multiply2(c[i2], h)), add4(y[n], multiply2(h, a[i2], k))));
+          k.push(f(add5(t[n], multiply2(c[i2], h)), add5(y[n], multiply2(h, a[i2], k))));
         }
         var TE = max3(abs3(map3(multiply2(deltaB, k), (X) => isUnit(X) ? X.value : X)));
         if (TE < tol && tol / TE > 1 / 4) {
-          t.push(add4(t[n], h));
-          y.push(add4(y[n], multiply2(h, b, k)));
+          t.push(add5(t[n], h));
+          y.push(add5(y[n], multiply2(h, b, k)));
           n++;
         }
         var delta = 0.84 * (tol / TE) ** (1 / 5);
@@ -17533,7 +17533,7 @@ var createSolveODE = /* @__PURE__ */ factory(name116, dependencies117, (_ref) =>
   function _createTrimStep(isForwards) {
     var outOfBounds = isForwards ? larger2 : smaller2;
     return function(t, tf, h) {
-      var next = add4(t, h);
+      var next = add5(t, h);
       return outOfBounds(next, tf) ? subtract2(tf, t) : h;
     };
   }
@@ -17656,7 +17656,7 @@ var MAX_NUM = Math.pow(2, 53);
 var name118 = "zeta";
 var dependencies119 = ["typed", "config", "multiply", "pow", "divide", "factorial", "equal", "smallerEq", "isBounded", "isNegative", "gamma", "sin", "subtract", "add", "?Complex", "?BigNumber", "pi"];
 var createZeta = /* @__PURE__ */ factory(name118, dependencies119, (_ref) => {
-  var typed3 = _ref.typed, config4 = _ref.config, multiply2 = _ref.multiply, pow3 = _ref.pow, divide3 = _ref.divide, factorial2 = _ref.factorial, equal2 = _ref.equal, smallerEq2 = _ref.smallerEq, isBounded2 = _ref.isBounded, isNegative2 = _ref.isNegative, gamma2 = _ref.gamma, sin3 = _ref.sin, subtract2 = _ref.subtract, add4 = _ref.add, Complex3 = _ref.Complex, _BigNumber = _ref.BigNumber, pi3 = _ref.pi;
+  var typed3 = _ref.typed, config4 = _ref.config, multiply2 = _ref.multiply, pow4 = _ref.pow, divide3 = _ref.divide, factorial2 = _ref.factorial, equal2 = _ref.equal, smallerEq2 = _ref.smallerEq, isBounded2 = _ref.isBounded, isNegative2 = _ref.isNegative, gamma2 = _ref.gamma, sin3 = _ref.sin, subtract2 = _ref.subtract, add5 = _ref.add, Complex3 = _ref.Complex, _BigNumber = _ref.BigNumber, pi3 = _ref.pi;
   return typed3(name118, {
     number: (s) => zetaNumeric(s, (value) => value, () => 20),
     BigNumber: (s) => zetaNumeric(s, (value) => new _BigNumber(value), () => {
@@ -17696,7 +17696,7 @@ var createZeta = /* @__PURE__ */ factory(name118, dependencies119, (_ref) => {
     if (getRe(s) > -(n - 1) / 2) {
       return f(s, createValue(n), createValue);
     } else {
-      var c = multiply2(pow3(2, s), pow3(createValue(pi3), subtract2(s, 1)));
+      var c = multiply2(pow4(2, s), pow4(createValue(pi3), subtract2(s, 1)));
       c = multiply2(c, sin3(multiply2(divide3(createValue(pi3), 2), s)));
       c = multiply2(c, gamma2(subtract2(1, s)));
       return multiply2(c, zeta2(subtract2(1, s), createValue, determineDigits, getRe));
@@ -17704,17 +17704,17 @@ var createZeta = /* @__PURE__ */ factory(name118, dependencies119, (_ref) => {
   }
   function d(k, n) {
     var S = k;
-    for (var j = k; smallerEq2(j, n); j = add4(j, 1)) {
-      var factor = divide3(multiply2(factorial2(add4(n, subtract2(j, 1))), pow3(4, j)), multiply2(factorial2(subtract2(n, j)), factorial2(multiply2(2, j))));
-      S = add4(S, factor);
+    for (var j = k; smallerEq2(j, n); j = add5(j, 1)) {
+      var factor = divide3(multiply2(factorial2(add5(n, subtract2(j, 1))), pow4(4, j)), multiply2(factorial2(subtract2(n, j)), factorial2(multiply2(2, j))));
+      S = add5(S, factor);
     }
     return multiply2(n, S);
   }
   function f(s, n, createValue) {
-    var c = divide3(1, multiply2(d(createValue(0), n), subtract2(1, pow3(2, subtract2(1, s)))));
+    var c = divide3(1, multiply2(d(createValue(0), n), subtract2(1, pow4(2, subtract2(1, s)))));
     var S = createValue(0);
-    for (var k = createValue(1); smallerEq2(k, n); k = add4(k, 1)) {
-      S = add4(S, divide3(multiply2((-1) ** (k - 1), d(k, n)), pow3(k, s)));
+    for (var k = createValue(1); smallerEq2(k, n); k = add5(k, 1)) {
+      S = add5(S, divide3(multiply2((-1) ** (k - 1), d(k, n)), pow4(k, s)));
     }
     return multiply2(c, S);
   }
@@ -18474,7 +18474,7 @@ var createNthRoots = /* @__PURE__ */ factory(name135, dependencies136, (_ref) =>
 var name136 = "dotPow";
 var dependencies137 = ["typed", "matrix", "pow", "DenseMatrix", "SparseMatrix"];
 var createDotPow = /* @__PURE__ */ factory(name136, dependencies137, (_ref) => {
-  var typed3 = _ref.typed, matrix2 = _ref.matrix, pow3 = _ref.pow, DenseMatrix2 = _ref.DenseMatrix, SparseMatrix2 = _ref.SparseMatrix;
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, pow4 = _ref.pow, DenseMatrix2 = _ref.DenseMatrix, SparseMatrix2 = _ref.SparseMatrix;
   var matAlgo03xDSf = createMatAlgo03xDSf({
     typed: typed3
   });
@@ -18491,10 +18491,10 @@ var createDotPow = /* @__PURE__ */ factory(name136, dependencies137, (_ref) => {
     matrix: matrix2
   });
   var powScalarSignatures = {};
-  for (var signature in pow3.signatures) {
-    if (Object.prototype.hasOwnProperty.call(pow3.signatures, signature)) {
+  for (var signature in pow4.signatures) {
+    if (Object.prototype.hasOwnProperty.call(pow4.signatures, signature)) {
       if (!signature.includes("Matrix") && !signature.includes("Array")) {
-        powScalarSignatures[signature] = pow3.signatures[signature];
+        powScalarSignatures[signature] = pow4.signatures[signature];
       }
     }
   }
@@ -20941,7 +20941,7 @@ function _objectSpread2(e3) {
 var name166 = "Unit";
 var dependencies167 = ["?on", "config", "addScalar", "subtractScalar", "multiplyScalar", "divideScalar", "pow", "abs", "fix", "round", "equal", "isNumeric", "format", "number", "Complex", "BigNumber", "Fraction"];
 var createUnitClass = /* @__PURE__ */ factory(name166, dependencies167, (_ref) => {
-  var on = _ref.on, config4 = _ref.config, addScalar2 = _ref.addScalar, subtractScalar2 = _ref.subtractScalar, multiplyScalar2 = _ref.multiplyScalar, divideScalar2 = _ref.divideScalar, pow3 = _ref.pow, abs3 = _ref.abs, fix2 = _ref.fix, round3 = _ref.round, equal2 = _ref.equal, isNumeric2 = _ref.isNumeric, format5 = _ref.format, _number = _ref.number, Complex3 = _ref.Complex, _BigNumber = _ref.BigNumber, _Fraction = _ref.Fraction;
+  var on = _ref.on, config4 = _ref.config, addScalar2 = _ref.addScalar, subtractScalar2 = _ref.subtractScalar, multiplyScalar2 = _ref.multiplyScalar, divideScalar2 = _ref.divideScalar, pow4 = _ref.pow, abs3 = _ref.abs, fix2 = _ref.fix, round3 = _ref.round, equal2 = _ref.equal, isNumeric2 = _ref.isNumeric, format5 = _ref.format, _number = _ref.number, Complex3 = _ref.Complex, _BigNumber = _ref.BigNumber, _Fraction = _ref.Fraction;
   var toNumber = _number;
   var fixPrefixDefault = false;
   var skipAutomaticSimplificationDefault = true;
@@ -21232,7 +21232,7 @@ var createUnitClass = /* @__PURE__ */ factory(name166, dependencies167, (_ref) =
       var unitValue = convert(this.units[i2].unit.value);
       var unitPrefixValue = convert(this.units[i2].prefix.value);
       var unitPower = convert(this.units[i2].power);
-      res = multiplyScalar2(res, pow3(multiplyScalar2(unitValue, unitPrefixValue), unitPower));
+      res = multiplyScalar2(res, pow4(multiplyScalar2(unitValue, unitPrefixValue), unitPower));
     }
     return res;
   };
@@ -21246,7 +21246,7 @@ var createUnitClass = /* @__PURE__ */ factory(name166, dependencies167, (_ref) =
       var unitValue = convert(this.units[i2].unit.value);
       var unitPrefixValue = convert(this.units[i2].prefix.value);
       var unitPower = convert(this.units[i2].power);
-      res = divideScalar2(res, pow3(multiplyScalar2(unitValue, unitPrefixValue), unitPower));
+      res = divideScalar2(res, pow4(multiplyScalar2(unitValue, unitPrefixValue), unitPower));
     }
     return res;
   };
@@ -21366,7 +21366,7 @@ var createUnitClass = /* @__PURE__ */ factory(name166, dependencies167, (_ref) =
       res.units[_i3].power *= p;
     }
     if (res.value !== null) {
-      res.value = pow3(res.value, p);
+      res.value = pow4(res.value, p);
     } else {
       res.value = null;
     }
@@ -25158,7 +25158,7 @@ var createHypot = /* @__PURE__ */ factory(name206, dependencies207, (_ref) => {
 var name207 = "norm";
 var dependencies208 = ["typed", "abs", "add", "pow", "conj", "sqrt", "multiply", "isZero", "larger", "smaller", "matrix", "ctranspose", "eigs"];
 var createNorm = /* @__PURE__ */ factory(name207, dependencies208, (_ref) => {
-  var typed3 = _ref.typed, abs3 = _ref.abs, add4 = _ref.add, pow3 = _ref.pow, conj2 = _ref.conj, sqrt3 = _ref.sqrt, multiply2 = _ref.multiply, isZero2 = _ref.isZero, larger2 = _ref.larger, smaller2 = _ref.smaller, matrix2 = _ref.matrix, ctranspose2 = _ref.ctranspose, eigs2 = _ref.eigs;
+  var typed3 = _ref.typed, abs3 = _ref.abs, add5 = _ref.add, pow4 = _ref.pow, conj2 = _ref.conj, sqrt3 = _ref.sqrt, multiply2 = _ref.multiply, isZero2 = _ref.isZero, larger2 = _ref.larger, smaller2 = _ref.smaller, matrix2 = _ref.matrix, ctranspose2 = _ref.ctranspose, eigs2 = _ref.eigs;
   return typed3(name207, {
     number: Math.abs,
     Complex: function Complex3(x) {
@@ -25217,9 +25217,9 @@ var createNorm = /* @__PURE__ */ factory(name207, dependencies208, (_ref) => {
       if (!isZero2(p)) {
         var n = 0;
         x.forEach(function(value) {
-          n = add4(pow3(abs3(value), p), n);
+          n = add5(pow4(abs3(value), p), n);
         }, true);
-        return pow3(n, 1 / p);
+        return pow4(n, 1 / p);
       }
       return Number.POSITIVE_INFINITY;
     }
@@ -25228,7 +25228,7 @@ var createNorm = /* @__PURE__ */ factory(name207, dependencies208, (_ref) => {
   function _matrixNormFrobenius(x) {
     var fro = 0;
     x.forEach(function(value, index2) {
-      fro = add4(fro, multiply2(value, conj2(value)));
+      fro = add5(fro, multiply2(value, conj2(value)));
     });
     return abs3(sqrt3(fro));
   }
@@ -25237,7 +25237,7 @@ var createNorm = /* @__PURE__ */ factory(name207, dependencies208, (_ref) => {
     var maxc = 0;
     x.forEach(function(value, index2) {
       var j = index2[1];
-      var cj = add4(c[j] || 0, abs3(value));
+      var cj = add5(c[j] || 0, abs3(value));
       if (larger2(cj, maxc)) {
         maxc = cj;
       }
@@ -25261,7 +25261,7 @@ var createNorm = /* @__PURE__ */ factory(name207, dependencies208, (_ref) => {
     var maxr = 0;
     x.forEach(function(value, index2) {
       var i2 = index2[0];
-      var ri = add4(r[i2] || 0, abs3(value));
+      var ri = add5(r[i2] || 0, abs3(value));
       if (larger2(ri, maxr)) {
         maxr = ri;
       }
@@ -25338,38 +25338,38 @@ var createDot = /* @__PURE__ */ factory(name208, dependencies209, (_ref) => {
     var bdt = isMatrix(b) ? b._datatype || b.getDataType() : void 0;
     var aIsColumn = size2(a).length === 2;
     var bIsColumn = size2(b).length === 2;
-    var add4 = addScalar2;
-    var mul3 = multiplyScalar2;
+    var add5 = addScalar2;
+    var mul4 = multiplyScalar2;
     if (adt && bdt && adt === bdt && typeof adt === "string" && adt !== "mixed") {
       var dt = adt;
-      add4 = typed3.find(addScalar2, [dt, dt]);
-      mul3 = typed3.find(multiplyScalar2, [dt, dt]);
+      add5 = typed3.find(addScalar2, [dt, dt]);
+      mul4 = typed3.find(multiplyScalar2, [dt, dt]);
     }
     if (!aIsColumn && !bIsColumn) {
-      var c = mul3(conj2(adata[0]), bdata[0]);
+      var c = mul4(conj2(adata[0]), bdata[0]);
       for (var i2 = 1; i2 < N; i2++) {
-        c = add4(c, mul3(conj2(adata[i2]), bdata[i2]));
+        c = add5(c, mul4(conj2(adata[i2]), bdata[i2]));
       }
       return c;
     }
     if (!aIsColumn && bIsColumn) {
-      var _c = mul3(conj2(adata[0]), bdata[0][0]);
+      var _c = mul4(conj2(adata[0]), bdata[0][0]);
       for (var _i = 1; _i < N; _i++) {
-        _c = add4(_c, mul3(conj2(adata[_i]), bdata[_i][0]));
+        _c = add5(_c, mul4(conj2(adata[_i]), bdata[_i][0]));
       }
       return _c;
     }
     if (aIsColumn && !bIsColumn) {
-      var _c2 = mul3(conj2(adata[0][0]), bdata[0]);
+      var _c2 = mul4(conj2(adata[0][0]), bdata[0]);
       for (var _i2 = 1; _i2 < N; _i2++) {
-        _c2 = add4(_c2, mul3(conj2(adata[_i2][0]), bdata[_i2]));
+        _c2 = add5(_c2, mul4(conj2(adata[_i2][0]), bdata[_i2]));
       }
       return _c2;
     }
     if (aIsColumn && bIsColumn) {
-      var _c3 = mul3(conj2(adata[0][0]), bdata[0][0]);
+      var _c3 = mul4(conj2(adata[0][0]), bdata[0][0]);
       for (var _i3 = 1; _i3 < N; _i3++) {
-        _c3 = add4(_c3, mul3(conj2(adata[_i3][0]), bdata[_i3][0]));
+        _c3 = add5(_c3, mul4(conj2(adata[_i3][0]), bdata[_i3][0]));
       }
       return _c3;
     }
@@ -25381,23 +25381,23 @@ var createDot = /* @__PURE__ */ factory(name208, dependencies209, (_ref) => {
     var yindex = y._index;
     var yvalues = y._values;
     var c = 0;
-    var add4 = addScalar2;
-    var mul3 = multiplyScalar2;
+    var add5 = addScalar2;
+    var mul4 = multiplyScalar2;
     var i2 = 0;
     var j = 0;
     while (i2 < xindex.length && j < yindex.length) {
-      var I = xindex[i2];
+      var I2 = xindex[i2];
       var J = yindex[j];
-      if (I < J) {
+      if (I2 < J) {
         i2++;
         continue;
       }
-      if (I > J) {
+      if (I2 > J) {
         j++;
         continue;
       }
-      if (I === J) {
-        c = add4(c, mul3(xvalues[i2], yvalues[j]));
+      if (I2 === J) {
+        c = add5(c, mul4(xvalues[i2], yvalues[j]));
         i2++;
         j++;
       }
@@ -25410,7 +25410,7 @@ var createDot = /* @__PURE__ */ factory(name208, dependencies209, (_ref) => {
 var name209 = "trace";
 var dependencies210 = ["typed", "matrix", "add"];
 var createTrace = /* @__PURE__ */ factory(name209, dependencies210, (_ref) => {
-  var typed3 = _ref.typed, matrix2 = _ref.matrix, add4 = _ref.add;
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, add5 = _ref.add;
   return typed3("trace", {
     Array: function _arrayTrace(x) {
       return _denseTrace(matrix2(x));
@@ -25434,7 +25434,7 @@ var createTrace = /* @__PURE__ */ factory(name209, dependencies210, (_ref) => {
         if (rows === cols) {
           var sum3 = 0;
           for (var i2 = 0; i2 < rows; i2++) {
-            sum3 = add4(sum3, data[i2][i2]);
+            sum3 = add5(sum3, data[i2][i2]);
           }
           return sum3;
         } else {
@@ -25461,7 +25461,7 @@ var createTrace = /* @__PURE__ */ factory(name209, dependencies210, (_ref) => {
           for (var k = k0; k < k1; k++) {
             var i2 = index2[k];
             if (i2 === j) {
-              sum3 = add4(sum3, values[k]);
+              sum3 = add5(sum3, values[k]);
               break;
             }
             if (i2 > j) {
@@ -30115,7 +30115,7 @@ var createParse = /* @__PURE__ */ factory(name227, dependencies228, (_ref) => {
     or: true,
     not: true
   };
-  var CONSTANTS3 = {
+  var CONSTANTS4 = {
     true: true,
     false: false,
     null: null,
@@ -30800,8 +30800,8 @@ var createParse = /* @__PURE__ */ factory(name227, dependencies228, (_ref) => {
     if (state.tokenType === TOKENTYPE.SYMBOL || state.tokenType === TOKENTYPE.DELIMITER && state.token in NAMED_DELIMITERS) {
       name324 = state.token;
       getToken(state);
-      if (hasOwnProperty(CONSTANTS3, name324)) {
-        node = new ConstantNode2(CONSTANTS3[name324]);
+      if (hasOwnProperty(CONSTANTS4, name324)) {
+        node = new ConstantNode2(CONSTANTS4[name324]);
       } else if (NUMERIC_CONSTANTS.includes(name324)) {
         node = new ConstantNode2(numeric3(name324, "number"));
       } else {
@@ -31722,7 +31722,7 @@ function csFlip(i2) {
 var name234 = "csAmd";
 var dependencies235 = ["add", "multiply", "transpose"];
 var createCsAmd = /* @__PURE__ */ factory(name234, dependencies235, (_ref) => {
-  var add4 = _ref.add, multiply2 = _ref.multiply, transpose2 = _ref.transpose;
+  var add5 = _ref.add, multiply2 = _ref.multiply, transpose2 = _ref.transpose;
   return function csAmd(order, a) {
     if (!a || order <= 0 || order > 3) {
       return null;
@@ -31974,7 +31974,7 @@ var createCsAmd = /* @__PURE__ */ factory(name234, dependencies235, (_ref) => {
   function _createTargetMatrix(order, a, m, n, dense) {
     var at = transpose2(a);
     if (order === 1 && n === m) {
-      return add4(a, at);
+      return add5(a, at);
     }
     if (order === 2) {
       var tindex = at._index;
@@ -32171,9 +32171,9 @@ var createCsCounts = /* @__PURE__ */ factory(name235, dependencies236, (_ref) =>
 var name236 = "csSqr";
 var dependencies237 = ["add", "multiply", "transpose"];
 var createCsSqr = /* @__PURE__ */ factory(name236, dependencies237, (_ref) => {
-  var add4 = _ref.add, multiply2 = _ref.multiply, transpose2 = _ref.transpose;
+  var add5 = _ref.add, multiply2 = _ref.multiply, transpose2 = _ref.transpose;
   var csAmd = createCsAmd({
-    add: add4,
+    add: add5,
     multiply: multiply2,
     transpose: transpose2
   });
@@ -32508,9 +32508,9 @@ var createCsLu = /* @__PURE__ */ factory(name238, dependencies239, (_ref) => {
 var name239 = "slu";
 var dependencies240 = ["typed", "abs", "add", "multiply", "transpose", "divideScalar", "subtract", "larger", "largerEq", "SparseMatrix"];
 var createSlu = /* @__PURE__ */ factory(name239, dependencies240, (_ref) => {
-  var typed3 = _ref.typed, abs3 = _ref.abs, add4 = _ref.add, multiply2 = _ref.multiply, transpose2 = _ref.transpose, divideScalar2 = _ref.divideScalar, subtract2 = _ref.subtract, larger2 = _ref.larger, largerEq2 = _ref.largerEq, SparseMatrix2 = _ref.SparseMatrix;
+  var typed3 = _ref.typed, abs3 = _ref.abs, add5 = _ref.add, multiply2 = _ref.multiply, transpose2 = _ref.transpose, divideScalar2 = _ref.divideScalar, subtract2 = _ref.subtract, larger2 = _ref.larger, largerEq2 = _ref.largerEq, SparseMatrix2 = _ref.SparseMatrix;
   var csSqr = createCsSqr({
-    add: add4,
+    add: add5,
     multiply: multiply2,
     transpose: transpose2
   });
@@ -32623,7 +32623,7 @@ var createLusolve = /* @__PURE__ */ factory(name240, dependencies241, (_ref) => 
 var name241 = "polynomialRoot";
 var dependencies242 = ["typed", "isZero", "equalScalar", "add", "subtract", "multiply", "divide", "sqrt", "unaryMinus", "cbrt", "typeOf", "im", "re"];
 var createPolynomialRoot = /* @__PURE__ */ factory(name241, dependencies242, (_ref) => {
-  var typed3 = _ref.typed, isZero2 = _ref.isZero, equalScalar2 = _ref.equalScalar, add4 = _ref.add, subtract2 = _ref.subtract, multiply2 = _ref.multiply, divide3 = _ref.divide, sqrt3 = _ref.sqrt, unaryMinus2 = _ref.unaryMinus, cbrt5 = _ref.cbrt, typeOf3 = _ref.typeOf, im2 = _ref.im, re2 = _ref.re;
+  var typed3 = _ref.typed, isZero2 = _ref.isZero, equalScalar2 = _ref.equalScalar, add5 = _ref.add, subtract2 = _ref.subtract, multiply2 = _ref.multiply, divide3 = _ref.divide, sqrt3 = _ref.sqrt, unaryMinus2 = _ref.unaryMinus, cbrt5 = _ref.cbrt, typeOf3 = _ref.typeOf, im2 = _ref.im, re2 = _ref.re;
   return typed3(name241, {
     "number|Complex, ...number|Complex": (constant2, restCoeffs) => {
       var coeffs = [constant2, ...restCoeffs];
@@ -32650,18 +32650,18 @@ var createPolynomialRoot = /* @__PURE__ */ factory(name241, dependencies242, (_r
           var _denom = unaryMinus2(multiply2(3, _a));
           var D0_1 = multiply2(_b, _b);
           var D0_2 = multiply2(3, _a, _c);
-          var D1_1 = add4(multiply2(2, _b, _b, _b), multiply2(27, _a, _a, d));
+          var D1_1 = add5(multiply2(2, _b, _b, _b), multiply2(27, _a, _a, d));
           var D1_2 = multiply2(9, _a, _b, _c);
           if (equalScalar2(D0_1, D0_2) && equalScalar2(D1_1, D1_2)) {
             return [divide3(_b, _denom)];
           }
           var Delta0 = subtract2(D0_1, D0_2);
           var Delta1 = subtract2(D1_1, D1_2);
-          var discriminant1 = add4(multiply2(18, _a, _b, _c, d), multiply2(_b, _b, _c, _c));
-          var discriminant2 = add4(multiply2(4, _b, _b, _b, d), multiply2(4, _a, _c, _c, _c), multiply2(27, _a, _a, d, d));
+          var discriminant1 = add5(multiply2(18, _a, _b, _c, d), multiply2(_b, _b, _c, _c));
+          var discriminant2 = add5(multiply2(4, _b, _b, _b, d), multiply2(4, _a, _c, _c, _c), multiply2(27, _a, _a, d, d));
           if (equalScalar2(discriminant1, discriminant2)) {
             return [
-              divide3(subtract2(multiply2(4, _a, _b, _c), add4(multiply2(9, _a, _a, d), multiply2(_b, _b, _b))), multiply2(_a, Delta0)),
+              divide3(subtract2(multiply2(4, _a, _b, _c), add5(multiply2(9, _a, _a, d), multiply2(_b, _b, _b))), multiply2(_a, Delta0)),
               // simple root
               divide3(subtract2(multiply2(9, _a, d), multiply2(_b, _c)), multiply2(2, Delta0))
               // double root
@@ -32671,10 +32671,10 @@ var createPolynomialRoot = /* @__PURE__ */ factory(name241, dependencies242, (_r
           if (equalScalar2(D0_1, D0_2)) {
             Ccubed = Delta1;
           } else {
-            Ccubed = divide3(add4(Delta1, sqrt3(subtract2(multiply2(Delta1, Delta1), multiply2(4, Delta0, Delta0, Delta0)))), 2);
+            Ccubed = divide3(add5(Delta1, sqrt3(subtract2(multiply2(Delta1, Delta1), multiply2(4, Delta0, Delta0, Delta0)))), 2);
           }
           var allRoots = true;
-          var rawRoots = cbrt5(Ccubed, allRoots).toArray().map((C) => divide3(add4(_b, C, divide3(Delta0, C)), _denom));
+          var rawRoots = cbrt5(Ccubed, allRoots).toArray().map((C) => divide3(add5(_b, C, divide3(Delta0, C)), _denom));
           return rawRoots.map((r) => {
             if (typeOf3(r) === "Complex" && equalScalar2(re2(r), re2(r) + im2(r))) {
               return re2(r);
@@ -36177,7 +36177,7 @@ var createInv = /* @__PURE__ */ factory(name247, dependencies248, (_ref) => {
 var name248 = "pinv";
 var dependencies249 = ["typed", "matrix", "inv", "deepEqual", "equal", "dotDivide", "dot", "ctranspose", "divideScalar", "multiply", "add", "Complex"];
 var createPinv = /* @__PURE__ */ factory(name248, dependencies249, (_ref) => {
-  var typed3 = _ref.typed, matrix2 = _ref.matrix, inv2 = _ref.inv, deepEqual2 = _ref.deepEqual, equal2 = _ref.equal, dotDivide2 = _ref.dotDivide, dot2 = _ref.dot, ctranspose2 = _ref.ctranspose, divideScalar2 = _ref.divideScalar, multiply2 = _ref.multiply, add4 = _ref.add, Complex3 = _ref.Complex;
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, inv2 = _ref.inv, deepEqual2 = _ref.deepEqual, equal2 = _ref.equal, dotDivide2 = _ref.dotDivide, dot2 = _ref.dot, ctranspose2 = _ref.ctranspose, divideScalar2 = _ref.divideScalar, multiply2 = _ref.multiply, add5 = _ref.add, Complex3 = _ref.Complex;
   return typed3(name248, {
     "Array | Matrix": function Array__Matrix(x) {
       var size2 = isMatrix(x) ? x.size() : arraySize(x);
@@ -36253,7 +36253,7 @@ var createPinv = /* @__PURE__ */ factory(name248, dependencies249, (_ref) => {
         if (_i === r) continue;
         val = M[_i][lead];
         for (var _j = 0; _j < cols; _j++) {
-          M[_i][_j] = add4(M[_i][_j], multiply2(-1, multiply2(val, M[r][_j])));
+          M[_i][_j] = add5(M[_i][_j], multiply2(-1, multiply2(val, M[r][_j])));
         }
       }
       lead++;
@@ -36270,10 +36270,10 @@ var createPinv = /* @__PURE__ */ factory(name248, dependencies249, (_ref) => {
     };
   }
   function _isZero(x) {
-    return equal2(add4(x, Complex3(1, 1)), add4(0, Complex3(1, 1)));
+    return equal2(add5(x, Complex3(1, 1)), add5(0, Complex3(1, 1)));
   }
   function _isZeros(arr) {
-    return deepEqual2(add4(arr, Complex3(1, 1)), add4(multiply2(arr, 0), Complex3(1, 1)));
+    return deepEqual2(add5(arr, Complex3(1, 1)), add5(multiply2(arr, 0), Complex3(1, 1)));
   }
 });
 
@@ -36575,15 +36575,15 @@ function createComplexEigs(_ref) {
     for (var i2 = 0; i2 < N; i2++) {
       M[i2] = Array(N).fill(0);
     }
-    var I = 0;
-    for (var sub2 of arr) {
-      var n = sub2.length;
+    var I2 = 0;
+    for (var sub3 of arr) {
+      var n = sub3.length;
       for (var _i6 = 0; _i6 < n; _i6++) {
         for (var j = 0; j < n; j++) {
-          M[I + _i6][I + j] = sub2[_i6][j];
+          M[I2 + _i6][I2 + j] = sub3[_i6][j];
         }
       }
-      I += n;
+      I2 += n;
     }
     return M;
   }
@@ -36661,7 +36661,7 @@ function createComplexEigs(_ref) {
 
 // node_modules/mathjs/lib/esm/function/matrix/eigs/realSymmetric.js
 function createRealSymmetric(_ref) {
-  var config4 = _ref.config, addScalar2 = _ref.addScalar, subtract2 = _ref.subtract, abs3 = _ref.abs, atan4 = _ref.atan, cos3 = _ref.cos, sin3 = _ref.sin, multiplyScalar2 = _ref.multiplyScalar, inv2 = _ref.inv, bignumber2 = _ref.bignumber, multiply2 = _ref.multiply, add4 = _ref.add;
+  var config4 = _ref.config, addScalar2 = _ref.addScalar, subtract2 = _ref.subtract, abs3 = _ref.abs, atan4 = _ref.atan, cos3 = _ref.cos, sin3 = _ref.sin, multiplyScalar2 = _ref.multiplyScalar, inv2 = _ref.inv, bignumber2 = _ref.bignumber, multiply2 = _ref.multiply, add5 = _ref.add;
   function main(arr, N) {
     var prec = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : config4.relTol;
     var type = arguments.length > 3 ? arguments[3] : void 0;
@@ -36786,7 +36786,7 @@ function createRealSymmetric(_ref) {
     var Akj = Array(N).fill(bignumber2(0));
     var csHij = multiply2(bignumber2(2), c, s, Hij[i2][j]);
     var Aii = addScalar2(subtract2(multiplyScalar2(c2, Hij[i2][i2]), csHij), multiplyScalar2(s2, Hij[j][j]));
-    var Ajj = add4(multiplyScalar2(s2, Hij[i2][i2]), csHij, multiplyScalar2(c2, Hij[j][j]));
+    var Ajj = add5(multiplyScalar2(s2, Hij[i2][i2]), csHij, multiplyScalar2(c2, Hij[j][j]));
     for (var k = 0; k < N; k++) {
       Aki[k] = subtract2(multiplyScalar2(c, Hij[i2][k]), multiplyScalar2(s, Hij[j][k]));
       Akj[k] = addScalar2(multiplyScalar2(s, Hij[i2][k]), multiplyScalar2(c, Hij[j][k]));
@@ -36907,7 +36907,7 @@ function createRealSymmetric(_ref) {
 var name249 = "eigs";
 var dependencies250 = ["config", "typed", "matrix", "addScalar", "equalScalar", "isZero", "subtract", "abs", "atan", "cos", "sin", "multiplyScalar", "divideScalar", "inv", "bignumber", "multiply", "add", "larger", "column", "flatten", "number", "complex", "sqrt", "diag", "size", "reshape", "qr", "usolve", "usolveAll", "im", "re", "smaller", "matrixFromColumns", "dot"];
 var createEigs = /* @__PURE__ */ factory(name249, dependencies250, (_ref) => {
-  var config4 = _ref.config, typed3 = _ref.typed, matrix2 = _ref.matrix, addScalar2 = _ref.addScalar, subtract2 = _ref.subtract, equalScalar2 = _ref.equalScalar, isZero2 = _ref.isZero, abs3 = _ref.abs, atan4 = _ref.atan, cos3 = _ref.cos, sin3 = _ref.sin, multiplyScalar2 = _ref.multiplyScalar, divideScalar2 = _ref.divideScalar, inv2 = _ref.inv, bignumber2 = _ref.bignumber, multiply2 = _ref.multiply, add4 = _ref.add, larger2 = _ref.larger, column2 = _ref.column, flatten3 = _ref.flatten, number2 = _ref.number, complex2 = _ref.complex, sqrt3 = _ref.sqrt, diag2 = _ref.diag, size2 = _ref.size, reshape3 = _ref.reshape, qr2 = _ref.qr, usolve2 = _ref.usolve, usolveAll2 = _ref.usolveAll, im2 = _ref.im, re2 = _ref.re, smaller2 = _ref.smaller, matrixFromColumns2 = _ref.matrixFromColumns, dot2 = _ref.dot;
+  var config4 = _ref.config, typed3 = _ref.typed, matrix2 = _ref.matrix, addScalar2 = _ref.addScalar, subtract2 = _ref.subtract, equalScalar2 = _ref.equalScalar, isZero2 = _ref.isZero, abs3 = _ref.abs, atan4 = _ref.atan, cos3 = _ref.cos, sin3 = _ref.sin, multiplyScalar2 = _ref.multiplyScalar, divideScalar2 = _ref.divideScalar, inv2 = _ref.inv, bignumber2 = _ref.bignumber, multiply2 = _ref.multiply, add5 = _ref.add, larger2 = _ref.larger, column2 = _ref.column, flatten3 = _ref.flatten, number2 = _ref.number, complex2 = _ref.complex, sqrt3 = _ref.sqrt, diag2 = _ref.diag, size2 = _ref.size, reshape3 = _ref.reshape, qr2 = _ref.qr, usolve2 = _ref.usolve, usolveAll2 = _ref.usolveAll, im2 = _ref.im, re2 = _ref.re, smaller2 = _ref.smaller, matrixFromColumns2 = _ref.matrixFromColumns, dot2 = _ref.dot;
   var doRealSymmetric = createRealSymmetric({
     config: config4,
     addScalar: addScalar2,
@@ -36923,7 +36923,7 @@ var createEigs = /* @__PURE__ */ factory(name249, dependencies250, (_ref) => {
     bignumber: bignumber2,
     complex: complex2,
     multiply: multiply2,
-    add: add4
+    add: add5
   });
   var doComplexEigs = createComplexEigs({
     config: config4,
@@ -37120,7 +37120,7 @@ var createEigs = /* @__PURE__ */ factory(name249, dependencies250, (_ref) => {
 var name250 = "expm";
 var dependencies251 = ["typed", "abs", "add", "identity", "inv", "multiply"];
 var createExpm = /* @__PURE__ */ factory(name250, dependencies251, (_ref) => {
-  var typed3 = _ref.typed, abs3 = _ref.abs, add4 = _ref.add, identity2 = _ref.identity, inv2 = _ref.inv, multiply2 = _ref.multiply;
+  var typed3 = _ref.typed, abs3 = _ref.abs, add5 = _ref.add, identity2 = _ref.identity, inv2 = _ref.inv, multiply2 = _ref.multiply;
   return typed3(name250, {
     Matrix: function Matrix2(A) {
       var size2 = A.size();
@@ -37145,8 +37145,8 @@ var createExpm = /* @__PURE__ */ factory(name250, dependencies251, (_ref) => {
           alternate = -alternate;
         }
         factor = factor * (q - i2 + 1) / ((2 * q - i2 + 1) * i2);
-        N = add4(N, multiply2(factor, AposToI));
-        D = add4(D, multiply2(factor * alternate, AposToI));
+        N = add5(N, multiply2(factor, AposToI));
+        D = add5(D, multiply2(factor * alternate, AposToI));
       }
       var R = multiply2(inv2(D), N);
       for (var _i = 0; _i < j; _i++) {
@@ -37200,7 +37200,7 @@ var createExpm = /* @__PURE__ */ factory(name250, dependencies251, (_ref) => {
 var name251 = "sqrtm";
 var dependencies252 = ["typed", "abs", "add", "multiply", "map", "sqrt", "subtract", "inv", "size", "max", "identity"];
 var createSqrtm = /* @__PURE__ */ factory(name251, dependencies252, (_ref) => {
-  var typed3 = _ref.typed, abs3 = _ref.abs, add4 = _ref.add, multiply2 = _ref.multiply, map3 = _ref.map, sqrt3 = _ref.sqrt, subtract2 = _ref.subtract, inv2 = _ref.inv, size2 = _ref.size, max3 = _ref.max, identity2 = _ref.identity;
+  var typed3 = _ref.typed, abs3 = _ref.abs, add5 = _ref.add, multiply2 = _ref.multiply, map3 = _ref.map, sqrt3 = _ref.sqrt, subtract2 = _ref.subtract, inv2 = _ref.inv, size2 = _ref.size, max3 = _ref.max, identity2 = _ref.identity;
   var _maxIterations = 1e3;
   var _tolerance = 1e-6;
   function _denmanBeavers(A) {
@@ -37210,8 +37210,8 @@ var createSqrtm = /* @__PURE__ */ factory(name251, dependencies252, (_ref) => {
     var Z = identity2(size2(A));
     do {
       var Yk = Y;
-      Y = multiply2(0.5, add4(Yk, inv2(Z)));
-      Z = multiply2(0.5, add4(Z, inv2(Yk)));
+      Y = multiply2(0.5, add5(Yk, inv2(Z)));
+      Z = multiply2(0.5, add5(Z, inv2(Yk)));
       error = max3(abs3(subtract2(Y, Yk)));
       if (error > _tolerance && ++iterations > _maxIterations) {
         throw new Error("computing square root of matrix: iterative method could not converge");
@@ -37249,7 +37249,7 @@ var createSqrtm = /* @__PURE__ */ factory(name251, dependencies252, (_ref) => {
 var name252 = "sylvester";
 var dependencies253 = ["typed", "schur", "matrixFromColumns", "matrix", "multiply", "range", "concat", "transpose", "index", "subset", "add", "subtract", "identity", "lusolve", "abs"];
 var createSylvester = /* @__PURE__ */ factory(name252, dependencies253, (_ref) => {
-  var typed3 = _ref.typed, schur2 = _ref.schur, matrixFromColumns2 = _ref.matrixFromColumns, matrix2 = _ref.matrix, multiply2 = _ref.multiply, range2 = _ref.range, concat3 = _ref.concat, transpose2 = _ref.transpose, index2 = _ref.index, subset2 = _ref.subset, add4 = _ref.add, subtract2 = _ref.subtract, identity2 = _ref.identity, lusolve2 = _ref.lusolve, abs3 = _ref.abs, config4 = _ref.config;
+  var typed3 = _ref.typed, schur2 = _ref.schur, matrixFromColumns2 = _ref.matrixFromColumns, matrix2 = _ref.matrix, multiply2 = _ref.multiply, range2 = _ref.range, concat3 = _ref.concat, transpose2 = _ref.transpose, index2 = _ref.index, subset2 = _ref.subset, add5 = _ref.add, subtract2 = _ref.subtract, identity2 = _ref.identity, lusolve2 = _ref.lusolve, abs3 = _ref.abs, config4 = _ref.config;
   return typed3(name252, {
     "Matrix, Matrix, Matrix": _sylvester,
     "Array, Matrix, Matrix": function Array_Matrix_Matrix(A, B, C) {
@@ -37292,13 +37292,13 @@ var createSylvester = /* @__PURE__ */ factory(name252, dependencies253, (_ref) =
       if (k < n - 1 && abs3(subset2(G, index2(k + 1, k))) > 1e-5) {
         var RHS = vc(subset2(D, index2(all, [k])), subset2(D, index2(all, [k + 1])));
         for (var j = 0; j < k; j++) {
-          RHS = add4(RHS, vc(multiply2(y[j], subset2(G, index2(j, k))), multiply2(y[j], subset2(G, index2(j, k + 1)))));
+          RHS = add5(RHS, vc(multiply2(y[j], subset2(G, index2(j, k))), multiply2(y[j], subset2(G, index2(j, k + 1)))));
         }
         var gkk = multiply2(identity2(m), multiply2(-1, subset2(G, index2(k, k))));
         var gmk = multiply2(identity2(m), multiply2(-1, subset2(G, index2(k + 1, k))));
         var gkm = multiply2(identity2(m), multiply2(-1, subset2(G, index2(k, k + 1))));
         var gmm = multiply2(identity2(m), multiply2(-1, subset2(G, index2(k + 1, k + 1))));
-        var LHS = vc(hc(add4(F, gkk), gmk), hc(gkm, add4(F, gmm)));
+        var LHS = vc(hc(add5(F, gkk), gmk), hc(gkm, add5(F, gmm)));
         var yAux = lusolve2(LHS, RHS);
         y[k] = yAux.subset(index2(range2(0, m), [0]));
         y[k + 1] = yAux.subset(index2(range2(m, 2 * m), [0]));
@@ -37306,7 +37306,7 @@ var createSylvester = /* @__PURE__ */ factory(name252, dependencies253, (_ref) =
       } else {
         var _RHS = subset2(D, index2(all, [k]));
         for (var _j = 0; _j < k; _j++) {
-          _RHS = add4(_RHS, multiply2(y[_j], subset2(G, index2(_j, k))));
+          _RHS = add5(_RHS, multiply2(y[_j], subset2(G, index2(_j, k))));
         }
         var _gkk = subset2(G, index2(k, k));
         var _LHS = subtract2(F, multiply2(_gkk, identity2(m)));
@@ -37650,7 +37650,7 @@ var createDistance = /* @__PURE__ */ factory(name256, dependencies257, (_ref) =>
 var name257 = "intersect";
 var dependencies258 = ["typed", "config", "abs", "add", "addScalar", "matrix", "multiply", "multiplyScalar", "divideScalar", "subtract", "smaller", "equalScalar", "flatten", "isZero", "isNumeric"];
 var createIntersect = /* @__PURE__ */ factory(name257, dependencies258, (_ref) => {
-  var typed3 = _ref.typed, config4 = _ref.config, abs3 = _ref.abs, add4 = _ref.add, addScalar2 = _ref.addScalar, matrix2 = _ref.matrix, multiply2 = _ref.multiply, multiplyScalar2 = _ref.multiplyScalar, divideScalar2 = _ref.divideScalar, subtract2 = _ref.subtract, smaller2 = _ref.smaller, equalScalar2 = _ref.equalScalar, flatten3 = _ref.flatten, isZero2 = _ref.isZero, isNumeric2 = _ref.isNumeric;
+  var typed3 = _ref.typed, config4 = _ref.config, abs3 = _ref.abs, add5 = _ref.add, addScalar2 = _ref.addScalar, matrix2 = _ref.matrix, multiply2 = _ref.multiply, multiplyScalar2 = _ref.multiplyScalar, divideScalar2 = _ref.divideScalar, subtract2 = _ref.subtract, smaller2 = _ref.smaller, equalScalar2 = _ref.equalScalar, flatten3 = _ref.flatten, isZero2 = _ref.isZero, isNumeric2 = _ref.isNumeric;
   return typed3("intersect", {
     "Array, Array, Array": _AAA,
     "Array, Array, Array, Array": _AAAA,
@@ -37746,7 +37746,7 @@ var createIntersect = /* @__PURE__ */ factory(name257, dependencies258, (_ref) =
     var d20o21 = multiplyScalar2(d2[0], o2[1]);
     var d21o20 = multiplyScalar2(d2[1], o2[0]);
     var t = divideScalar2(addScalar2(subtract2(subtract2(d20o11, d21o10), d20o21), d21o20), det2);
-    return add4(multiply2(d1, t), o1);
+    return add5(multiply2(d1, t), o1);
   }
   function _intersect3dHelper(a, b, c, d, e3, f, g, h, i2, j, k, l) {
     var add1 = multiplyScalar2(subtract2(a, b), subtract2(c, d));
@@ -37798,7 +37798,7 @@ var createIntersect = /* @__PURE__ */ factory(name257, dependencies258, (_ref) =
 var name258 = "sum";
 var dependencies259 = ["typed", "config", "add", "numeric"];
 var createSum = /* @__PURE__ */ factory(name258, dependencies259, (_ref) => {
-  var typed3 = _ref.typed, config4 = _ref.config, add4 = _ref.add, numeric3 = _ref.numeric;
+  var typed3 = _ref.typed, config4 = _ref.config, add5 = _ref.add, numeric3 = _ref.numeric;
   return typed3(name258, {
     // sum([a, b, c, d, ...])
     "Array | Matrix": _sum,
@@ -37816,7 +37816,7 @@ var createSum = /* @__PURE__ */ factory(name258, dependencies259, (_ref) => {
     var sum3;
     deepForEach2(array, function(value) {
       try {
-        sum3 = sum3 === void 0 ? value : add4(sum3, value);
+        sum3 = sum3 === void 0 ? value : add5(sum3, value);
       } catch (err) {
         throw improveErrorMessage(err, "sum", value);
       }
@@ -37831,7 +37831,7 @@ var createSum = /* @__PURE__ */ factory(name258, dependencies259, (_ref) => {
   }
   function _nsumDim(array, dim) {
     try {
-      var sum3 = reduce(array, dim, add4);
+      var sum3 = reduce(array, dim, add5);
       return sum3;
     } catch (err) {
       throw improveErrorMessage(err, "sum");
@@ -37843,7 +37843,7 @@ var createSum = /* @__PURE__ */ factory(name258, dependencies259, (_ref) => {
 var name259 = "cumsum";
 var dependencies260 = ["typed", "add", "unaryPlus"];
 var createCumSum = /* @__PURE__ */ factory(name259, dependencies260, (_ref) => {
-  var typed3 = _ref.typed, add4 = _ref.add, unaryPlus2 = _ref.unaryPlus;
+  var typed3 = _ref.typed, add5 = _ref.add, unaryPlus2 = _ref.unaryPlus;
   return typed3(name259, {
     // sum([a, b, c, d, ...])
     Array: _cumsum,
@@ -37876,7 +37876,7 @@ var createCumSum = /* @__PURE__ */ factory(name259, dependencies260, (_ref) => {
     }
     var sums = [unaryPlus2(array[0])];
     for (var i2 = 1; i2 < array.length; ++i2) {
-      sums.push(add4(sums[i2 - 1], array[i2]));
+      sums.push(add5(sums[i2 - 1], array[i2]));
     }
     return sums;
   }
@@ -37919,7 +37919,7 @@ var createCumSum = /* @__PURE__ */ factory(name259, dependencies260, (_ref) => {
 var name260 = "mean";
 var dependencies261 = ["typed", "add", "divide"];
 var createMean = /* @__PURE__ */ factory(name260, dependencies261, (_ref) => {
-  var typed3 = _ref.typed, add4 = _ref.add, divide3 = _ref.divide;
+  var typed3 = _ref.typed, add5 = _ref.add, divide3 = _ref.divide;
   return typed3(name260, {
     // mean([a, b, c, d, ...])
     "Array | Matrix": _mean,
@@ -37935,7 +37935,7 @@ var createMean = /* @__PURE__ */ factory(name260, dependencies261, (_ref) => {
   });
   function _nmeanDim(array, dim) {
     try {
-      var sum3 = reduce(array, dim, add4);
+      var sum3 = reduce(array, dim, add5);
       var s = Array.isArray(array) ? arraySize(array) : array.size();
       return divide3(sum3, s[dim]);
     } catch (err) {
@@ -37947,7 +37947,7 @@ var createMean = /* @__PURE__ */ factory(name260, dependencies261, (_ref) => {
     var num2 = 0;
     deepForEach2(array, function(value) {
       try {
-        sum3 = sum3 === void 0 ? value : add4(sum3, value);
+        sum3 = sum3 === void 0 ? value : add5(sum3, value);
         num2++;
       } catch (err) {
         throw improveErrorMessage(err, "mean", value);
@@ -37964,7 +37964,7 @@ var createMean = /* @__PURE__ */ factory(name260, dependencies261, (_ref) => {
 var name261 = "median";
 var dependencies262 = ["typed", "add", "unaryPlus", "divide", "compare", "partitionSelect"];
 var createMedian = /* @__PURE__ */ factory(name261, dependencies262, (_ref) => {
-  var typed3 = _ref.typed, add4 = _ref.add, unaryPlus2 = _ref.unaryPlus, divide3 = _ref.divide, compare2 = _ref.compare, partitionSelect2 = _ref.partitionSelect;
+  var typed3 = _ref.typed, add5 = _ref.add, unaryPlus2 = _ref.unaryPlus, divide3 = _ref.divide, compare2 = _ref.compare, partitionSelect2 = _ref.partitionSelect;
   function _median(array) {
     try {
       array = flatten(array.valueOf());
@@ -37981,7 +37981,7 @@ var createMedian = /* @__PURE__ */ factory(name261, dependencies262, (_ref) => {
             left = array[i2];
           }
         }
-        var sum3 = add4(left, right);
+        var sum3 = add5(left, right);
         return divide3(sum3, typeof sum3 === "bigint" ? 2n : 2);
       } else {
         var m = partitionSelect2(array, (num2 - 1) / 2);
@@ -38046,7 +38046,7 @@ var DEFAULT_NORMALIZATION = "unbiased";
 var name263 = "variance";
 var dependencies264 = ["typed", "add", "subtract", "multiply", "divide", "mapSlices", "isNaN"];
 var createVariance = /* @__PURE__ */ factory(name263, dependencies264, (_ref) => {
-  var typed3 = _ref.typed, add4 = _ref.add, subtract2 = _ref.subtract, multiply2 = _ref.multiply, divide3 = _ref.divide, mapSlices2 = _ref.mapSlices, mathIsNaN = _ref.isNaN;
+  var typed3 = _ref.typed, add5 = _ref.add, subtract2 = _ref.subtract, multiply2 = _ref.multiply, divide3 = _ref.divide, mapSlices2 = _ref.mapSlices, mathIsNaN = _ref.isNaN;
   return typed3(name263, {
     // variance([a, b, c, d, ...])
     "Array | Matrix": function Array__Matrix(array) {
@@ -38073,7 +38073,7 @@ var createVariance = /* @__PURE__ */ factory(name263, dependencies264, (_ref) =>
     }
     deepForEach2(array, function(value) {
       try {
-        sum3 = sum3 === void 0 ? value : add4(sum3, value);
+        sum3 = sum3 === void 0 ? value : add5(sum3, value);
         num2++;
       } catch (err) {
         throw improveErrorMessage(err, "variance", value);
@@ -38084,7 +38084,7 @@ var createVariance = /* @__PURE__ */ factory(name263, dependencies264, (_ref) =>
     sum3 = void 0;
     deepForEach2(array, function(value) {
       var diff2 = subtract2(value, mean2);
-      sum3 = sum3 === void 0 ? multiply2(diff2, diff2) : add4(sum3, multiply2(diff2, diff2));
+      sum3 = sum3 === void 0 ? multiply2(diff2, diff2) : add5(sum3, multiply2(diff2, diff2));
     });
     if (mathIsNaN(sum3)) {
       return sum3;
@@ -38118,7 +38118,7 @@ var createVariance = /* @__PURE__ */ factory(name263, dependencies264, (_ref) =>
 var name264 = "quantileSeq";
 var dependencies265 = ["typed", "?bignumber", "add", "subtract", "divide", "multiply", "partitionSelect", "compare", "isInteger", "smaller", "smallerEq", "larger", "mapSlices"];
 var createQuantileSeq = /* @__PURE__ */ factory(name264, dependencies265, (_ref) => {
-  var typed3 = _ref.typed, bignumber2 = _ref.bignumber, add4 = _ref.add, subtract2 = _ref.subtract, divide3 = _ref.divide, multiply2 = _ref.multiply, partitionSelect2 = _ref.partitionSelect, compare2 = _ref.compare, isInteger4 = _ref.isInteger, smaller2 = _ref.smaller, smallerEq2 = _ref.smallerEq, larger2 = _ref.larger, mapSlices2 = _ref.mapSlices;
+  var typed3 = _ref.typed, bignumber2 = _ref.bignumber, add5 = _ref.add, subtract2 = _ref.subtract, divide3 = _ref.divide, multiply2 = _ref.multiply, partitionSelect2 = _ref.partitionSelect, compare2 = _ref.compare, isInteger4 = _ref.isInteger, smaller2 = _ref.smaller, smallerEq2 = _ref.smallerEq, larger2 = _ref.larger, mapSlices2 = _ref.mapSlices;
   return typed3(name264, {
     "Array | Matrix, number | BigNumber": (data, p) => _quantileSeqProbNumber(data, p, false),
     "Array | Matrix, number | BigNumber, number": (data, prob, dim) => _quantileSeqDim(data, prob, false, dim, _quantileSeqProbNumber),
@@ -38148,7 +38148,7 @@ var createQuantileSeq = /* @__PURE__ */ factory(name264, dependencies265, (_ref)
       if (larger2(probOrN, 4294967295)) {
         throw new Error("N must be less than or equal to 2^32-1, as that is the maximum length of an Array");
       }
-      var nPlusOne = add4(probOrN, 1);
+      var nPlusOne = add5(probOrN, 1);
       probArr = [];
       for (var i2 = 0; smaller2(i2, probOrN); i2++) {
         var prob = divide3(i2 + 1, nPlusOne);
@@ -38192,7 +38192,7 @@ var createQuantileSeq = /* @__PURE__ */ factory(name264, dependencies265, (_ref)
         }
       }
     }
-    return add4(multiply2(left, subtract2(1, fracPart)), multiply2(right, fracPart));
+    return add5(multiply2(left, subtract2(1, fracPart)), multiply2(right, fracPart));
   }
 });
 
@@ -38240,7 +38240,7 @@ var createStd = /* @__PURE__ */ factory(name265, dependencies266, (_ref) => {
 var name266 = "corr";
 var dependencies267 = ["typed", "matrix", "mean", "sqrt", "sum", "add", "subtract", "multiply", "pow", "divide"];
 var createCorr = /* @__PURE__ */ factory(name266, dependencies267, (_ref) => {
-  var typed3 = _ref.typed, matrix2 = _ref.matrix, sqrt3 = _ref.sqrt, sum3 = _ref.sum, add4 = _ref.add, subtract2 = _ref.subtract, multiply2 = _ref.multiply, pow3 = _ref.pow, divide3 = _ref.divide;
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, sqrt3 = _ref.sqrt, sum3 = _ref.sum, add5 = _ref.add, subtract2 = _ref.subtract, multiply2 = _ref.multiply, pow4 = _ref.pow, divide3 = _ref.divide;
   return typed3(name266, {
     "Array, Array": function Array_Array(A, B) {
       return _corr(A, B);
@@ -38274,11 +38274,11 @@ var createCorr = /* @__PURE__ */ factory(name266, dependencies267, (_ref) => {
     var n = A.length;
     var sumX = sum3(A);
     var sumY = sum3(B);
-    var sumXY = A.reduce((acc, x, index2) => add4(acc, multiply2(x, B[index2])), 0);
-    var sumXSquare = sum3(A.map((x) => pow3(x, 2)));
-    var sumYSquare = sum3(B.map((y) => pow3(y, 2)));
+    var sumXY = A.reduce((acc, x, index2) => add5(acc, multiply2(x, B[index2])), 0);
+    var sumXSquare = sum3(A.map((x) => pow4(x, 2)));
+    var sumYSquare = sum3(B.map((y) => pow4(y, 2)));
     var numerator = subtract2(multiply2(n, sumXY), multiply2(sumX, sumY));
-    var denominator = sqrt3(multiply2(subtract2(multiply2(n, sumXSquare), pow3(sumX, 2)), subtract2(multiply2(n, sumYSquare), pow3(sumY, 2))));
+    var denominator = sqrt3(multiply2(subtract2(multiply2(n, sumXSquare), pow4(sumX, 2)), subtract2(multiply2(n, sumYSquare), pow4(sumY, 2))));
     return divide3(numerator, denominator);
   }
 });
@@ -38427,7 +38427,7 @@ function isPositiveInteger2(n) {
 var name270 = "gamma";
 var dependencies271 = ["typed", "config", "multiplyScalar", "pow", "BigNumber", "Complex"];
 var createGamma = /* @__PURE__ */ factory(name270, dependencies271, (_ref) => {
-  var typed3 = _ref.typed, config4 = _ref.config, multiplyScalar2 = _ref.multiplyScalar, pow3 = _ref.pow, _BigNumber = _ref.BigNumber, Complex3 = _ref.Complex;
+  var typed3 = _ref.typed, config4 = _ref.config, multiplyScalar2 = _ref.multiplyScalar, pow4 = _ref.pow, _BigNumber = _ref.BigNumber, Complex3 = _ref.Complex;
   function gammaComplex(n) {
     if (n.im === 0) {
       return gammaNumber(n.re);
@@ -38629,7 +38629,7 @@ var createKldivergence = /* @__PURE__ */ factory(name273, dependencies274, (_ref
 var name274 = "multinomial";
 var dependencies275 = ["typed", "add", "multiply", "combinations", "isInteger", "isNegative", "size"];
 var createMultinomial = /* @__PURE__ */ factory(name274, dependencies275, (_ref) => {
-  var typed3 = _ref.typed, add4 = _ref.add, multiply2 = _ref.multiply, combinations2 = _ref.combinations, isInteger4 = _ref.isInteger, isNegative2 = _ref.isNegative, size2 = _ref.size;
+  var typed3 = _ref.typed, add5 = _ref.add, multiply2 = _ref.multiply, combinations2 = _ref.combinations, isInteger4 = _ref.isInteger, isNegative2 = _ref.isNegative, size2 = _ref.size;
   function nonnegativeInteger(ai) {
     if (!isInteger4(ai) || isNegative2(ai)) {
       throw new TypeError("Nonnegative integer value expected in function multinomial, " + "but got ".concat(ai));
@@ -38655,7 +38655,7 @@ var createMultinomial = /* @__PURE__ */ factory(name274, dependencies275, (_ref)
     var result = combinations2(sum3, sum3);
     for (var i2 = 1; i2 < entries.length; i2++) {
       var ai = nonnegativeInteger(entries[i2]);
-      sum3 = add4(sum3, ai);
+      sum3 = add5(sum3, ai);
       result = multiply2(result, combinations2(sum3, ai));
     }
     return result;
@@ -38908,7 +38908,7 @@ var createRandomInt = /* @__PURE__ */ factory(name278, dependencies279, (_ref) =
 var name279 = "stirlingS2";
 var dependencies280 = ["typed", "addScalar", "subtractScalar", "multiplyScalar", "divideScalar", "pow", "factorial", "combinations", "isNegative", "isInteger", "number", "?bignumber", "?bigint", "larger", "typeOf"];
 var createStirlingS2 = /* @__PURE__ */ factory(name279, dependencies280, (_ref) => {
-  var typed3 = _ref.typed, addScalar2 = _ref.addScalar, subtractScalar2 = _ref.subtractScalar, multiplyScalar2 = _ref.multiplyScalar, divideScalar2 = _ref.divideScalar, pow3 = _ref.pow, factorial2 = _ref.factorial, combinations2 = _ref.combinations, isNegative2 = _ref.isNegative, isInteger4 = _ref.isInteger, number2 = _ref.number, bignumber2 = _ref.bignumber, bigint2 = _ref.bigint, larger2 = _ref.larger, typeOf3 = _ref.typeOf;
+  var typed3 = _ref.typed, addScalar2 = _ref.addScalar, subtractScalar2 = _ref.subtractScalar, multiplyScalar2 = _ref.multiplyScalar, divideScalar2 = _ref.divideScalar, pow4 = _ref.pow, factorial2 = _ref.factorial, combinations2 = _ref.combinations, isNegative2 = _ref.isNegative, isInteger4 = _ref.isInteger, number2 = _ref.number, bignumber2 = _ref.bignumber, bigint2 = _ref.bigint, larger2 = _ref.larger, typeOf3 = _ref.typeOf;
   var caches = {
     number: [],
     bignumber: [],
@@ -39235,21 +39235,21 @@ var createUtil = /* @__PURE__ */ factory(name284, dependencies285, (_ref) => {
   }
   function allChildren(node, context) {
     var op;
-    var children = [];
+    var children2 = [];
     var _findChildren = function findChildren(node2) {
       for (var i2 = 0; i2 < node2.args.length; i2++) {
         var child = node2.args[i2];
         if (isOperatorNode(child) && op === child.op) {
           _findChildren(child);
         } else {
-          children.push(child);
+          children2.push(child);
         }
       }
     };
     if (isAssociative(node, context)) {
       op = node.op;
       _findChildren(node);
-      return children;
+      return children2;
     } else {
       return node.args;
     }
@@ -40628,7 +40628,7 @@ var createSimplifyConstant = /* @__PURE__ */ factory(name286, dependencies287, (
 var name287 = "simplifyCore";
 var dependencies288 = ["typed", "parse", "equal", "isZero", "add", "subtract", "multiply", "divide", "pow", "AccessorNode", "ArrayNode", "ConstantNode", "FunctionNode", "IndexNode", "ObjectNode", "OperatorNode", "ParenthesisNode", "SymbolNode"];
 var createSimplifyCore = /* @__PURE__ */ factory(name287, dependencies288, (_ref) => {
-  var typed3 = _ref.typed, parse4 = _ref.parse, equal2 = _ref.equal, isZero2 = _ref.isZero, add4 = _ref.add, subtract2 = _ref.subtract, multiply2 = _ref.multiply, divide3 = _ref.divide, pow3 = _ref.pow, AccessorNode2 = _ref.AccessorNode, ArrayNode2 = _ref.ArrayNode, ConstantNode2 = _ref.ConstantNode, FunctionNode2 = _ref.FunctionNode, IndexNode2 = _ref.IndexNode, ObjectNode2 = _ref.ObjectNode, OperatorNode2 = _ref.OperatorNode, ParenthesisNode2 = _ref.ParenthesisNode, SymbolNode2 = _ref.SymbolNode;
+  var typed3 = _ref.typed, parse4 = _ref.parse, equal2 = _ref.equal, isZero2 = _ref.isZero, add5 = _ref.add, subtract2 = _ref.subtract, multiply2 = _ref.multiply, divide3 = _ref.divide, pow4 = _ref.pow, AccessorNode2 = _ref.AccessorNode, ArrayNode2 = _ref.ArrayNode, ConstantNode2 = _ref.ConstantNode, FunctionNode2 = _ref.FunctionNode, IndexNode2 = _ref.IndexNode, ObjectNode2 = _ref.ObjectNode, OperatorNode2 = _ref.OperatorNode, ParenthesisNode2 = _ref.ParenthesisNode, SymbolNode2 = _ref.SymbolNode;
   var node0 = new ConstantNode2(0);
   var node1 = new ConstantNode2(1);
   var nodeT = new ConstantNode2(true);
@@ -41027,18 +41027,18 @@ var createDerivative = /* @__PURE__ */ factory(name290, dependencies291, (_ref) 
       }
       var arg0 = node.args[0];
       var arg1;
-      var div3 = false;
+      var div4 = false;
       var negative = false;
       var funcDerivative;
       switch (node.name) {
         case "cbrt":
-          div3 = true;
+          div4 = true;
           funcDerivative = new OperatorNode2("*", "multiply", [createConstantNode2(3), new OperatorNode2("^", "pow", [arg0, new OperatorNode2("/", "divide", [createConstantNode2(2), createConstantNode2(3)])])]);
           break;
         case "sqrt":
         case "nthRoot":
           if (node.args.length === 1) {
-            div3 = true;
+            div4 = true;
             funcDerivative = new OperatorNode2("*", "multiply", [createConstantNode2(2), new FunctionNode2("sqrt", [arg0])]);
           } else if (node.args.length === 2) {
             arg1 = new OperatorNode2("/", "divide", [createConstantNode2(1), node.args[1]]);
@@ -41051,10 +41051,10 @@ var createDerivative = /* @__PURE__ */ factory(name290, dependencies291, (_ref) 
         case "log":
           if (!arg1 && node.args.length === 1) {
             funcDerivative = arg0.clone();
-            div3 = true;
+            div4 = true;
           } else if (node.args.length === 1 && arg1 || node.args.length === 2 && isConst(node.args[1])) {
             funcDerivative = new OperatorNode2("*", "multiply", [arg0.clone(), new FunctionNode2("log", [arg1 || node.args[1]])]);
-            div3 = true;
+            div4 = true;
           } else if (node.args.length === 2) {
             return _derivative(new OperatorNode2("/", "divide", [new FunctionNode2("log", [arg0]), new FunctionNode2("log", [node.args[1]])]), isConst);
           }
@@ -41088,29 +41088,29 @@ var createDerivative = /* @__PURE__ */ factory(name290, dependencies291, (_ref) 
           funcDerivative = new OperatorNode2("^", "pow", [new FunctionNode2("csc", [arg0.clone()]), createConstantNode2(2)]);
           break;
         case "asin":
-          div3 = true;
+          div4 = true;
           funcDerivative = new FunctionNode2("sqrt", [new OperatorNode2("-", "subtract", [createConstantNode2(1), new OperatorNode2("^", "pow", [arg0.clone(), createConstantNode2(2)])])]);
           break;
         case "acos":
-          div3 = true;
+          div4 = true;
           negative = true;
           funcDerivative = new FunctionNode2("sqrt", [new OperatorNode2("-", "subtract", [createConstantNode2(1), new OperatorNode2("^", "pow", [arg0.clone(), createConstantNode2(2)])])]);
           break;
         case "atan":
-          div3 = true;
+          div4 = true;
           funcDerivative = new OperatorNode2("+", "add", [new OperatorNode2("^", "pow", [arg0.clone(), createConstantNode2(2)]), createConstantNode2(1)]);
           break;
         case "asec":
-          div3 = true;
+          div4 = true;
           funcDerivative = new OperatorNode2("*", "multiply", [new FunctionNode2("abs", [arg0.clone()]), new FunctionNode2("sqrt", [new OperatorNode2("-", "subtract", [new OperatorNode2("^", "pow", [arg0.clone(), createConstantNode2(2)]), createConstantNode2(1)])])]);
           break;
         case "acsc":
-          div3 = true;
+          div4 = true;
           negative = true;
           funcDerivative = new OperatorNode2("*", "multiply", [new FunctionNode2("abs", [arg0.clone()]), new FunctionNode2("sqrt", [new OperatorNode2("-", "subtract", [new OperatorNode2("^", "pow", [arg0.clone(), createConstantNode2(2)]), createConstantNode2(1)])])]);
           break;
         case "acot":
-          div3 = true;
+          div4 = true;
           negative = true;
           funcDerivative = new OperatorNode2("+", "add", [new OperatorNode2("^", "pow", [arg0.clone(), createConstantNode2(2)]), createConstantNode2(1)]);
           break;
@@ -41136,29 +41136,29 @@ var createDerivative = /* @__PURE__ */ factory(name290, dependencies291, (_ref) 
           funcDerivative = new OperatorNode2("^", "pow", [new FunctionNode2("csch", [arg0.clone()]), createConstantNode2(2)]);
           break;
         case "asinh":
-          div3 = true;
+          div4 = true;
           funcDerivative = new FunctionNode2("sqrt", [new OperatorNode2("+", "add", [new OperatorNode2("^", "pow", [arg0.clone(), createConstantNode2(2)]), createConstantNode2(1)])]);
           break;
         case "acosh":
-          div3 = true;
+          div4 = true;
           funcDerivative = new FunctionNode2("sqrt", [new OperatorNode2("-", "subtract", [new OperatorNode2("^", "pow", [arg0.clone(), createConstantNode2(2)]), createConstantNode2(1)])]);
           break;
         case "atanh":
-          div3 = true;
+          div4 = true;
           funcDerivative = new OperatorNode2("-", "subtract", [createConstantNode2(1), new OperatorNode2("^", "pow", [arg0.clone(), createConstantNode2(2)])]);
           break;
         case "asech":
-          div3 = true;
+          div4 = true;
           negative = true;
           funcDerivative = new OperatorNode2("*", "multiply", [arg0.clone(), new FunctionNode2("sqrt", [new OperatorNode2("-", "subtract", [createConstantNode2(1), new OperatorNode2("^", "pow", [arg0.clone(), createConstantNode2(2)])])])]);
           break;
         case "acsch":
-          div3 = true;
+          div4 = true;
           negative = true;
           funcDerivative = new OperatorNode2("*", "multiply", [new FunctionNode2("abs", [arg0.clone()]), new FunctionNode2("sqrt", [new OperatorNode2("+", "add", [new OperatorNode2("^", "pow", [arg0.clone(), createConstantNode2(2)]), createConstantNode2(1)])])]);
           break;
         case "acoth":
-          div3 = true;
+          div4 = true;
           funcDerivative = new OperatorNode2("-", "subtract", [createConstantNode2(1), new OperatorNode2("^", "pow", [arg0.clone(), createConstantNode2(2)])]);
           break;
         case "abs":
@@ -41170,7 +41170,7 @@ var createDerivative = /* @__PURE__ */ factory(name290, dependencies291, (_ref) 
           throw new Error('Cannot process function "' + node.name + '" in derivative: the function is not supported, undefined, or the number of arguments passed to it are not supported');
       }
       var op, func;
-      if (div3) {
+      if (div4) {
         op = "/";
         func = "divide";
       } else {
@@ -41265,7 +41265,7 @@ var createDerivative = /* @__PURE__ */ factory(name290, dependencies291, (_ref) 
 var name291 = "rationalize";
 var dependencies292 = ["config", "typed", "equal", "isZero", "add", "subtract", "multiply", "divide", "pow", "parse", "simplifyConstant", "simplifyCore", "simplify", "?bignumber", "?fraction", "mathWithTransform", "matrix", "AccessorNode", "ArrayNode", "ConstantNode", "FunctionNode", "IndexNode", "ObjectNode", "OperatorNode", "SymbolNode", "ParenthesisNode"];
 var createRationalize = /* @__PURE__ */ factory(name291, dependencies292, (_ref) => {
-  var config4 = _ref.config, typed3 = _ref.typed, equal2 = _ref.equal, isZero2 = _ref.isZero, add4 = _ref.add, subtract2 = _ref.subtract, multiply2 = _ref.multiply, divide3 = _ref.divide, pow3 = _ref.pow, parse4 = _ref.parse, simplifyConstant2 = _ref.simplifyConstant, simplifyCore2 = _ref.simplifyCore, simplify2 = _ref.simplify, fraction2 = _ref.fraction, bignumber2 = _ref.bignumber, mathWithTransform2 = _ref.mathWithTransform, matrix2 = _ref.matrix, AccessorNode2 = _ref.AccessorNode, ArrayNode2 = _ref.ArrayNode, ConstantNode2 = _ref.ConstantNode, FunctionNode2 = _ref.FunctionNode, IndexNode2 = _ref.IndexNode, ObjectNode2 = _ref.ObjectNode, OperatorNode2 = _ref.OperatorNode, SymbolNode2 = _ref.SymbolNode, ParenthesisNode2 = _ref.ParenthesisNode;
+  var config4 = _ref.config, typed3 = _ref.typed, equal2 = _ref.equal, isZero2 = _ref.isZero, add5 = _ref.add, subtract2 = _ref.subtract, multiply2 = _ref.multiply, divide3 = _ref.divide, pow4 = _ref.pow, parse4 = _ref.parse, simplifyConstant2 = _ref.simplifyConstant, simplifyCore2 = _ref.simplifyCore, simplify2 = _ref.simplify, fraction2 = _ref.fraction, bignumber2 = _ref.bignumber, mathWithTransform2 = _ref.mathWithTransform, matrix2 = _ref.matrix, AccessorNode2 = _ref.AccessorNode, ArrayNode2 = _ref.ArrayNode, ConstantNode2 = _ref.ConstantNode, FunctionNode2 = _ref.FunctionNode, IndexNode2 = _ref.IndexNode, ObjectNode2 = _ref.ObjectNode, OperatorNode2 = _ref.OperatorNode, SymbolNode2 = _ref.SymbolNode, ParenthesisNode2 = _ref.ParenthesisNode;
   function _rationalize(expr) {
     var scope = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {};
     var detailed = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : false;
@@ -41834,7 +41834,7 @@ var createRationalize = /* @__PURE__ */ factory(name291, dependencies292, (_ref)
 var name292 = "zpk2tf";
 var dependencies293 = ["typed", "add", "multiply", "Complex", "number"];
 var createZpk2tf = /* @__PURE__ */ factory(name292, dependencies293, (_ref) => {
-  var typed3 = _ref.typed, add4 = _ref.add, multiply2 = _ref.multiply, Complex3 = _ref.Complex, number2 = _ref.number;
+  var typed3 = _ref.typed, add5 = _ref.add, multiply2 = _ref.multiply, Complex3 = _ref.Complex, number2 = _ref.number;
   return typed3(name292, {
     "Array,Array,number": function ArrayArrayNumber(z, p, k) {
       return _zpk2tf(z, p, k);
@@ -41879,7 +41879,7 @@ var createZpk2tf = /* @__PURE__ */ factory(name292, dependencies293, (_ref) => {
       c[i2] = Complex3(0, 0);
       for (var j = 0; j < a.length; j++) {
         if (i2 - j >= 0 && i2 - j < b.length) {
-          c[i2] = add4(c[i2], multiply2(a[j], b[i2 - j]));
+          c[i2] = add5(c[i2], multiply2(a[j], b[i2 - j]));
         }
       }
     }
@@ -41891,7 +41891,7 @@ var createZpk2tf = /* @__PURE__ */ factory(name292, dependencies293, (_ref) => {
 var name293 = "freqz";
 var dependencies294 = ["typed", "add", "multiply", "Complex", "divide", "matrix"];
 var createFreqz = /* @__PURE__ */ factory(name293, dependencies294, (_ref) => {
-  var typed3 = _ref.typed, add4 = _ref.add, multiply2 = _ref.multiply, Complex3 = _ref.Complex, divide3 = _ref.divide, matrix2 = _ref.matrix;
+  var typed3 = _ref.typed, add5 = _ref.add, multiply2 = _ref.multiply, Complex3 = _ref.Complex, divide3 = _ref.divide, matrix2 = _ref.matrix;
   return typed3(name293, {
     "Array, Array": function Array_Array(b, a) {
       var w = createBins(512);
@@ -41941,10 +41941,10 @@ var createFreqz = /* @__PURE__ */ factory(name293, dependencies294, (_ref) => {
       var sumNum = Complex3(0, 0);
       var sumDen = Complex3(0, 0);
       for (var j = 0; j < b.length; j++) {
-        sumNum = add4(sumNum, multiply2(b[j], Complex3(Math.cos(-j * w[i2]), Math.sin(-j * w[i2]))));
+        sumNum = add5(sumNum, multiply2(b[j], Complex3(Math.cos(-j * w[i2]), Math.sin(-j * w[i2]))));
       }
       for (var _j = 0; _j < a.length; _j++) {
-        sumDen = add4(sumDen, multiply2(a[_j], Complex3(Math.cos(-_j * w[i2]), Math.sin(-_j * w[i2]))));
+        sumDen = add5(sumDen, multiply2(a[_j], Complex3(Math.cos(-_j * w[i2]), Math.sin(-_j * w[i2]))));
       }
       num2.push(sumNum);
       den2.push(sumDen);
@@ -42520,10 +42520,10 @@ var createMaxTransform = /* @__PURE__ */ factory(name303, dependencies304, (_ref
 var name304 = "mean";
 var dependencies305 = ["typed", "add", "divide"];
 var createMeanTransform = /* @__PURE__ */ factory(name304, dependencies305, (_ref) => {
-  var typed3 = _ref.typed, add4 = _ref.add, divide3 = _ref.divide;
+  var typed3 = _ref.typed, add5 = _ref.add, divide3 = _ref.divide;
   var mean2 = createMean({
     typed: typed3,
-    add: add4,
+    add: add5,
     divide: divide3
   });
   return typed3("mean", {
@@ -42570,7 +42570,7 @@ var createMinTransform = /* @__PURE__ */ factory(name305, dependencies306, (_ref
 var name306 = "range";
 var dependencies307 = ["typed", "config", "?matrix", "?bignumber", "equal", "smaller", "smallerEq", "larger", "largerEq", "add", "isZero", "isPositive"];
 var createRangeTransform = /* @__PURE__ */ factory(name306, dependencies307, (_ref) => {
-  var typed3 = _ref.typed, config4 = _ref.config, matrix2 = _ref.matrix, bignumber2 = _ref.bignumber, equal2 = _ref.equal, smaller2 = _ref.smaller, smallerEq2 = _ref.smallerEq, larger2 = _ref.larger, largerEq2 = _ref.largerEq, add4 = _ref.add, isZero2 = _ref.isZero, isPositive2 = _ref.isPositive;
+  var typed3 = _ref.typed, config4 = _ref.config, matrix2 = _ref.matrix, bignumber2 = _ref.bignumber, equal2 = _ref.equal, smaller2 = _ref.smaller, smallerEq2 = _ref.smallerEq, larger2 = _ref.larger, largerEq2 = _ref.largerEq, add5 = _ref.add, isZero2 = _ref.isZero, isPositive2 = _ref.isPositive;
   var range2 = createRange({
     typed: typed3,
     config: config4,
@@ -42581,7 +42581,7 @@ var createRangeTransform = /* @__PURE__ */ factory(name306, dependencies307, (_r
     smallerEq: smallerEq2,
     larger: larger2,
     largerEq: largerEq2,
-    add: add4,
+    add: add5,
     isZero: isZero2,
     isPositive: isPositive2
   });
@@ -42632,12 +42632,12 @@ var createRowTransform = /* @__PURE__ */ factory(name307, dependencies308, (_ref
 var name308 = "subset";
 var dependencies309 = ["typed", "matrix", "zeros", "add"];
 var createSubsetTransform = /* @__PURE__ */ factory(name308, dependencies309, (_ref) => {
-  var typed3 = _ref.typed, matrix2 = _ref.matrix, zeros3 = _ref.zeros, add4 = _ref.add;
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, zeros3 = _ref.zeros, add5 = _ref.add;
   var subset2 = createSubset({
     typed: typed3,
     matrix: matrix2,
     zeros: zeros3,
-    add: add4
+    add: add5
   });
   return typed3("subset", {
     "...any": function any(args) {
@@ -42737,11 +42737,11 @@ var createStdTransform = /* @__PURE__ */ factory(name311, dependencies312, (_ref
 var name312 = "sum";
 var dependencies313 = ["typed", "config", "add", "numeric"];
 var createSumTransform = /* @__PURE__ */ factory(name312, dependencies313, (_ref) => {
-  var typed3 = _ref.typed, config4 = _ref.config, add4 = _ref.add, numeric3 = _ref.numeric;
+  var typed3 = _ref.typed, config4 = _ref.config, add5 = _ref.add, numeric3 = _ref.numeric;
   var sum3 = createSum({
     typed: typed3,
     config: config4,
-    add: add4,
+    add: add5,
     numeric: numeric3
   });
   return typed3(name312, {
@@ -42762,11 +42762,11 @@ var createSumTransform = /* @__PURE__ */ factory(name312, dependencies313, (_ref
 var name313 = "quantileSeq";
 var dependencies314 = ["typed", "bignumber", "add", "subtract", "divide", "multiply", "partitionSelect", "compare", "isInteger", "smaller", "smallerEq", "larger", "mapSlices"];
 var createQuantileSeqTransform = /* @__PURE__ */ factory(name313, dependencies314, (_ref) => {
-  var typed3 = _ref.typed, bignumber2 = _ref.bignumber, add4 = _ref.add, subtract2 = _ref.subtract, divide3 = _ref.divide, multiply2 = _ref.multiply, partitionSelect2 = _ref.partitionSelect, compare2 = _ref.compare, isInteger4 = _ref.isInteger, smaller2 = _ref.smaller, smallerEq2 = _ref.smallerEq, larger2 = _ref.larger, mapSlices2 = _ref.mapSlices;
+  var typed3 = _ref.typed, bignumber2 = _ref.bignumber, add5 = _ref.add, subtract2 = _ref.subtract, divide3 = _ref.divide, multiply2 = _ref.multiply, partitionSelect2 = _ref.partitionSelect, compare2 = _ref.compare, isInteger4 = _ref.isInteger, smaller2 = _ref.smaller, smallerEq2 = _ref.smallerEq, larger2 = _ref.larger, mapSlices2 = _ref.mapSlices;
   var quantileSeq2 = createQuantileSeq({
     typed: typed3,
     bignumber: bignumber2,
-    add: add4,
+    add: add5,
     subtract: subtract2,
     divide: divide3,
     multiply: multiply2,
@@ -42799,10 +42799,10 @@ var createQuantileSeqTransform = /* @__PURE__ */ factory(name313, dependencies31
 var name314 = "cumsum";
 var dependencies315 = ["typed", "add", "unaryPlus"];
 var createCumSumTransform = /* @__PURE__ */ factory(name314, dependencies315, (_ref) => {
-  var typed3 = _ref.typed, add4 = _ref.add, unaryPlus2 = _ref.unaryPlus;
+  var typed3 = _ref.typed, add5 = _ref.add, unaryPlus2 = _ref.unaryPlus;
   var cumsum2 = createCumSum({
     typed: typed3,
-    add: add4,
+    add: add5,
     unaryPlus: unaryPlus2
   });
   return typed3(name314, {
@@ -42830,10 +42830,10 @@ var createCumSumTransform = /* @__PURE__ */ factory(name314, dependencies315, (_
 var name315 = "variance";
 var dependencies316 = ["typed", "add", "subtract", "multiply", "divide", "mapSlices", "isNaN"];
 var createVarianceTransform = /* @__PURE__ */ factory(name315, dependencies316, (_ref) => {
-  var typed3 = _ref.typed, add4 = _ref.add, subtract2 = _ref.subtract, multiply2 = _ref.multiply, divide3 = _ref.divide, mapSlices2 = _ref.mapSlices, mathIsNaN = _ref.isNaN;
+  var typed3 = _ref.typed, add5 = _ref.add, subtract2 = _ref.subtract, multiply2 = _ref.multiply, divide3 = _ref.divide, mapSlices2 = _ref.mapSlices, mathIsNaN = _ref.isNaN;
   var variance2 = createVariance({
     typed: typed3,
-    add: add4,
+    add: add5,
     subtract: subtract2,
     multiply: multiply2,
     divide: divide3,
@@ -42858,12 +42858,12 @@ var createVarianceTransform = /* @__PURE__ */ factory(name315, dependencies316, 
 var name316 = "print";
 var dependencies317 = ["typed", "matrix", "zeros", "add"];
 var createPrintTransform = /* @__PURE__ */ factory(name316, dependencies317, (_ref) => {
-  var typed3 = _ref.typed, matrix2 = _ref.matrix, zeros3 = _ref.zeros, add4 = _ref.add;
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, zeros3 = _ref.zeros, add5 = _ref.add;
   var print2 = createPrint({
     typed: typed3,
     matrix: matrix2,
     zeros: zeros3,
-    add: add4
+    add: add5
   });
   return typed3(name316, {
     "string, Object | Array": function string_Object__Array(template, values) {
@@ -45839,28 +45839,39 @@ function cMul(a, b) {
   return { re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re };
 }
 function erfSeries(z) {
-  const z2 = cMul(z, z);
-  let term = { re: z.re, im: z.im };
-  let sum3 = { re: z.re, im: z.im };
+  const z2r = z.re * z.re - z.im * z.im;
+  const z2i = z.re * z.im + z.im * z.re;
+  let tr = z.re;
+  let ti = z.im;
+  let sr = z.re;
+  let si = z.im;
   for (let n = 1; n < 800; n++) {
-    term = cMul(term, z2);
-    term = { re: -term.re / n, im: -term.im / n };
-    const add4 = { re: term.re / (2 * n + 1), im: term.im / (2 * n + 1) };
-    sum3 = { re: sum3.re + add4.re, im: sum3.im + add4.im };
-    if (Math.hypot(add4.re, add4.im) <= 1e-17 * Math.hypot(sum3.re, sum3.im)) break;
+    const pr = tr * z2r - ti * z2i;
+    const pi3 = tr * z2i + ti * z2r;
+    tr = -pr / n;
+    ti = -pi3 / n;
+    const ar = tr / (2 * n + 1);
+    const ai = ti / (2 * n + 1);
+    sr = sr + ar;
+    si = si + ai;
+    if (Math.abs(ar) + Math.abs(ai) <= 7e-18 * (Math.abs(sr) + Math.abs(si))) break;
   }
-  return { re: TWO_OVER_SQRT_PI * sum3.re, im: TWO_OVER_SQRT_PI * sum3.im };
+  return { re: TWO_OVER_SQRT_PI * sr, im: TWO_OVER_SQRT_PI * si };
 }
 function erfcContinuedFraction(z) {
-  let t = { re: z.re, im: z.im };
+  let tr = z.re;
+  let ti = z.im;
   for (let k = 120; k >= 1; k--) {
-    const q = cDiv({ re: k / 2, im: 0 }, t);
-    t = { re: z.re + q.re, im: z.im + q.im };
+    const den2 = tr * tr + ti * ti;
+    const qr2 = k / 2 * tr / den2;
+    const qi = -(k / 2) * ti / den2;
+    tr = z.re + qr2;
+    ti = z.im + qi;
   }
   const z2 = cMul(z, z);
   const m = Math.exp(-z2.re) / Math.sqrt(Math.PI);
   const e3 = { re: m * Math.cos(-z2.im), im: m * Math.sin(-z2.im) };
-  return cDiv(e3, t);
+  return cDiv(e3, { re: tr, im: ti });
 }
 function erfComplex(z) {
   if (Number.isNaN(z.re) || Number.isNaN(z.im)) return { re: NaN, im: NaN };
@@ -54380,12 +54391,12 @@ var matrixToBytes = (matrix2) => {
     fixed_2_30(matrix2[8])
   ];
 };
-var box = (type, contents, children) => ({
+var box = (type, contents, children2) => ({
   type,
   contents: contents && new Uint8Array(contents.flat(10)),
-  children
+  children: children2
 });
-var fullBox = (type, version3, flags, contents, children) => box(type, [u8(version3), u24(flags), contents ?? []], children);
+var fullBox = (type, version3, flags, contents, children2) => box(type, [u8(version3), u24(flags), contents ?? []], children2);
 var ftyp = (details) => {
   const minorVersion = 512;
   if (details.isQuickTime) {
@@ -55203,9 +55214,9 @@ var dec3 = (trackData) => {
     throw new Error("Couldn't extract E-AC-3 frame info from the audio packet. Ensure the packets contain valid E-AC-3 sync frames (as specified in ETSI TS 102 366).");
   }
   let totalBits = 16;
-  for (const sub2 of frameInfo.substreams) {
+  for (const sub3 of frameInfo.substreams) {
     totalBits += 23;
-    if (sub2.numDepSub > 0) {
+    if (sub3.numDepSub > 0) {
       totalBits += 9;
     } else {
       totalBits += 1;
@@ -55216,18 +55227,18 @@ var dec3 = (trackData) => {
   const bitstream = new Bitstream(bytes2);
   bitstream.writeBits(13, frameInfo.dataRate);
   bitstream.writeBits(3, frameInfo.substreams.length - 1);
-  for (const sub2 of frameInfo.substreams) {
-    bitstream.writeBits(2, sub2.fscod);
-    bitstream.writeBits(5, sub2.bsid);
+  for (const sub3 of frameInfo.substreams) {
+    bitstream.writeBits(2, sub3.fscod);
+    bitstream.writeBits(5, sub3.bsid);
     bitstream.writeBits(1, 0);
     bitstream.writeBits(1, 0);
-    bitstream.writeBits(3, sub2.bsmod);
-    bitstream.writeBits(3, sub2.acmod);
-    bitstream.writeBits(1, sub2.lfeon);
+    bitstream.writeBits(3, sub3.bsmod);
+    bitstream.writeBits(3, sub3.acmod);
+    bitstream.writeBits(1, sub3.lfeon);
     bitstream.writeBits(3, 0);
-    bitstream.writeBits(4, sub2.numDepSub);
-    if (sub2.numDepSub > 0) {
-      bitstream.writeBits(9, sub2.chanLoc);
+    bitstream.writeBits(4, sub3.numDepSub);
+    if (sub3.numDepSub > 0) {
+      bitstream.writeBits(9, sub3.chanLoc);
     } else {
       bitstream.writeBits(1, 0);
     }
@@ -59655,12 +59666,13 @@ function expandLets(lines, opts = {}) {
         }
         if (new Set(params).size !== params.length) throw new Error(`let ${name324}: parameter names must differ`);
       }
-      const visible = params ? new Map([...defs].filter(([k]) => !params.includes(k))) : defs;
-      const body = substitute(bodyText, visible, isFunction2);
+      const slots = params?.map((_, i2) => `__let${idx}_${i2}`);
+      const renamed = params && slots ? renameIdentifiers(bodyText, new Map(params.map((p, i2) => [p, slots[i2]]))) : bodyText;
+      const body = substitute(renamed, defs, isFunction2);
       if (identifiers(body).has(name324)) {
         throw new Error(`let ${name324} uses itself; a let can only use lets defined above it`);
       }
-      defs.set(name324, { name: name324, params, body, line: idx });
+      defs.set(name324, { name: name324, params, slots, body, line: idx });
     } catch (err) {
       errors.push({ line: idx, message: err.message });
     }
@@ -59708,8 +59720,9 @@ function substitute(text, defs, isFunction2 = () => false) {
               `${name324} takes ${def.params.length} argument${def.params.length === 1 ? "" : "s"} (${def.params.join(", ")}), got ${args.length}`
             );
           }
+          const slots = def.slots ?? def.params;
           const values = new Map(
-            def.params.map((p, idx) => [p, { name: p, params: null, body: args[idx], line: def.line }])
+            slots.map((p, idx) => [p, { name: p, params: null, body: args[idx], line: def.line }])
           );
           emitGroup(`(${substitute(def.body, values, isFunction2)})`);
           i2 = close + 1;
@@ -59746,6 +59759,9 @@ function substitute(text, defs, isFunction2 = () => false) {
   }
   return out;
 }
+function renameIdentifiers(text, names) {
+  return text.replace(/[A-Za-z_][A-Za-z0-9_]*|\d+(?:\.\d*)?(?:[eE][+-]?\d+)?|\.\d+/g, (tok) => names.get(tok) ?? tok);
+}
 function identifiers(text) {
   return new Set(text.match(/[A-Za-z_][A-Za-z0-9_]*/g) ?? []);
 }
@@ -59781,12 +59797,13 @@ function splitArgs(text) {
 
 // src/fastfn.ts
 var NativeFallback = class extends Error {
-  constructor() {
-    super("evaluate with mathjs");
+  constructor(message) {
+    super(message);
     this.name = "NativeFallback";
   }
 };
-var NATIVE_FALLBACK = new NativeFallback();
+var NATIVE_FALLBACK = new NativeFallback("evaluate with mathjs");
+var POINT_FALLBACK = new NativeFallback("evaluate this point with mathjs");
 var CONSTANTS = {
   pi: Math.PI,
   PI: Math.PI,
@@ -59832,8 +59849,21 @@ var UNARY = {
   floor: num1(floor2),
   ceil: num1(ceil2),
   round: num1(round2),
-  fix: num1(fix)
+  fix: num1(fix),
+  gamma: num1(gamma)
 };
+var COMPLEX_DOMAIN = {
+  sqrt: (x) => x < 0,
+  log: (x) => x < 0,
+  log10: (x) => x < 0,
+  log2: (x) => x < 0,
+  log1p: (x) => x < -1,
+  asin: (x) => x < -1 || x > 1,
+  acos: (x) => x < -1 || x > 1,
+  acosh: (x) => x < 1,
+  atanh: (x) => x < -1 || x > 1
+};
+var REALIZING = /* @__PURE__ */ new Set(["abs", "hypot"]);
 var BINARY = {
   add: (a, b) => a + b,
   subtract: (a, b) => a - b,
@@ -59849,97 +59879,558 @@ var VARIADIC = {
   max: Math.max,
   hypot: Math.hypot
 };
-function nativeReal(node, blockScope, shadowed = () => false) {
+function nearlyEqual3(a, b) {
+  if (Number.isNaN(a) || Number.isNaN(b)) return false;
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return a === b;
+  if (a === b) return true;
+  return Math.abs(a - b) <= Math.max(1e-12 * Math.max(Math.abs(a), Math.abs(b)), 1e-15);
+}
+var COMPARE = {
+  smaller: (a, b) => a < b && !nearlyEqual3(a, b),
+  smallerEq: (a, b) => a <= b || nearlyEqual3(a, b),
+  larger: (a, b) => a > b && !nearlyEqual3(a, b),
+  largerEq: (a, b) => a >= b || nearlyEqual3(a, b),
+  equal: (a, b) => nearlyEqual3(a, b),
+  unequal: (a, b) => !nearlyEqual3(a, b)
+};
+function nativeReal(node, blockScope, opts = {}) {
   try {
-    return build(node, blockScope, shadowed);
+    const ids = subtreeIds(node);
+    const b = new Builder(blockScope, opts.functions ?? {}, ids, repeatedSubtrees(node, ids));
+    const fn = b.build(node, opts.sensitive === true);
+    if (b.isBool(fn)) return null;
+    if (!b.usesCache) return fn;
+    return (s) => {
+      const outer = b.generation;
+      b.generation = ++b.lastGeneration;
+      try {
+        return fn(s);
+      } finally {
+        b.generation = outer;
+      }
+    };
   } catch {
     return null;
+  }
+}
+function subtreeIds(root) {
+  const ids = /* @__PURE__ */ new Map();
+  const table = /* @__PURE__ */ new Map();
+  const visit = (n) => {
+    const t = n;
+    if (t.type === "ParenthesisNode") {
+      const id2 = visit(t.content);
+      ids.set(n, id2);
+      return id2;
+    }
+    const kids = children(t).map(visit);
+    const head = t.type === "ConstantNode" ? `c${String(t.value)}` : t.type === "SymbolNode" ? `s${String(t.name)}` : t.type === "OperatorNode" ? `o${String(t.fn)}` : t.type === "FunctionNode" ? `f${String(t.fn?.name)}` : t.type === "RelationalNode" ? `r${(t.conditionals ?? []).join(",")}` : t.type === "ConditionalNode" ? "?" : `${t.type}#${table.size}`;
+    const key = `${head}(${kids.join(",")})`;
+    let id = table.get(key);
+    if (id === void 0) {
+      id = table.size;
+      table.set(key, id);
+    }
+    ids.set(n, id);
+    return id;
+  };
+  visit(root);
+  return ids;
+}
+function repeatedSubtrees(node, ids) {
+  const counts = /* @__PURE__ */ new Map();
+  const visit = (n) => {
+    const t = n;
+    if (t.type === "ParenthesisNode") return visit(t.content);
+    if (t.type === "OperatorNode" || t.type === "FunctionNode" || t.type === "ConditionalNode") {
+      const id = ids.get(n);
+      const seen = counts.get(id) ?? 0;
+      counts.set(id, seen + 1);
+      if (seen > 0) return;
+    }
+    for (const child of children(t)) visit(child);
+  };
+  visit(node);
+  return new Set([...counts].filter(([, c]) => c > 1).map(([k]) => k));
+}
+function children(n) {
+  switch (n.type) {
+    case "OperatorNode":
+    case "FunctionNode":
+      return n.args ?? [];
+    case "ConditionalNode":
+      return [n.condition, n.trueExpr, n.falseExpr].filter((c) => !!c);
+    case "RelationalNode":
+      return n.params ?? [];
+    case "ParenthesisNode":
+      return n.content ? [n.content] : [];
+    default:
+      return [];
   }
 }
 var Unsupported = class extends Error {
 };
 var has = (table, key) => Object.getOwnPropertyDescriptor(table, key) !== void 0;
-function build(node, block, shadowed) {
-  const n = node;
-  switch (node.type) {
-    case "ConstantNode": {
-      const v = n.value;
-      if (typeof v !== "number") throw new Unsupported();
-      return () => v;
+var Builder = class {
+  constructor(block, functions, ids, repeated) {
+    /** Closures whose value is true/false (as 1/0), like mathjs comparisons. */
+    this.bools = /* @__PURE__ */ new WeakSet();
+    /** Closures that return a fixed number (folded constants like `2(2) + 1`). */
+    this.consts = /* @__PURE__ */ new Map();
+    this.cached = /* @__PURE__ */ new Map();
+    this.usesCache = false;
+    /** The evaluation running now; cached values from other generations are stale. */
+    this.generation = 0;
+    this.lastGeneration = 0;
+    this.block = block;
+    this.functions = functions;
+    this.ids = ids;
+    this.repeated = repeated;
+  }
+  isBool(fn) {
+    return this.bools.has(fn);
+  }
+  constant(v) {
+    const fn = () => v;
+    this.consts.set(fn, v);
+    return fn;
+  }
+  /** Arithmetic on constants only is done once, here. */
+  fold(args, fn) {
+    if (args.length === 0 || !args.every((a) => this.consts.has(a))) return fn;
+    try {
+      return this.constant(fn({}));
+    } catch {
+      return fn;
     }
-    case "ParenthesisNode":
-      return build(n.content, block, shadowed);
-    case "SymbolNode": {
-      const name324 = n.name;
-      const constant2 = has(CONSTANTS, name324) ? CONSTANTS[name324] : void 0;
-      return (s) => {
-        const v = s[name324];
-        if (typeof v === "number") return v;
-        if (v !== void 0) return fallback();
-        const b = block[name324];
-        if (typeof b === "number") return b;
-        if (b !== void 0 || constant2 === void 0) return fallback();
-        return constant2;
-      };
-    }
-    case "OperatorNode": {
-      const op = n.fn;
-      const args = (n.args ?? []).map((a) => build(a, block, shadowed));
-      if (args.length === 1) {
-        const [a] = args;
-        if (op === "unaryMinus") return (s) => -a(s);
-        if (op === "unaryPlus") return a;
-        throw new Unsupported();
+  }
+  bool(fn) {
+    this.bools.add(fn);
+    return fn;
+  }
+  /** `sensitive`: a complex intermediate value could become real again above this node. */
+  build(node, sensitive) {
+    if (this.repeated.size > 0 && node.type !== "ParenthesisNode") {
+      const id = this.ids.get(node);
+      if (id !== void 0 && this.repeated.has(id)) {
+        const slot = `${sensitive ? "s" : "n"}${id}`;
+        const done = this.cached.get(slot);
+        if (done) return done;
+        const inner = this.buildNode(node, sensitive);
+        if (this.consts.has(inner)) return inner;
+        let gen = -1;
+        let value = 0;
+        const fn = (s) => {
+          if (gen === this.generation) return value;
+          value = inner(s);
+          gen = this.generation;
+          return value;
+        };
+        if (this.isBool(inner)) this.bools.add(fn);
+        this.cached.set(slot, fn);
+        this.usesCache = true;
+        return fn;
       }
-      if (args.length === 2) {
-        const [a, b] = args;
-        switch (op) {
-          case "add":
-            return (s) => a(s) + b(s);
-          case "subtract":
-            return (s) => a(s) - b(s);
-          case "multiply":
-            return (s) => a(s) * b(s);
-          case "divide":
-            return (s) => a(s) / b(s);
-          case "pow":
-            return (s) => Math.pow(a(s), b(s));
-          case "mod": {
-            const f = BINARY.mod;
-            return (s) => f(a(s), b(s));
+    }
+    return this.buildNode(node, sensitive);
+  }
+  buildNode(node, sensitive) {
+    const n = node;
+    const block = this.block;
+    switch (node.type) {
+      case "ConstantNode": {
+        const v = n.value;
+        if (typeof v !== "number") throw new Unsupported();
+        return this.constant(v);
+      }
+      case "ParenthesisNode": {
+        const inner = this.build(n.content, sensitive);
+        return inner;
+      }
+      case "SymbolNode": {
+        const name324 = n.name;
+        const constant2 = has(CONSTANTS, name324) ? CONSTANTS[name324] : void 0;
+        return (s) => {
+          const v = s[name324];
+          if (typeof v === "number") return v;
+          if (v !== void 0) return fallback();
+          const b = block[name324];
+          if (typeof b === "number") return b;
+          if (b !== void 0 || constant2 === void 0) return fallback();
+          return constant2;
+        };
+      }
+      case "ConditionalNode": {
+        const test = this.build(n.condition, true);
+        const a = this.build(n.trueExpr, sensitive);
+        const b = this.build(n.falseExpr, sensitive);
+        if (this.isBool(a) !== this.isBool(b)) throw new Unsupported();
+        const fn = (s) => test(s) ? a(s) : b(s);
+        return this.isBool(a) ? this.bool(fn) : fn;
+      }
+      case "RelationalNode": {
+        const params = (n.params ?? []).map((p) => this.build(p, true));
+        const tests = (n.conditionals ?? []).map((c) => {
+          if (!has(COMPARE, c)) throw new Unsupported();
+          return COMPARE[c];
+        });
+        return this.bool((s) => {
+          let rhs = params[0](s);
+          for (let i2 = 0; i2 < tests.length; i2++) {
+            const lhs = rhs;
+            rhs = params[i2 + 1](s);
+            if (!tests[i2](lhs, rhs)) return 0;
           }
-        }
+          return 1;
+        });
       }
+      case "OperatorNode":
+        return this.operator(n, sensitive);
+      case "FunctionNode":
+        return this.call(n, sensitive);
+      default:
+        throw new Unsupported();
+    }
+  }
+  operator(n, sensitive) {
+    const op = n.fn;
+    const nodes = n.args ?? [];
+    if (has(COMPARE, op) && nodes.length === 2) {
+      const [a, b] = nodes.map((x) => this.build(x, true));
+      const test = COMPARE[op];
+      return this.bool((s) => test(a(s), b(s)) ? 1 : 0);
+    }
+    if ((op === "and" || op === "or" || op === "xor") && nodes.length === 2) {
+      const [a, b] = nodes.map((x) => this.build(x, true));
+      if (op === "and") return this.bool((s) => a(s) && b(s) ? 1 : 0);
+      if (op === "or") return this.bool((s) => a(s) || b(s) ? 1 : 0);
+      return this.bool((s) => !a(s) !== !b(s) ? 1 : 0);
+    }
+    if (op === "not" && nodes.length === 1) {
+      const a = this.build(nodes[0], true);
+      return this.bool((s) => a(s) ? 0 : 1);
+    }
+    const args = nodes.map((x) => this.build(x, sensitive));
+    if (args.length === 1) {
+      const [a] = args;
+      if (op === "unaryMinus") return this.fold(args, (s) => -a(s));
+      if (op === "unaryPlus") return a;
       throw new Unsupported();
     }
-    case "FunctionNode": {
-      const fnNode = n.fn;
-      if (fnNode.type !== "SymbolNode") throw new Unsupported();
-      const name324 = fnNode.name;
-      if (shadowed(name324) || block[name324] !== void 0) throw new Unsupported();
-      const args = (n.args ?? []).map((a) => build(a, block, shadowed));
-      if (args.length === 1 && has(UNARY, name324)) {
-        const f = UNARY[name324];
-        const [a] = args;
-        return (s) => f(a(s));
+    if (args.length === 2) {
+      const [a, b] = args;
+      const ca = this.consts.get(a);
+      const cb = this.consts.get(b);
+      switch (op) {
+        case "add":
+          if (cb !== void 0) return this.fold(args, (s) => a(s) + cb);
+          return this.fold(args, (s) => a(s) + b(s));
+        case "subtract":
+          if (cb !== void 0) return this.fold(args, (s) => a(s) - cb);
+          if (ca !== void 0) return this.fold(args, (s) => ca - b(s));
+          return this.fold(args, (s) => a(s) - b(s));
+        case "multiply":
+          if (ca !== void 0) return this.fold(args, (s) => ca * b(s));
+          if (cb !== void 0) return this.fold(args, (s) => a(s) * cb);
+          return this.fold(args, (s) => a(s) * b(s));
+        case "divide":
+          if (cb !== void 0) return this.fold(args, (s) => a(s) / cb);
+          return this.fold(args, (s) => a(s) / b(s));
+        case "pow":
+          if (sensitive && !(cb !== void 0 && Number.isInteger(cb))) return this.fold(args, sensitivePow(a, b));
+          if (cb === 2) return this.fold(args, (s) => {
+            const v = a(s);
+            return v * v;
+          });
+          if (cb !== void 0) return this.fold(args, (s) => Math.pow(a(s), cb));
+          return this.fold(args, (s) => Math.pow(a(s), b(s)));
+        case "mod": {
+          const f = BINARY.mod;
+          return this.fold(args, (s) => f(a(s), b(s)));
+        }
       }
-      if (args.length === 2 && has(BINARY, name324)) {
-        const f = BINARY[name324];
+    }
+    throw new Unsupported();
+  }
+  call(n, sensitive) {
+    const fnNode = n.fn;
+    if (fnNode.type !== "SymbolNode") throw new Unsupported();
+    const name324 = fnNode.name;
+    const nodes = n.args ?? [];
+    const block = this.block;
+    if (block[name324] !== void 0 || !has(this.functions, name324) && !isBuiltin(name324, nodes.length)) {
+      const args2 = nodes.map((x) => this.build(x, true));
+      return (s) => {
+        const f = s[name324] === void 0 ? block[name324] : void 0;
+        if (typeof f !== "function") return fallback();
+        return numberResult(callWith(f, args2, s));
+      };
+    }
+    if (has(this.functions, name324)) {
+      const f = this.functions[name324];
+      const args2 = nodes.map((x) => this.build(x, true));
+      return (s) => numberResult(callWith(f, args2, s));
+    }
+    const args = nodes.map((x) => this.build(x, sensitive || REALIZING.has(name324)));
+    if (args.length === 1 && has(UNARY, name324)) {
+      const f = UNARY[name324];
+      const [a] = args;
+      const domain = sensitive && has(COMPLEX_DOMAIN, name324) ? COMPLEX_DOMAIN[name324] : null;
+      if (domain) {
+        const checked = (s) => {
+          const x = a(s);
+          if (domain(x)) throw POINT_FALLBACK;
+          return f(x);
+        };
+        const c = this.consts.get(a);
+        return c !== void 0 && domain(c) ? checked : this.fold(args, checked);
+      }
+      return this.fold(args, (s) => f(a(s)));
+    }
+    if (args.length === 2 && has(BINARY, name324)) {
+      const [a, b] = args;
+      if (name324 === "pow" && sensitive) return sensitivePow(a, b);
+      const f = BINARY[name324];
+      if (name324 === "log" && sensitive) {
+        return (s) => {
+          const x = a(s);
+          const base = b(s);
+          if (x < 0 || base < 0) throw POINT_FALLBACK;
+          return f(x, base);
+        };
+      }
+      return this.fold(args, (s) => f(a(s), b(s)));
+    }
+    if (args.length >= 1 && has(VARIADIC, name324)) {
+      const f = VARIADIC[name324];
+      if (args.length === 2) {
         const [a, b] = args;
-        return (s) => f(a(s), b(s));
+        return this.fold(args, (s) => f(a(s), b(s)));
       }
-      if (args.length >= 1 && has(VARIADIC, name324)) {
-        const f = VARIADIC[name324];
-        if (args.length === 2) {
+      return this.fold(args, (s) => f(...args.map((a) => a(s))));
+    }
+    throw new Unsupported();
+  }
+};
+function isBuiltin(name324, arity) {
+  return arity === 1 && has(UNARY, name324) || arity === 2 && has(BINARY, name324) || arity >= 1 && has(VARIADIC, name324);
+}
+function sensitivePow(a, b) {
+  return (s) => {
+    const x = a(s);
+    const y = b(s);
+    if (x < 0 && !Number.isInteger(y)) throw POINT_FALLBACK;
+    return Math.pow(x, y);
+  };
+}
+function callWith(f, args, s) {
+  switch (args.length) {
+    case 0:
+      return f();
+    case 1:
+      return f(args[0](s));
+    case 2:
+      return f(args[0](s), args[1](s));
+    case 3:
+      return f(args[0](s), args[1](s), args[2](s));
+    default:
+      return f(...args.map((a) => a(s)));
+  }
+}
+function numberResult(v) {
+  if (typeof v === "number") return v;
+  throw POINT_FALLBACK;
+}
+
+// src/scope.ts
+var hasOwn = (o, key) => Object.prototype.hasOwnProperty.call(o, key);
+var LayeredScope = class {
+  constructor(layers) {
+    /** Assignments inside a formula (`a = 2`) land here, never in a layer. */
+    this.local = null;
+    this.layers = layers;
+  }
+  get(key) {
+    if (this.local?.has(key)) return this.local.get(key);
+    for (const layer of this.layers) if (hasOwn(layer, key)) return layer[key];
+    return void 0;
+  }
+  has(key) {
+    if (this.local?.has(key)) return true;
+    for (const layer of this.layers) if (hasOwn(layer, key)) return true;
+    return false;
+  }
+  set(key, value) {
+    (this.local ?? (this.local = /* @__PURE__ */ new Map())).set(key, value);
+    return this;
+  }
+  delete(key) {
+    return this.local?.delete(key) ?? false;
+  }
+  clear() {
+    this.local?.clear();
+  }
+  keys() {
+    const names = new Set(this.local?.keys() ?? []);
+    for (const layer of this.layers) for (const k of Object.keys(layer)) names.add(k);
+    return names.values();
+  }
+  *entries() {
+    for (const k of this.keys()) yield [k, this.get(k)];
+  }
+  [Symbol.iterator]() {
+    return this.entries();
+  }
+  forEach(cb) {
+    for (const k of this.keys()) cb(this.get(k), k, this);
+  }
+  get size() {
+    return Array.from(this.keys()).length;
+  }
+};
+
+// src/fastcomplex.ts
+var COMPLEX_FALLBACK = new Error("evaluate with mathjs");
+var COMPLEX_POINT_FALLBACK = new Error("evaluate this point with mathjs");
+var ComplexClass = complex(0, 0).constructor;
+var isC = (v) => v instanceof ComplexClass;
+var toC = (v) => typeof v === "number" ? new ComplexClass(v, 0) : v;
+var I = new ComplexClass(0, 1);
+function complexValue(re2, im2) {
+  return new ComplexClass(re2, im2);
+}
+var CONSTANTS2 = {
+  pi: Math.PI,
+  PI: Math.PI,
+  e: Math.E,
+  E: Math.E,
+  tau: 2 * Math.PI,
+  phi: (1 + Math.sqrt(5)) / 2,
+  i: I,
+  Infinity: Infinity,
+  NaN: NaN
+};
+var UNARY2 = {
+  sqrt: (x) => typeof x === "number" ? x >= 0 || Number.isNaN(x) ? Math.sqrt(x) : new ComplexClass(x, 0).sqrt() : x.sqrt(),
+  exp: (x) => typeof x === "number" ? Math.exp(x) : x.exp(),
+  log: (x) => typeof x === "number" ? x >= 0 || Number.isNaN(x) ? Math.log(x) : new ComplexClass(x, 0).log() : x.log(),
+  sin: (x) => typeof x === "number" ? Math.sin(x) : x.sin(),
+  cos: (x) => typeof x === "number" ? Math.cos(x) : x.cos(),
+  tan: (x) => typeof x === "number" ? Math.tan(x) : x.tan(),
+  sinh: (x) => typeof x === "number" ? Math.sinh(x) : x.sinh(),
+  cosh: (x) => typeof x === "number" ? Math.cosh(x) : x.cosh(),
+  tanh: (x) => typeof x === "number" ? Math.tanh(x) : x.tanh(),
+  abs: (x) => typeof x === "number" ? Math.abs(x) : x.abs(),
+  arg: (x) => typeof x === "number" ? Math.atan2(0, x) : x.arg(),
+  re: (x) => typeof x === "number" ? x : x.re,
+  im: (x) => typeof x === "number" ? 0 : x.im,
+  conj: (x) => typeof x === "number" ? x : x.conjugate(),
+  square: (x) => typeof x === "number" ? x * x : x.mul(x)
+};
+function add3(a, b) {
+  return typeof a === "number" && typeof b === "number" ? a + b : toC(a).add(toC(b));
+}
+function sub2(a, b) {
+  return typeof a === "number" && typeof b === "number" ? a - b : toC(a).sub(toC(b));
+}
+function mul2(a, b) {
+  return typeof a === "number" && typeof b === "number" ? a * b : toC(a).mul(toC(b));
+}
+function div2(a, b) {
+  return typeof a === "number" && typeof b === "number" ? a / b : toC(a).div(toC(b));
+}
+function pow3(a, b) {
+  if (typeof a === "number" && typeof b === "number") {
+    if (Number.isInteger(b) || a >= 0) {
+      if (a * a < 1 && b === Infinity || a * a > 1 && b === -Infinity) return 0;
+      return Math.pow(a, b);
+    }
+    if (a * a < 1 && b === Infinity || a * a > 1 && b === -Infinity) return 0;
+    return new ComplexClass(a, 0).pow(new ComplexClass(b, 0));
+  }
+  return toC(a).pow(toC(b));
+}
+var BINARY2 = { add: add3, subtract: sub2, multiply: mul2, divide: div2, pow: pow3 };
+var Unsupported2 = class extends Error {
+};
+var has2 = (table, key) => Object.getOwnPropertyDescriptor(table, key) !== void 0;
+function nativeComplex(node, block, functions = {}) {
+  const build = (node2) => {
+    const n = node2;
+    switch (n.type) {
+      case "ConstantNode": {
+        const v = n.value;
+        if (typeof v !== "number") throw new Unsupported2();
+        return () => v;
+      }
+      case "ParenthesisNode":
+        return build(n.content);
+      case "SymbolNode": {
+        const name324 = n.name;
+        const constant2 = has2(CONSTANTS2, name324) ? CONSTANTS2[name324] : void 0;
+        return (s) => {
+          let v = s[name324];
+          if (v === void 0) v = block[name324];
+          if (typeof v === "number" || isC(v)) return v;
+          if (v !== void 0 || constant2 === void 0) throw COMPLEX_FALLBACK;
+          return constant2;
+        };
+      }
+      case "OperatorNode": {
+        const op = n.fn;
+        const args = (n.args ?? []).map(build);
+        if (args.length === 1 && op === "unaryMinus") {
+          const [a] = args;
+          return (s) => {
+            const v = a(s);
+            return typeof v === "number" ? -v : v.neg();
+          };
+        }
+        if (args.length === 1 && op === "unaryPlus") return args[0];
+        if (args.length === 2 && has2(BINARY2, op)) {
+          const f = BINARY2[op];
           const [a, b] = args;
           return (s) => f(a(s), b(s));
         }
-        return (s) => f(...args.map((a) => a(s)));
+        throw new Unsupported2();
       }
-      throw new Unsupported();
+      case "FunctionNode": {
+        const fnNode = n.fn;
+        if (fnNode.type !== "SymbolNode") throw new Unsupported2();
+        const name324 = fnNode.name;
+        const args = (n.args ?? []).map(build);
+        const userOrPlugin = block[name324] !== void 0 || has2(functions, name324);
+        if (!userOrPlugin && args.length === 1 && has2(UNARY2, name324)) {
+          const f = UNARY2[name324];
+          const [a] = args;
+          return (s) => f(a(s));
+        }
+        if (!userOrPlugin && args.length === 2 && name324 === "pow") {
+          const [a, b] = args;
+          return (s) => pow3(a(s), b(s));
+        }
+        if (!userOrPlugin && args.length === 2 && name324 === "log") {
+          const [a, b] = args;
+          return (s) => div2(UNARY2.log(a(s)), UNARY2.log(b(s)));
+        }
+        if (!userOrPlugin) throw new Unsupported2();
+        const fixed = block[name324] === void 0 ? functions[name324] : void 0;
+        return (s) => {
+          const f = fixed ?? block[name324];
+          if (typeof f !== "function") throw COMPLEX_FALLBACK;
+          const v = f(...args.map((a) => a(s)));
+          if (typeof v === "number" || isC(v)) return v;
+          throw COMPLEX_POINT_FALLBACK;
+        };
+      }
+      default:
+        throw new Unsupported2();
     }
-    default:
-      throw new Unsupported();
+  };
+  try {
+    return build(node);
+  } catch {
+    return null;
   }
 }
 
@@ -60014,7 +60505,7 @@ function isColormapName(name324) {
 }
 function colorAt(stops, t) {
   if (stops.length === 1) return [...stops[0]];
-  const x = Math.max(0, Math.min(1, t)) * (stops.length - 1);
+  const x = (t >= 0 ? Math.min(1, t) : 0) * (stops.length - 1);
   const i2 = Math.min(stops.length - 2, Math.floor(x));
   const f = x - i2;
   const a = stops[i2];
@@ -60063,7 +60554,7 @@ function minMax(values) {
 // src/calculus.ts
 var UnsupportedError = class extends Error {
 };
-var CONSTANTS2 = {
+var CONSTANTS3 = {
   pi: Math.PI,
   PI: Math.PI,
   e: Math.E,
@@ -60080,7 +60571,7 @@ function isConstant(s) {
   for (let k = 1; k < s.length; k++) if (s[k] !== 0) return false;
   return true;
 }
-function add3(a, b, sign4 = 1) {
+function add4(a, b, sign4 = 1) {
   const out = new Float64Array(a.length);
   for (let k = 0; k < a.length; k++) out[k] = a[k] + sign4 * b[k];
   return out;
@@ -60088,7 +60579,7 @@ function add3(a, b, sign4 = 1) {
 function scale(a, c) {
   return a.map((v) => v * c);
 }
-function mul2(a, b) {
+function mul3(a, b) {
   const n = a.length;
   const out = new Float64Array(n);
   for (let k = 0; k < n; k++) {
@@ -60098,7 +60589,7 @@ function mul2(a, b) {
   }
   return out;
 }
-function div2(a, b) {
+function div3(a, b) {
   if (b[0] === 0) throw new RangeError("division by zero");
   const n = a.length;
   const out = new Float64Array(n);
@@ -60133,7 +60624,7 @@ function compose(f0, a, g) {
 }
 function log4(a) {
   if (!(a[0] > 0)) throw new RangeError("log of a non-positive value");
-  return compose(Math.log(a[0]), a, div2(constant(1, a.length - 1), a));
+  return compose(Math.log(a[0]), a, div3(constant(1, a.length - 1), a));
 }
 function sinCos(a, hyperbolic) {
   const n = a.length;
@@ -60156,18 +60647,18 @@ function sinCos(a, hyperbolic) {
 }
 function powConst(a, p) {
   const n = a.length;
-  if (Number.isInteger(p) && p >= 0 && p <= 64) {
+  if (Number.isInteger(p) && p >= 0) {
     let result = constant(1, n - 1);
     let base = a;
     let e3 = p;
     while (e3 > 0) {
-      if (e3 & 1) result = mul2(result, base);
-      base = mul2(base, base);
+      if (e3 & 1) result = mul3(result, base);
+      base = mul3(base, base);
       e3 >>= 1;
     }
     return result;
   }
-  if (Number.isInteger(p) && p < 0) return div2(constant(1, n - 1), powConst(a, -p));
+  if (Number.isInteger(p) && p < 0) return div3(constant(1, n - 1), powConst(a, -p));
   if (!(a[0] > 0)) {
     if (a[0] === 0) throw new RangeError("non-integer power of 0 has no Taylor series");
     throw new RangeError("non-integer power of a negative value");
@@ -60189,9 +60680,9 @@ function cbrtSeries(a) {
   return powConst(a, 1 / 3);
 }
 function oneMinusSquare(a) {
-  return add3(constant(1, a.length - 1), mul2(a, a), -1);
+  return add4(constant(1, a.length - 1), mul3(a, a), -1);
 }
-var UNARY2 = {
+var UNARY3 = {
   exp: exp3,
   log: log4,
   ln: log4,
@@ -60203,25 +60694,25 @@ var UNARY2 = {
   cos: (a) => sinCos(a, false)[1],
   tan: (a) => {
     const [s, c] = sinCos(a, false);
-    return div2(s, c);
+    return div3(s, c);
   },
   cot: (a) => {
     const [s, c] = sinCos(a, false);
-    return div2(c, s);
+    return div3(c, s);
   },
-  sec: (a) => div2(constant(1, a.length - 1), sinCos(a, false)[1]),
-  csc: (a) => div2(constant(1, a.length - 1), sinCos(a, false)[0]),
+  sec: (a) => div3(constant(1, a.length - 1), sinCos(a, false)[1]),
+  csc: (a) => div3(constant(1, a.length - 1), sinCos(a, false)[0]),
   sinh: (a) => sinCos(a, true)[0],
   cosh: (a) => sinCos(a, true)[1],
   tanh: (a) => {
     const [s, c] = sinCos(a, true);
-    return div2(s, c);
+    return div3(s, c);
   },
-  atan: (a) => compose(Math.atan(a[0]), a, div2(constant(1, a.length - 1), add3(constant(1, a.length - 1), mul2(a, a)))),
+  atan: (a) => compose(Math.atan(a[0]), a, div3(constant(1, a.length - 1), add4(constant(1, a.length - 1), mul3(a, a)))),
   asin: (a) => compose(Math.asin(a[0]), a, powConst(oneMinusSquare(a), -0.5)),
   acos: (a) => compose(Math.acos(a[0]), a, scale(powConst(oneMinusSquare(a), -0.5), -1)),
-  asinh: (a) => compose(Math.asinh(a[0]), a, powConst(add3(constant(1, a.length - 1), mul2(a, a)), -0.5)),
-  atanh: (a) => compose(Math.atanh(a[0]), a, div2(constant(1, a.length - 1), oneMinusSquare(a))),
+  asinh: (a) => compose(Math.asinh(a[0]), a, powConst(add4(constant(1, a.length - 1), mul3(a, a)), -0.5)),
+  atanh: (a) => compose(Math.atanh(a[0]), a, div3(constant(1, a.length - 1), oneMinusSquare(a))),
   abs: (a) => {
     if (a[0] === 0) throw new RangeError("abs is not differentiable at 0");
     return a[0] > 0 ? a : scale(a, -1);
@@ -60248,20 +60739,20 @@ function evalSeries(node, env, ctx, n, depth = 0) {
       if (s) return s;
       const p = ctx.scope[name324];
       if (typeof p === "number") return constant(p, n);
-      if (name324 in CONSTANTS2) return constant(CONSTANTS2[name324], n);
+      if (name324 in CONSTANTS3) return constant(CONSTANTS3[name324], n);
       throw new UnsupportedError(`unknown symbol ${name324}`);
     }
     case "OperatorNode": {
       const args = (node.args ?? []).map((a) => evalSeries(a, env, ctx, n, depth));
       switch (nodeName(node)) {
         case "add":
-          return args.reduce((acc, s) => add3(acc, s));
+          return args.reduce((acc, s) => add4(acc, s));
         case "subtract":
-          return add3(args[0], args[1], -1);
+          return add4(args[0], args[1], -1);
         case "multiply":
-          return args.reduce((acc, s) => mul2(acc, s));
+          return args.reduce((acc, s) => mul3(acc, s));
         case "divide":
-          return div2(args[0], args[1]);
+          return div3(args[0], args[1]);
         case "unaryMinus":
           return scale(args[0], -1);
         case "unaryPlus":
@@ -60269,7 +60760,7 @@ function evalSeries(node, env, ctx, n, depth = 0) {
         case "pow": {
           const [base, ex] = args;
           if (isConstant(ex)) return powConst(base, ex[0]);
-          return exp3(mul2(ex, log4(base)));
+          return exp3(mul3(ex, log4(base)));
         }
         default:
           throw new UnsupportedError(`operator ${node.op ?? nodeName(node)}`);
@@ -60287,14 +60778,14 @@ function evalSeries(node, env, ctx, n, depth = 0) {
         return evalSeries(def.body, inner, ctx, n, depth + 1);
       }
       const args = rawArgs.map((a) => evalSeries(a, env, ctx, n, depth));
-      if (name324 === "log" && args.length === 2) return div2(log4(args[0]), log4(args[1]));
+      if (name324 === "log" && args.length === 2) return div3(log4(args[0]), log4(args[1]));
       if (name324 === "pow" && args.length === 2) {
-        return isConstant(args[1]) ? powConst(args[0], args[1][0]) : exp3(mul2(args[1], log4(args[0])));
+        return isConstant(args[1]) ? powConst(args[0], args[1][0]) : exp3(mul3(args[1], log4(args[0])));
       }
       if (name324 === "nthRoot" && args.length === 2 && isConstant(args[1])) {
         return powConst(args[0], 1 / args[1][0]);
       }
-      const f = UNARY2[name324];
+      const f = UNARY3[name324];
       if (f && args.length === 1) return f(args[0]);
       throw new UnsupportedError(`function ${name324}`);
     }
@@ -60322,6 +60813,20 @@ function numericDerivative(f, x, order) {
   return (-f(x + 2 * h) + 16 * f(x + h) - 30 * f(x) + 16 * f(x - h) - f(x - 2 * h)) / (12 * h * h);
 }
 function cauchyCoefficients(f, a, n, radius = 0.5, points = 128) {
+  const center = f(a, 0);
+  let lastError = null;
+  for (let r = radius; r >= radius / 64; r /= 2) {
+    try {
+      const c = cauchyOnCircle(f, a, n, r, points);
+      if (!center || !Number.isFinite(center.re)) return c;
+      if (Math.abs(c[0] - center.re) <= 1e-6 * Math.max(1, Math.abs(center.re))) return c;
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  throw lastError instanceof RangeError ? lastError : new RangeError("function is not analytic near the expansion point");
+}
+function cauchyOnCircle(f, a, n, radius, points) {
   const N = Math.max(points, 2 * (n + 1));
   const vals = [];
   for (let j = 0; j < N; j++) {
@@ -60553,8 +61058,12 @@ function niceLevels(values, count2 = 10) {
   const mag = Math.pow(10, Math.floor(Math.log10(raw)));
   const norm2 = raw / mag;
   const step = (norm2 <= 1 ? 1 : norm2 <= 2 ? 2 : norm2 <= 2.5 ? 2.5 : norm2 <= 5 ? 5 : 10) * mag;
+  if (!(step > 1e-12 * Math.max(Math.abs(lo), Math.abs(hi)))) return [lo];
   const out = [];
-  for (let l = Math.ceil(lo / step) * step; l <= hi + 1e-12 * step; l += step) {
+  const first = Math.ceil(lo / step);
+  const last2 = Math.floor(hi / step + 1e-9);
+  for (let k = first; k <= last2 && out.length < 200; k++) {
+    const l = k * step;
     out.push(Math.abs(l) < 1e-12 * step ? 0 : Number(l.toPrecision(12)));
   }
   return out;
@@ -60751,6 +61260,7 @@ function findRoots(f, lo, hi, opts = {}) {
     if (y === 0) {
       const l = ys[i2 - 1];
       const r = ys[i2 + 1];
+      if (l === 0 && r === 0) continue;
       if (!opts.signChange || Number.isFinite(l) && Number.isFinite(r) && l * r < 0) push(xs[i2]);
       continue;
     }
@@ -60998,7 +61508,7 @@ function findBraceGroups(s) {
 function formatCoordinate(v) {
   if (Math.abs(v) < 1e-12) return "0";
   const r = Math.round(v);
-  const s = Math.abs(v - r) < 1e-9 * Math.max(1, Math.abs(v)) ? String(r) : String(Number(v.toPrecision(4)));
+  const s = Math.abs(v - r) < 1e-9 * Math.abs(v) ? String(r) : String(Number(v.toPrecision(4)));
   return s.replace(/^-/, "\u2212");
 }
 
@@ -61033,6 +61543,7 @@ function piTicks(min3, max3, target = 6) {
   const out = [];
   const first = Math.ceil(min3 / Math.PI * q / p);
   const last2 = Math.floor(max3 / Math.PI * q / p);
+  if (last2 - first > 200) return [];
   for (let k = first; k <= last2; k++) {
     if (k === 0) continue;
     out.push({ value: k * p * Math.PI / q, label: formatPiMultiple(k * p, q) });
@@ -61071,6 +61582,9 @@ function logTicks(min3, max3) {
       }
     }
   }
+  if (!out.some((t) => !t.minor && t.value >= min3 && t.value <= max3)) {
+    return out.map((t) => t.minor ? { value: t.value, label: String(Number(t.value.toPrecision(3))) } : t);
+  }
   return out;
 }
 function logRange(values, fallback2) {
@@ -61080,6 +61594,8 @@ function logRange(values, fallback2) {
   const hi = pos[Math.min(pos.length - 1, Math.ceil(pos.length * 0.99))];
   let k0 = Math.floor(Math.log10(lo));
   let k1 = Math.ceil(Math.log10(hi));
+  k1 = Math.min(k1, 308);
+  k0 = Math.max(k0, -323);
   if (k1 <= k0) k1 = k0 + 1;
   if (k1 - k0 > 12) k0 = k1 - 12;
   return [10 ** k0, 10 ** k1];
@@ -61353,11 +61869,13 @@ function parseParameterLine(line) {
   if (!m) return null;
   const [, name324, expr, options = ""] = m;
   if (RESERVED2.has(name324.toLowerCase())) return null;
-  if (/(^|[^A-Za-z0-9_])[xyzt]([^A-Za-z0-9_(]|$)/.test(expr)) return null;
+  for (const m2 of expr.matchAll(/[A-Za-z_][A-Za-z0-9_]*(\s*\()?/g)) {
+    if (!m2[1] && /^[xyzt]$/.test(m2[0])) return null;
+  }
   return { name: name324, expr, options };
 }
 function parseSliderSpec(options, value, evalNumber) {
-  const tokens = options.split(",").map((t) => t.trim()).filter(Boolean);
+  const tokens = splitTopLevel(options).map((t) => t.trim()).filter(Boolean);
   let wanted = false;
   let min3 = Math.min(0, value - 5);
   let max3 = Math.max(1, value + 5);
@@ -61417,7 +61935,12 @@ function niceSliderStep(span) {
   return (norm2 <= 1 ? 1 : norm2 <= 2 ? 2 : norm2 <= 5 ? 5 : 10) * mag;
 }
 function formatSliderValue(value, step) {
-  const decimals = Math.max(0, Math.min(6, -Math.floor(Math.log10(step) + 1e-9)));
+  let decimals = 0;
+  while (decimals < 6) {
+    const scaled = step * 10 ** decimals;
+    if (Math.abs(scaled - Math.round(scaled)) <= 1e-9 * Math.max(1, scaled)) break;
+    decimals++;
+  }
   return value.toFixed(decimals);
 }
 function sweepValues(spec, fps) {
@@ -61434,6 +61957,22 @@ function sweepValues(spec, fps) {
   }
   return out;
 }
+function splitTopLevel(text) {
+  const out = [];
+  let depth = 0;
+  let start = 0;
+  for (let i2 = 0; i2 < text.length; i2++) {
+    const c = text[i2];
+    if (c === "(") depth++;
+    else if (c === ")") depth = Math.max(0, depth - 1);
+    else if (c === "," && depth === 0) {
+      out.push(text.slice(start, i2));
+      start = i2 + 1;
+    }
+  }
+  out.push(text.slice(start));
+  return out;
+}
 
 // src/ode.ts
 var PRIME = "(?:'|\u2032)";
@@ -61447,7 +61986,7 @@ function isOdeLine(body) {
   const s = body.trim();
   return FIRST_HEAD.test(s) || SECOND_HEAD.test(s);
 }
-function splitTopLevel(str) {
+function splitTopLevel2(str) {
   const out = [];
   let depth = 0;
   let cur = "";
@@ -61485,7 +62024,7 @@ function parseOdeSpec(body) {
   } else {
     return null;
   }
-  const parts = splitTopLevel(rest);
+  const parts = splitTopLevel2(rest);
   if (parts.length === 0 || !parts[0]) throw new Error("missing right-hand side after '='");
   const [rhsRaw, ...condParts] = parts;
   const conditions = condParts.map((part) => {
@@ -61517,8 +62056,9 @@ function solveOde(order, f, init, opts) {
   const maxSteps = opts.maxSteps ?? 50 * opts.steps;
   const forward = integrate(order, f, init, h, opts, maxSteps);
   const backward = integrate(order, f, init, -h, opts, maxSteps);
-  const xs = backward.xs.slice(1).reverse().concat(forward.xs);
-  const ys = backward.ys.slice(1).reverse().concat(forward.ys);
+  const dup = backward.xs.length > 0 && forward.xs.length > 0 && backward.xs[0] === forward.xs[0] ? 1 : 0;
+  const xs = backward.xs.slice(dup).reverse().concat(forward.xs);
+  const ys = backward.ys.slice(dup).reverse().concat(forward.ys);
   return { xs, ys };
 }
 function integrate(order, f, init, h, opts, maxSteps) {
@@ -61677,6 +62217,7 @@ function betaAny(a, b) {
   const cb = b;
   return divide2(multiply(gamma(ca), gamma(cb)), gamma(add2(ca, cb)));
 }
+var BUILTIN_CACHE = /* @__PURE__ */ new Map();
 var SCOPE_OVERRIDES = { zeta: fastZeta, erf: erfAny, beta: betaAny, laguerre, legendre, hermite };
 var DEFAULT_SETTINGS = {
   codeBlockLanguage: "plot",
@@ -61747,6 +62288,7 @@ var NAMED_COLORS_LIGHT = {
   grey: "#6b7280"
 };
 var LINE_STYLES = /* @__PURE__ */ new Set(["solid", "dashed", "dotted", "dashdot"]);
+var PLOT_VALUE_NAMES = /* @__PURE__ */ new Set(["x", "y", "z", "t", "yp", "pi", "PI", "e", "E", "i", "tau", "phi", "theta"]);
 var USES_Y = /(^|[^A-Za-z0-9_])y([^A-Za-z0-9_]|$)/;
 var SVG_WIDTH = 1e3;
 var PLOT_LEFT = 36;
@@ -61755,6 +62297,8 @@ var PLOT_TOP = 16;
 var PLOT_WIDTH = PLOT_RIGHT - PLOT_LEFT;
 var DEFAULT_LAYOUT = { svgHeight: 320, plotBottom: 310, plotHeight: 310 - PLOT_TOP };
 var LAYOUT_BOTTOM_MARGIN = 10;
+var SLOW_FRAME_MS = 45;
+var SETTLE_MS = 250;
 var COMPLEX_MIN_PLOT_HEIGHT = 160;
 var COMPLEX_MAX_PLOT_HEIGHT = PLOT_WIDTH;
 var COMPLEX_DEFAULT_BOUNDS = { xMin: -3, xMax: 3, yMin: -2, yMax: 2 };
@@ -61779,6 +62323,12 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     /** Set when MathJax output was produced, so its stylesheet gets flushed after the render. */
     this.mathRendered = false;
     this.complexImageCache = /* @__PURE__ */ new Map();
+    /**
+     * Set while drawing a frame of a running animation or slider drag that would be slow
+     * at full quality: raster images (heatmaps, regions, domain colorings) use half the
+     * resolution. The full-quality frame follows once the slider rests.
+     */
+    this.draftRender = false;
     this.rasterCache = /* @__PURE__ */ new Map();
   }
   async onload() {
@@ -61799,6 +62349,9 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
           this.renderGraphBlock(source, el, ctx.sourcePath);
         };
         this.activeRenderers.add(render);
+        const child = new import_obsidian.MarkdownRenderChild(el);
+        child.register(() => this.activeRenderers.delete(render));
+        ctx.addChild(child);
       }
     );
     this.registerEvent(
@@ -61865,12 +62418,26 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     }
     const host = container.createDiv();
     let pending = false;
+    let slow = false;
+    let settle = null;
+    const draw = (draft) => {
+      const t0 = performance.now();
+      this.renderPlot(lines, host, values, draft);
+      if (!draft) slow = performance.now() - t0 > SLOW_FRAME_MS;
+    };
     const redraw = () => {
       if (pending) return;
       pending = true;
       window.requestAnimationFrame(() => {
         pending = false;
-        this.renderPlot(lines, host, values);
+        if (!host.isConnected) return;
+        draw(slow);
+        if (!slow) return;
+        if (settle !== null) window.clearTimeout(settle);
+        settle = window.setTimeout(() => {
+          settle = null;
+          if (host.isConnected) draw(false);
+        }, SETTLE_MS);
       });
     };
     for (const s of sliders) {
@@ -61910,7 +62477,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       });
       if (s.play) this.addSaveButton(row2, s, lines, values, sourcePath);
     }
-    this.renderPlot(lines, host, values);
+    draw(false);
   }
   /**
    * ⤓ button next to ▶: saves one loop of the animation (the same sweep as the play
@@ -62072,13 +62639,17 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     for (const raw of this.expandBlockLets(lines).lines) {
       const p = parseParameterLine(raw);
       if (!p) continue;
-      const evalNumber = (e3) => Number(this.cx(e3, ctx).evaluate());
-      const value = evalNumber(p.expr);
-      if (!Number.isFinite(value)) continue;
-      ctx.scope[p.name] = value;
-      const spec = parseSliderSpec(p.options, value, evalNumber);
-      if (spec) {
-        out.push({ ...spec, name: p.name, value: Math.min(spec.max, Math.max(spec.min, value)) });
+      try {
+        const evalNumber = (e3) => Number(this.cx(e3, ctx).evaluate());
+        const value = evalNumber(p.expr);
+        if (!Number.isFinite(value)) continue;
+        ctx.scope[p.name] = value;
+        const spec = parseSliderSpec(p.options, value, evalNumber);
+        if (spec) {
+          out.push({ ...spec, name: p.name, value: Math.min(spec.max, Math.max(spec.min, value)) });
+        }
+      } catch {
+        continue;
       }
     }
     return out;
@@ -62086,7 +62657,6 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
   newContext() {
     return { scope: {}, defs: /* @__PURE__ */ new Map(), key: "" };
   }
-  /** Draws the plot of a block into `host`, replacing what was there. */
   /**
    * Expands `let` definitions (see lets.ts). Names already meaning something (mathjs
    * functions and constants, the plugin's special functions, parameters) can't be redefined.
@@ -62095,20 +62665,32 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     const params = new Set(lines.map((l) => parseParameterLine(l)?.name).filter((n) => !!n));
     const builtin = (name324) => {
       if (name324 in SCOPE_OVERRIDES) return SCOPE_OVERRIDES[name324];
+      if (BUILTIN_CACHE.has(name324)) return BUILTIN_CACHE.get(name324);
+      let v;
       try {
-        const v = compile(name324).evaluate({});
-        if (v && typeof v === "object" && v.type === "Unit") return void 0;
-        return v;
+        v = compile(name324).evaluate({});
+        if (v && typeof v === "object" && v.type === "Unit") v = void 0;
       } catch {
-        return void 0;
+        v = void 0;
       }
+      BUILTIN_CACHE.set(name324, v);
+      return v;
     };
     return expandLets(lines, {
       taken: (name324) => params.has(name324) ? "is a parameter of this block" : builtin(name324) !== void 0 ? "is a built-in function or constant" : null,
       isFunction: (name324) => typeof builtin(name324) === "function"
     });
   }
-  renderPlot(rawLines, host, sliderValues) {
+  /** Draws the plot of a block into `host`, replacing what was there (see draftRender for `draft`). */
+  renderPlot(rawLines, host, sliderValues, draft = false) {
+    this.draftRender = draft;
+    try {
+      this.renderPlotNow(rawLines, host, sliderValues);
+    } finally {
+      this.draftRender = false;
+    }
+  }
+  renderPlotNow(rawLines, host, sliderValues) {
     const expansion = this.expandBlockLets(rawLines);
     const lines = expansion.lines;
     host.empty();
@@ -62169,15 +62751,21 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
           }
           return;
         }
-        const rangeMatch = line.match(
-          /^range\s*:\s*\[\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^,]+)\s*,\s*([^\]]+)\s*\]$/i
-        );
+        const rangeMatch = line.match(/^range\s*:\s*(.*)$/i);
         if (rangeMatch) {
-          const vals = rangeMatch.slice(1, 5).map((v) => Number(v.trim()));
-          if (vals.every((n) => Number.isFinite(n)) && vals[0] < vals[1] && vals[2] < vals[3]) {
+          try {
+            const inner = rangeMatch[1].trim().match(/^\[(.*)\]$/);
+            const parts = inner ? this.splitTopLevelArgs(inner[1]) : [];
+            if (parts.length !== 4) throw new Error("use range: [xMin, xMax, yMin, yMax]");
+            const vals = parts.map((v) => this.num(v, ctx, "range value"));
+            if (!(vals[0] < vals[1] && vals[2] < vals[3])) {
+              throw new Error("range: [xMin, xMax, yMin, yMax] needs xMin < xMax and yMin < yMax");
+            }
             manualBounds = { xMin: vals[0], xMax: vals[1], yMin: vals[2], yMax: vals[3] };
-            return;
+          } catch (err) {
+            errors.push(`Line ${idx + 1} ("${rawLines[idx]}"): ${err.message}`);
           }
+          return;
         }
         try {
           const item = this.parseLine(line, idx, isDark, ctx, rawLines[idx]);
@@ -62679,7 +63267,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
         }
       }
     }
-    const rel = this.splitRelation(rawBody);
+    const rel = rawBody.includes("?") ? null : this.splitRelation(rawBody);
     if (rel) {
       const fn = this.cx(`(${rel.lhs}) - (${rel.rhs})`, ctx);
       fn.evaluate({ x: 0.31, y: 0.47 });
@@ -62692,7 +63280,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
         lineStyle: lineStyleExplicit ? lineStyle : strict ? "dashed" : "solid"
       };
     }
-    const eqParts = rawBody.split("=");
+    const eqParts = this.splitAtEquals(rawBody);
     let bodyExpr = rawBody;
     if (eqParts.length === 2) {
       const lhs = eqParts[0].trim();
@@ -62787,16 +63375,16 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     fo.setAttribute("data-qp-color", style.color);
     fo.setAttribute("data-qp-size", String(style.size));
     fo.classList.add("qp-math-label");
-    const div3 = createDiv();
-    div3.classList.add("qp-math-label-inner");
-    div3.setCssProps({
+    const div4 = createDiv();
+    div4.classList.add("qp-math-label-inner");
+    div4.setCssProps({
       "--qp-label-color": style.color,
       "--qp-label-halo": style.halo,
       "--qp-label-size": `${style.size}px`,
       "--qp-label-align": anchor === "start" ? "flex-start" : anchor === "end" ? "flex-end" : "center"
     });
-    this.fillMathText(div3, text);
-    fo.appendChild(div3);
+    this.fillMathText(div4, text);
+    fo.appendChild(div4);
     return fo;
   }
   /** Copy of the SVG for export: math labels become plain <text> (MathJax HTML can't be embedded). */
@@ -62875,13 +63463,17 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       const pieces = parsePiecewise(body.slice(start, end));
       if (!pieces) continue;
       const source = piecewiseToConditional(pieces);
-      const compiled = this.cx(source, ctx);
+      const compiled = this.compileFast(this.prepare(source, ctx), ctx, true);
       const used = new Set(
         parse3(this.prepare(source, ctx)).filter((n) => n.type === "SymbolNode").map((n) => n.name)
       );
       const vars = ["x", "y", "t"].filter((v) => used.has(v));
       const name324 = `__pw${ctx.pieces = (ctx.pieces ?? 0) + 1}`;
-      ctx.scope[name324] = (...args) => compiled.evaluate(Object.fromEntries(vars.map((v, i2) => [v, args[i2]])));
+      const local = {};
+      ctx.scope[name324] = (...args) => {
+        for (let i2 = 0; i2 < vars.length; i2++) local[vars[i2]] = args[i2];
+        return this.evalAt(compiled, local);
+      };
       compiled.evaluate(Object.fromEntries(vars.map((v) => [v, 0.37])));
       for (const p of pieces) if (p.cond) hints.push(...this.conditionBoundaries(p.cond, ctx));
       out = out.slice(0, start) + `${name324}(${vars.join(", ")})` + out.slice(end);
@@ -62897,7 +63489,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     const tryPair = (a, b) => {
       if (isX(a) && !mentionsX(b)) {
         try {
-          const v = Number(this.bindScope(compile(b.toString()), ctx).evaluate());
+          const v = Number(this.compileFast(b.toString(), ctx).evaluate());
           if (Number.isFinite(v)) out.push(v);
         } catch {
         }
@@ -62949,7 +63541,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     }
     const fns = denominators.slice(0, 12).flatMap((d) => {
       try {
-        const fn = this.bindScope(compile(d), ctx);
+        const fn = this.compileFast(d, ctx);
         return [(x) => this.safeEval(fn, { x }) ?? NaN];
       } catch {
         return [];
@@ -62966,7 +63558,22 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
   // ---------------------------------------------------------------------------------------
   /** Applies the block's prime notation (f'(x) → f__d(x)) and the usual shorthand rewriting. */
   prepare(expr, ctx) {
-    return this.normalizeExpression(this.rewritePrimes(expr, ctx));
+    return this.explicitProducts(this.normalizeExpression(this.rewritePrimes(expr, ctx)), ctx);
+  }
+  /**
+   * mathjs reads `name (...)` as a call even when `name` is a number, so `pi (x - 1)`,
+   * `a (x + 1)` or `x (x - 1)` failed with "'pi' is not a function". A `*` goes in after
+   * plot variables, constants and parameters; functions keep their calls.
+   */
+  explicitProducts(expr, ctx) {
+    if (!expr.includes("(")) return expr;
+    return expr.replace(/[A-Za-z_][A-Za-z0-9_]*(?=\s*\()/g, (name324, offset) => {
+      if (offset > 0 && /[A-Za-z0-9_.]/.test(expr[offset - 1])) return name324;
+      const bound = ctx.scope[name324];
+      if (typeof bound === "function" || ctx.defs.has(name324)) return name324;
+      const value = typeof bound === "number" || PLOT_VALUE_NAMES.has(name324);
+      return value ? `${name324} *` : name324;
+    });
   }
   /** Compiles an expression for this block: it sees the block's parameters and user functions. */
   cx(expr, ctx) {
@@ -62976,17 +63583,35 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
    * bindScope(compile(prepared)) plus, when the formula is plain real arithmetic, a native
    * evaluator that safeEval uses instead of mathjs (much faster for heatmaps and regions).
    */
-  compileFast(prepared, ctx) {
+  compileFast(prepared, ctx, sensitive = false) {
     const node = parse3(prepared);
     const fn = this.bindScope(node.compile(), ctx);
-    const real2 = nativeReal(node, ctx.scope, (name324) => name324 in SCOPE_OVERRIDES);
+    const real2 = nativeReal(node, ctx.scope, { functions: SCOPE_OVERRIDES, sensitive });
     if (real2) fn.real = real2;
+    fn.makeComplex = () => nativeComplex(node, ctx.scope, SCOPE_OVERRIDES);
     return fn;
   }
+  /** The compiled formula evaluated in the block scope: call scope, then parameters and functions, then overrides. */
   bindScope(fn, ctx) {
     return {
-      evaluate: (s) => fn.evaluate({ ...SCOPE_OVERRIDES, ...ctx.scope, ...s ?? {} })
+      evaluate: (s) => fn.evaluate(new LayeredScope([s ?? {}, ctx.scope, SCOPE_OVERRIDES]))
     };
+  }
+  /**
+   * Evaluates a compiled formula at a point: natively when it can (see fastfn.ts), else
+   * with mathjs. Returns whatever mathjs would (numbers, complex numbers, booleans).
+   */
+  evalAt(fn, scope) {
+    const fast = fn;
+    if (fast.real) {
+      try {
+        return fast.real(scope);
+      } catch (err) {
+        if (err === NATIVE_FALLBACK) fast.real = void 0;
+        else if (err !== POINT_FALLBACK) throw err;
+      }
+    }
+    return fn.evaluate(scope);
   }
   /** Wraps a JS function of x as an EvalFunction. */
   jsFunction(f) {
@@ -63020,6 +63645,19 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     }
     return depth === 0 ? { name: m[1], args: s.slice(m[0].length, -1) } : null;
   }
+  /** Splits at each `=` that is not part of <=, >=, == or != (those are comparisons). */
+  splitAtEquals(s) {
+    const parts = [];
+    let start = 0;
+    for (let i2 = 0; i2 < s.length; i2++) {
+      if (s[i2] !== "=") continue;
+      if ("<>!=".includes(s[i2 - 1] ?? "") || s[i2 + 1] === "=") continue;
+      parts.push(s.slice(start, i2));
+      start = i2 + 1;
+    }
+    parts.push(s.slice(start));
+    return parts;
+  }
   /** Splits `lhs < rhs` (also <=, >=, >, ≤, ≥). Returns null if there is no relation. */
   splitRelation(s) {
     const m = s.match(/^([^<>≤≥]+?)\s*(<=|>=|≤|≥|<|>)\s*([^<>≤≥]+)$/);
@@ -63033,9 +63671,26 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
   /** Registers `name(param) = body` so later lines can call name(...), name'(...), name''(...). */
   registerFunction(name324, param, body, ctx) {
     const prepared = this.prepare(body, ctx);
-    const compiled = compile(prepared);
-    ctx.defs.set(name324, { param, body: parse3(prepared) });
-    ctx.scope[name324] = (arg2) => compiled.evaluate({ ...SCOPE_OVERRIDES, ...ctx.scope, [param]: arg2 });
+    const node = parse3(prepared);
+    const compiled = node.compile();
+    ctx.defs.set(name324, { param, body: node });
+    let native = nativeReal(node, ctx.scope, { functions: SCOPE_OVERRIDES, sensitive: true });
+    const local = {};
+    ctx.scope[name324] = (arg2) => {
+      if (native && typeof arg2 === "number") {
+        const prev = local[param];
+        local[param] = arg2;
+        try {
+          return native(local);
+        } catch (err) {
+          if (err === NATIVE_FALLBACK) native = null;
+          else if (err !== POINT_FALLBACK) throw err;
+        } finally {
+          local[param] = prev;
+        }
+      }
+      return compiled.evaluate(new LayeredScope([{ [param]: arg2 }, ctx.scope, SCOPE_OVERRIDES]));
+    };
   }
   /** Rewrites f'(…) and f''(…) for user functions f into calls of derivative functions. */
   rewritePrimes(expr, ctx) {
@@ -63065,8 +63720,8 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
   derivativeFunction(expr, order, ctx) {
     const prepared = this.prepare(expr, ctx);
     const node = parse3(prepared);
-    const plain = this.bindScope(compile(prepared), ctx);
-    const numeric3 = (x) => numericDerivative((t) => Number(plain.evaluate({ x: t })), x, order);
+    const plain = this.compileFast(prepared, ctx);
+    const numeric3 = (x) => numericDerivative((t) => Number(this.evalAt(plain, { x: t })), x, order);
     return this.jsFunction((x) => {
       try {
         return derivativeAt(node, "x", x, order, ctx);
@@ -63253,7 +63908,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       s = s.replace(/\blog\s*\(/gi, "log10(");
     }
     s = s.replace(/\bln\s*\(/gi, "log(");
-    s = s.replace(/(^|[^A-Za-z_\d.])(\d+(?:\.\d+)?)(?=[a-zA-Z(])/g, "$1$2*");
+    s = s.replace(/(^|[^A-Za-z_\d.])(\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)(?![eE][+-]?\d)(?=[a-zA-Z(])/g, "$1$2*");
     s = s.replace(/\)([a-zA-Z0-9(])/g, ")*$1");
     return s;
   }
@@ -63407,11 +64062,11 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
         return Number.isFinite(v) ? v : null;
       } catch (err) {
         if (err === NATIVE_FALLBACK) fast.real = void 0;
-        else return null;
+        else if (err !== POINT_FALLBACK) return null;
       }
     }
     try {
-      const res = fn.evaluate({ ...SCOPE_OVERRIDES, ...scope });
+      const res = fn.evaluate(scope);
       if (typeof res === "number" && Number.isFinite(res)) {
         return res;
       }
@@ -63422,11 +64077,26 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
   }
   /** Evaluates f at z = re + i·im. Returns null if mathjs throws or returns a non-number. */
   safeEvalComplex(fn, re2, im2) {
+    const fast = fn;
+    if (fast.complex === void 0) fast.complex = fast.makeComplex?.() ?? null;
+    if (fast.complex) {
+      try {
+        return toComplexParts(fast.complex({ z: complexValue(re2, im2) }));
+      } catch (err) {
+        if (err === COMPLEX_FALLBACK) fast.complex = null;
+        else if (err !== COMPLEX_POINT_FALLBACK) return null;
+      }
+    }
     try {
-      return toComplexParts(fn.evaluate({ ...SCOPE_OVERRIDES, z: complex(re2, im2) }));
+      return toComplexParts(fn.evaluate({ z: complexValue(re2, im2) }));
     } catch {
       return null;
     }
+  }
+  /** Resolution of raster images as a fraction of the plot's size in SVG units. */
+  rasterQuality() {
+    const q = Math.max(0.1, Math.min(1, this.settings.complexQuality || 0.5));
+    return this.draftRender ? q / 2 : q;
   }
   /**
    * Renders the domain coloring of f over `bounds` into a PNG data URL.
@@ -63657,29 +64327,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       return [128, 128, 128];
     }
   }
-  /** Renders pixels into a cached PNG data URL. `pixel` returns RGBA or null (transparent). */
-  rasterImage(key, width, height, pixel, meta = {}) {
-    return this.rasterFill(
-      key,
-      width,
-      height,
-      (data) => {
-        for (let row2 = 0; row2 < height; row2++) {
-          for (let col = 0; col < width; col++) {
-            const px = pixel(col, row2);
-            if (!px) continue;
-            const o = (row2 * width + col) * 4;
-            data[o] = px[0];
-            data[o + 1] = px[1];
-            data[o + 2] = px[2];
-            data[o + 3] = px[3];
-          }
-        }
-      },
-      meta
-    );
-  }
-  /** Like rasterImage, but `fill` writes the RGBA bytes (row-major, zero = transparent) itself. */
+  /** Renders an image into a cached PNG data URL; `fill` writes the RGBA bytes (row-major, zero = transparent). */
   rasterFill(key, width, height, fill, meta = {}) {
     const cached = this.rasterCache.get(key);
     if (cached) return cached;
@@ -63760,17 +64408,27 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
   /** Translucent fill of the region where the inequality holds. */
   renderRegion(item, bounds, w, h, isDark) {
     const key = this.rasterKey("region", item, bounds, w, h, String(isDark));
+    const cached = this.rasterCache.get(key);
+    if (cached) return cached;
     const fn = item.fn;
     const [r, g, b] = this.cssColorToRgb(item.color);
     const alpha = isDark ? 70 : 56;
     const rel = item.relation;
-    return this.rasterImage(key, w, h, (col, row2) => {
-      const x = bounds.xMin + (col + 0.5) / w * (bounds.xMax - bounds.xMin);
-      const y = bounds.yMax - (row2 + 0.5) / h * (bounds.yMax - bounds.yMin);
-      const v = this.safeEval(fn, { x, y });
-      if (v === null) return null;
-      const inside = rel === "<" ? v < 0 : rel === "<=" ? v <= 0 : rel === ">" ? v > 0 : v >= 0;
-      return inside ? [r, g, b, alpha] : null;
+    const inside = rel === "<" ? (v) => v < 0 : rel === "<=" ? (v) => v <= 0 : rel === ">" ? (v) => v > 0 : (v) => v >= 0;
+    return this.rasterFill(key, w, h, (data) => {
+      const scope = { x: 0, y: 0 };
+      for (let row2 = 0, o = 0; row2 < h; row2++) {
+        scope.y = bounds.yMax - (row2 + 0.5) / h * (bounds.yMax - bounds.yMin);
+        for (let col = 0; col < w; col++, o += 4) {
+          scope.x = bounds.xMin + (col + 0.5) / w * (bounds.xMax - bounds.xMin);
+          const v = this.safeEval(fn, scope);
+          if (v === null || !inside(v)) continue;
+          data[o] = r;
+          data[o + 1] = g;
+          data[o + 2] = b;
+          data[o + 3] = alpha;
+        }
+      }
     });
   }
   async copySvg(svg) {
@@ -63834,7 +64492,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       case "implicit":
       case "inequality": {
         if (!item.fn) return true;
-        const { trace: trace2 } = this.sampleField(item.fn, bounds, plotHeight, 320);
+        const { trace: trace2 } = this.sampleField(item.fn, bounds, plotHeight, this.draftRender ? 200 : 320);
         const lines = trace2(0);
         const dash = this.getDashArray(item.lineStyle, width);
         stroke(
@@ -63849,7 +64507,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       }
       case "contour": {
         if (!item.fn) return true;
-        const { grid, trace: trace2 } = this.sampleField(item.fn, bounds, plotHeight, 200);
+        const { grid, trace: trace2 } = this.sampleField(item.fn, bounds, plotHeight, this.draftRender ? 130 : 200);
         const levels = item.levels ?? niceLevels(grid.values, 10);
         for (const level of levels) {
           const lines = trace2(level);
@@ -64000,7 +64658,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     defs.appendChild(clipPath);
     svg.appendChild(defs);
     if (complexItem) {
-      const quality = Math.max(0.1, Math.min(1, this.settings.complexQuality || 0.5));
+      const quality = this.rasterQuality();
       const pixelWidth = Math.max(16, Math.round(PLOT_WIDTH * quality));
       const pixelHeight = Math.max(16, Math.round(plotHeight * quality));
       const url2 = this.renderDomainColoring(complexItem, bounds, pixelWidth, pixelHeight);
@@ -64018,7 +64676,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     }
     const heatmaps = [];
     {
-      const quality = Math.max(0.1, Math.min(1, this.settings.complexQuality || 0.5));
+      const quality = this.rasterQuality();
       const pw = Math.max(16, Math.round(PLOT_WIDTH * quality));
       const ph = Math.max(16, Math.round(plotHeight * quality));
       for (const item of items) {
@@ -64045,9 +64703,11 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     const xStep = this.getNiceStep(bounds.xMax - bounds.xMin, 6);
     const linearTicks = (lo, hi, step) => {
       const out = [];
-      const first = Math.ceil(lo / step) * step;
-      for (let t = first; t <= hi; t = Number((t + step).toFixed(6))) {
-        if (Math.abs(t) > 1e-6) out.push({ value: t, label: this.formatTickLabel(t) });
+      const last2 = Math.floor(hi / step + 1e-9);
+      for (let k = Math.ceil(lo / step - 1e-9); k <= last2 && out.length < 100; k++) {
+        if (k === 0) continue;
+        const t = Number((k * step).toPrecision(12));
+        out.push({ value: t, label: this.formatTickLabel(t) });
       }
       return out;
     };

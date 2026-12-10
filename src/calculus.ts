@@ -148,7 +148,7 @@ function sinCos(a: Series, hyperbolic: boolean): [Series, Series] {
 /** a^p for a constant exponent p. */
 export function powConst(a: Series, p: number): Series {
 	const n = a.length;
-	if (Number.isInteger(p) && p >= 0 && p <= 64) {
+	if (Number.isInteger(p) && p >= 0) {
 		let result = constant(1, n - 1);
 		let base = a;
 		let e = p;
@@ -366,6 +366,29 @@ export function cauchyCoefficients(
 	n: number,
 	radius = 0.5,
 	points = 128
+): number[] {
+	// A pole inside the circle (gamma at 0, -1, …) turns the result into a Laurent mix:
+	// then c_0 is not f(a). Shrink the circle until it is.
+	const center = f(a, 0);
+	let lastError: unknown = null;
+	for (let r = radius; r >= radius / 64; r /= 2) {
+		try {
+			const c = cauchyOnCircle(f, a, n, r, points);
+			if (!center || !Number.isFinite(center.re)) return c;
+			if (Math.abs(c[0] - center.re) <= 1e-6 * Math.max(1, Math.abs(center.re))) return c;
+		} catch (err) {
+			lastError = err;
+		}
+	}
+	throw lastError instanceof RangeError ? lastError : new RangeError("function is not analytic near the expansion point");
+}
+
+function cauchyOnCircle(
+	f: (re: number, im: number) => { re: number; im: number } | null,
+	a: number,
+	n: number,
+	radius: number,
+	points: number
 ): number[] {
 	const N = Math.max(points, 2 * (n + 1));
 	const vals: Array<{ re: number; im: number }> = [];

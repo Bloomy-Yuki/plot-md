@@ -44,6 +44,8 @@ export function piTicks(min: number, max: number, target = 6): Tick[] {
 	const out: Tick[] = [];
 	const first = Math.ceil(((min / Math.PI) * q) / p);
 	const last = Math.floor(((max / Math.PI) * q) / p);
+	// A window of millions of π would otherwise make millions of ticks.
+	if (last - first > 200) return [];
 	for (let k = first; k <= last; k++) {
 		if (k === 0) continue;
 		out.push({ value: (k * p * Math.PI) / q, label: formatPiMultiple(k * p, q) });
@@ -77,6 +79,10 @@ export function logTicks(min: number, max: number): Tick[] {
 			}
 		}
 	}
+	// A window inside one decade ([2, 8]) has no power of ten: label the 2…9 ticks instead.
+	if (!out.some((t) => !t.minor && t.value >= min && t.value <= max)) {
+		return out.map((t) => (t.minor ? { value: t.value, label: String(Number(t.value.toPrecision(3))) } : t));
+	}
 	return out;
 }
 
@@ -89,6 +95,9 @@ export function logRange(values: number[], fallback: [number, number]): [number,
 	const hi = pos[Math.min(pos.length - 1, Math.ceil(pos.length * 0.99))];
 	let k0 = Math.floor(Math.log10(lo));
 	let k1 = Math.ceil(Math.log10(hi));
+	// Stay within the range of doubles (10^309 is Infinity).
+	k1 = Math.min(k1, 308);
+	k0 = Math.max(k0, -323);
 	if (k1 <= k0) k1 = k0 + 1;
 	if (k1 - k0 > 12) k0 = k1 - 12;
 	return [10 ** k0, 10 ** k1];

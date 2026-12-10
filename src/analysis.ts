@@ -168,6 +168,8 @@ export function findRoots(f: RealFn, lo: number, hi: number, opts: RootOptions =
 		if (y === 0) {
 			const l = ys[i - 1];
 			const r = ys[i + 1];
+			// f = 0 on a whole interval (max(0, x), floor(x) on [0, 1)): only its ends.
+			if (l === 0 && r === 0) continue;
 			if (!opts.signChange || (Number.isFinite(l) && Number.isFinite(r) && l * r < 0)) push(xs[i]);
 			continue;
 		}
@@ -510,6 +512,7 @@ export function findBraceGroups(s: string): Array<[number, number]> {
 export function formatCoordinate(v: number): string {
 	if (Math.abs(v) < 1e-12) return "0";
 	const r = Math.round(v);
-	const s = Math.abs(v - r) < 1e-9 * Math.max(1, Math.abs(v)) ? String(r) : String(Number(v.toPrecision(4)));
+	// Relative: in a tiny window 5e-10 is a coordinate, not rounding noise around 0.
+	const s = Math.abs(v - r) < 1e-9 * Math.abs(v) ? String(r) : String(Number(v.toPrecision(4)));
 	return s.replace(/^-/, "−");
 }

@@ -262,3 +262,49 @@ function erfcReal(x: number): number {
 	for (let k = 200; k >= 1; k--) t = x + k / 2 / t;
 	return Math.exp(-x * x) / Math.sqrt(Math.PI) / t;
 }
+
+// ---------- fixes found in review ----------
+
+test("niceLevels: a nearly constant field gives a few levels instead of hanging", () => {
+	const values = Array.from({ length: 400 }, (_, i) => 1 + (i % 3) * 1e-16);
+	const levels = niceLevels(values, 10);
+	assert.ok(levels.length >= 1 && levels.length <= 3, String(levels));
+	assert.ok(niceLevels([1e7, 1e7 + 1e-9, 1e7 + 2e-9]).length <= 200);
+	assert.deepEqual(niceLevels([0, 0.5, 1, 1.5, 2], 4), [0, 0.5, 1, 1.5, 2]);
+});
+
+test("formatSliderValue shows the digits the step needs", () => {
+	assert.equal(formatSliderValue(0.25, 0.25), "0.25");
+	assert.equal(formatSliderValue(0.125, 0.125), "0.125");
+	assert.equal(formatSliderValue(2.5, 2.5), "2.5");
+	assert.equal(formatSliderValue(3, 1), "3");
+	assert.equal(formatSliderValue(0.30000000000000004, 0.1), "0.3");
+});
+
+test("parameters: 2x is not a parameter; slider bounds may contain commas", () => {
+	assert.equal(parseParameterLine("a = 2x"), null);
+	assert.equal(parseParameterLine("b = 3t + 1"), null);
+	assert.ok(parseParameterLine("c = 2 exp2 + max(1, 2)"));
+	const spec = parseSliderSpec("slider: 0..max(1, 2), step: 0.5", 1, (e) => Number(parse(e).evaluate()));
+	assert.deepEqual([spec?.min, spec?.max, spec?.step], [0, 2, 0.5]);
+});
+
+test("Taylor fallback (Cauchy) shrinks its circle around nearby poles", () => {
+	// Γ near 0.3: the default circle of radius 0.5 would enclose the pole at 0.
+	const { gamma: g, complex } = require("mathjs");
+	const gamma = (re: number, im: number) => {
+		const v = g(complex(re, im));
+		return typeof v === "number" ? { re: v, im: 0 } : { re: v.re, im: v.im };
+	};
+	const c = cauchyCoefficients(gamma, 0.3, 3);
+	assert.ok(close(c[0], 2.991568987687591, 1e-8), String(c[0]));
+});
+
+test("integer powers above 64 have derivatives at negative x and 0", () => {
+	const d = derivativeAt(parse("x^65"), "x", -1, 1, ctx);
+	assert.ok(close(d, 65), String(d));
+	const t = taylorCoefficients(parse("x^100"), "x", 0, 3, ctx);
+	assert.deepEqual(t, [0, 0, 0, 0]);
+	const n = derivativeAt(parse("x^-65"), "x", -1, 1, ctx);
+	assert.ok(close(n, -65), String(n));
+});

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { NATIVE_FALLBACK, nativeReal } from "../src/fastfn.ts";
+import { NATIVE_FALLBACK, nativeReal, POINT_FALLBACK } from "../src/fastfn.ts";
 import { colorAt, COLORMAPS, colormapLut, heatRange, isColormapName, robustRange, viridis } from "../src/colormap.ts";
 
 const require = createRequire(import.meta.url);
@@ -80,16 +80,108 @@ test("integer points and exact ties match mathjs (rounding rules)", () => {
 });
 
 test("unsupported formulas are left to mathjs", () => {
-	for (const expr of ["x > 0", "x == y ? 1 : 0", "gamma(x)", "erf(x)", "f(x)", "x!", "[x, y]", "2 i x", "5 cm", "true + x"]) {
+	for (const expr of ["x > 0", "x == y", "f(x)", "x!", "[x, y]", "2 i x", "5 cm", "true + x", "re(x)"]) {
 		const node = parse(expr);
-		const fn = nativeReal(node, { f: (t: number) => t }, (name) => name === "erf");
+		const fn = nativeReal(node, { f: (t: number) => t }, { functions: { erf: (t: number) => t } });
 		if (!fn) continue;
+		if (expr === "f(x)") continue; // a block function: called natively (tested below)
 		// Translated, but must then refuse at run time instead of answering differently.
 		assert.throws(() => fn({ x: 1, y: 2 }), (e: unknown) => e === NATIVE_FALLBACK, expr);
 	}
-	// A builtin name redefined by the block stays with mathjs.
-	assert.equal(nativeReal(parse("sin(x)"), { sin: (t: number) => t }), null);
-	assert.equal(nativeReal(parse("erf(x)"), {}, (name) => name === "erf"), null);
+	// A comparison as the whole formula is true/false in mathjs, not a number to plot.
+	assert.equal(nativeReal(parse("x > 0"), {}), null);
+	assert.equal(nativeReal(parse("x < y < 2"), {}), null);
+});
+
+/** safeEval with both fallbacks: native, mathjs for single points, or mathjs throughout. */
+function evalLikePlugin(fn: ((s: Record<string, unknown>) => number) | null, expr: string, scope: Record<string, unknown>, block: Record<string, unknown> = {}): number | null {
+	if (fn) {
+		try {
+			const v = fn(scope);
+			return Number.isFinite(v) ? v : null;
+		} catch (err) {
+			if (err !== POINT_FALLBACK && err !== NATIVE_FALLBACK) return null;
+		}
+	}
+	return mathjsValue(expr, { ...block, ...scope });
+}
+
+const CONDITIONAL = [
+	"x > 0 ? x : -x",
+	"x < y ? sin(x) : cos(y)",
+	"(x > 0) * 2 + (y <= 1)",
+	"x == 0.5 ? 1 : 2",
+	"x != y ? 1 : 0",
+	"-1 < x < 1 ? 1 : 0",
+	"x >= 0 and y >= 0 ? 1 : 0",
+	"x > 0 or y > 0 ? 1 : 0",
+	"not (x > 0) ? 1 : 0",
+	"x > 0 xor y > 0 ? 1 : 0",
+	"x ? 1 : 2",
+	"gamma(x)",
+	"abs(sqrt(x))",
+	"abs(log(x)) + abs(x^0.5)",
+	"hypot(sqrt(x), 1)",
+	"sqrt(x) > 1 ? 1 : 0",
+	"abs(asin(x)) + abs(acosh(x))",
+	"abs(log(x, 2))",
+];
+
+test("comparisons, conditionals and complex detours match mathjs", () => {
+	for (const expr of CONDITIONAL) {
+		const fn = nativeReal(parse(expr), {});
+		assert.ok(fn, `should translate ${expr}`);
+		for (let i = 0; i < 21; i++) {
+			for (let j = 0; j < 21; j++) {
+				const x = -5 + i * 0.5;
+				const y = -5 + j * 0.5 + 0.25;
+				const want = mathjsValue(expr, { x, y });
+				const got = evalLikePlugin(fn, expr, { x, y });
+				if (want === null || got === null) assert.equal(got, want, `${expr} at (${x}, ${y})`);
+				else assert.ok(Math.abs(got - want) <= 1e-12 * Math.max(1, Math.abs(want)), `${expr} at (${x}, ${y}): ${got} vs ${want}`);
+			}
+		}
+	}
+	// mathjs compares with a relative tolerance of 1e-12.
+	const eq = nativeReal(parse("x == 0.3 ? 1 : 0"), {})!;
+	assert.equal(eq({ x: 0.1 + 0.2 }), 1);
+	const lt = nativeReal(parse("x < 0.3 ? 1 : 0"), {})!;
+	assert.equal(lt({ x: 0.3 - 1e-17 }), 0);
+});
+
+test("block functions and plugin functions are called natively", () => {
+	const block: Record<string, unknown> = { g: (t: number) => t * t, k: 3 };
+	const fn = nativeReal(parse("g(x) + k g(2)"), block)!;
+	assert.ok(fn);
+	assert.equal(fn({ x: 3 }), 9 + 12);
+	// A function defined later in the block is found when called.
+	const later = nativeReal(parse("h(x) + 1"), block)!;
+	assert.ok(later);
+	block.h = (t: number) => 10 * t;
+	assert.equal(later({ x: 2 }), 21);
+	// A result that is not a plain number: mathjs for this point.
+	block.c = () => ({ re: 1, im: 1 });
+	assert.throws(() => nativeReal(parse("c(x)"), block)!({ x: 1 }), (e: unknown) => e === POINT_FALLBACK);
+	// Plugin functions.
+	const lag = nativeReal(parse("laguerre(2, x) + 1"), {}, { functions: { laguerre: (n: number, t: number) => n * t } })!;
+	assert.equal(lag({ x: 4 }), 9);
+	// The block wins over plugin functions and built-ins.
+	assert.equal(nativeReal(parse("sin(x)"), { sin: (t: number) => t + 100 })!({ x: 1 }), 101);
+});
+
+test("repeated subexpressions are computed once per evaluation", () => {
+	let calls = 0;
+	const block = { slow: (t: number) => (calls++, t + 1) };
+	const fn = nativeReal(parse("slow(x)^2 + sin(slow(x)) + (slow(x))"), block)!;
+	const want = (x: number) => (x + 1) ** 2 + Math.sin(x + 1) + (x + 1);
+	assert.equal(fn({ x: 2 }), want(2));
+	assert.equal(calls, 1);
+	assert.equal(fn({ x: 5 }), want(5), "a new evaluation computes them again");
+	assert.equal(calls, 2);
+	// Sensitive and plain uses of the same subtree are kept apart.
+	const mixed = nativeReal(parse("abs(sqrt(x)) + sqrt(x)"), {})!;
+	assert.throws(() => mixed({ x: -4 }), (e: unknown) => e === POINT_FALLBACK);
+	assert.equal(mixed({ x: 4 }), 4);
 });
 
 test("non-number variables fall back to mathjs at run time", () => {
