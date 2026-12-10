@@ -13,7 +13,7 @@ import {
 	canEncodeVideo,
 	Mp4OutputFormat,
 	Output,
-	QUALITY_HIGH,
+	Quality,
 	WebMOutputFormat,
 } from "mediabunny";
 
@@ -87,8 +87,9 @@ export async function encodeGif(src: FrameSource): Promise<Uint8Array> {
 /** Video codecs this system can encode at this size, best first. */
 export async function videoFormat(width: number, height: number): Promise<"mp4" | "webm" | null> {
 	if (typeof VideoEncoder === "undefined") return null;
-	if (await canEncodeVideo("avc", { width, height, quality: QUALITY_HIGH })) return "mp4";
-	if (await canEncodeVideo("vp9", { width, height, quality: QUALITY_HIGH })) return "webm";
+	const quality = new Quality("high");
+	if (await canEncodeVideo("avc", { width, height, quality })) return "mp4";
+	if (await canEncodeVideo("vp9", { width, height, quality })) return "webm";
 	return null;
 }
 
@@ -102,7 +103,7 @@ export async function encodeVideo(src: FrameSource): Promise<{ data: ArrayBuffer
 		format: ext === "mp4" ? new Mp4OutputFormat({ fastStart: "in-memory" }) : new WebMOutputFormat(),
 		target,
 	});
-	const source = new CanvasSource(canvas, { codec: ext === "mp4" ? "avc" : "vp9", quality: QUALITY_HIGH });
+	const source = new CanvasSource(canvas, { codec: ext === "mp4" ? "avc" : "vp9", quality: new Quality("high") });
 	output.addVideoTrack(source, { frameRate: src.fps });
 	await output.start();
 	try {

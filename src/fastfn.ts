@@ -15,7 +15,15 @@
 import { ceil as mCeil, fix as mFix, floor as mFloor, mod as mMod, round as mRound, type MathNode } from "mathjs";
 
 /** Thrown when a native function cannot answer exactly like mathjs would. */
-export const NATIVE_FALLBACK: unique symbol = Symbol("native-fallback");
+class NativeFallback extends Error {
+	constructor() {
+		super("evaluate with mathjs");
+		this.name = "NativeFallback";
+	}
+}
+
+/** The one NativeFallback instance (no new error object, or stack trace, per pixel). */
+export const NATIVE_FALLBACK: Error = new NativeFallback();
 
 export type NativeFn = (scope: Record<string, unknown>) => number;
 
@@ -77,7 +85,7 @@ const BINARY: Record<string, (a: number, b: number) => number> = {
 	multiply: (a, b) => a * b,
 	divide: (a, b) => a / b,
 	pow: Math.pow,
-	mod: (a, b) => mMod(a, b) as number,
+	mod: (a, b) => mMod(a, b),
 	atan2: Math.atan2,
 	log: (a, b) => Math.log(a) / Math.log(b),
 };
@@ -109,7 +117,7 @@ export function nativeReal(
 
 class Unsupported extends Error {}
 
-const has = (table: object, key: string) => Object.prototype.hasOwnProperty.call(table, key);
+const has = (table: object, key: string): boolean => Object.getOwnPropertyDescriptor(table, key) !== undefined;
 
 function build(node: MathNode, block: Record<string, unknown>, shadowed: (name: string) => boolean): NativeFn {
 	const n = node as MathNode & {

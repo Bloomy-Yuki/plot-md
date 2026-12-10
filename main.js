@@ -51345,7 +51345,6 @@ var buildQuantizerEncodeOptions = (codec, quantizer) => {
   }
   assert(false);
 };
-var QUALITY_HIGH = /* @__PURE__ */ new Quality("high");
 var canEncodeVideo = async (codec, options = {}) => {
   const {
     width = 1280,
@@ -59569,8 +59568,9 @@ async function encodeGif(src) {
 }
 async function videoFormat(width, height) {
   if (typeof VideoEncoder === "undefined") return null;
-  if (await canEncodeVideo("avc", { width, height, quality: QUALITY_HIGH })) return "mp4";
-  if (await canEncodeVideo("vp9", { width, height, quality: QUALITY_HIGH })) return "webm";
+  const quality = new Quality("high");
+  if (await canEncodeVideo("avc", { width, height, quality })) return "mp4";
+  if (await canEncodeVideo("vp9", { width, height, quality })) return "webm";
   return null;
 }
 async function encodeVideo(src) {
@@ -59582,7 +59582,7 @@ async function encodeVideo(src) {
     format: ext === "mp4" ? new Mp4OutputFormat({ fastStart: "in-memory" }) : new WebMOutputFormat(),
     target
   });
-  const source = new CanvasSource(canvas, { codec: ext === "mp4" ? "avc" : "vp9", quality: QUALITY_HIGH });
+  const source = new CanvasSource(canvas, { codec: ext === "mp4" ? "avc" : "vp9", quality: new Quality("high") });
   output.addVideoTrack(source, { frameRate: src.fps });
   await output.start();
   try {
@@ -59601,7 +59601,13 @@ async function encodeVideo(src) {
 }
 
 // src/fastfn.ts
-var NATIVE_FALLBACK = Symbol("native-fallback");
+var NativeFallback = class extends Error {
+  constructor() {
+    super("evaluate with mathjs");
+    this.name = "NativeFallback";
+  }
+};
+var NATIVE_FALLBACK = new NativeFallback();
 var CONSTANTS = {
   pi: Math.PI,
   PI: Math.PI,
@@ -59673,7 +59679,7 @@ function nativeReal(node, blockScope, shadowed = () => false) {
 }
 var Unsupported = class extends Error {
 };
-var has = (table, key) => Object.prototype.hasOwnProperty.call(table, key);
+var has = (table, key) => Object.getOwnPropertyDescriptor(table, key) !== void 0;
 function build(node, block, shadowed) {
   const n = node;
   switch (node.type) {
@@ -59825,7 +59831,7 @@ var COLORMAPS = {
 };
 var COLORMAP_NAMES = Object.keys(COLORMAPS);
 function isColormapName(name324) {
-  return Object.prototype.hasOwnProperty.call(COLORMAPS, name324);
+  return Object.getOwnPropertyDescriptor(COLORMAPS, name324) !== void 0;
 }
 function colorAt(stops, t) {
   if (stops.length === 1) return [...stops[0]];
@@ -61739,10 +61745,16 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       busy = true;
       button.disabled = true;
       let cancelled = false;
-      const notice = new import_obsidian.Notice("Plot MD: rendering the animation\u2026 (click to cancel)", 0);
-      notice.noticeEl.addEventListener("click", () => {
+      const status = createSpan({ text: "Plot MD: rendering the animation\u2026 (click to cancel)" });
+      status.addEventListener("click", () => {
         cancelled = true;
       });
+      const notice = new import_obsidian.Notice(
+        createFragment((f) => {
+          f.appendChild(status);
+        }),
+        0
+      );
       try {
         const fps = kind === "video" ? 30 : 20;
         const sweep = sweepValues(
@@ -61773,7 +61785,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
             c.drawImage(img, 0, 0, width, height);
           },
           progress: (done, total) => {
-            notice.setMessage(`Plot MD: frame ${done} of ${total}\u2026 (click to cancel)`);
+            status.setText(`Plot MD: frame ${done} of ${total}\u2026 (click to cancel)`);
             return !cancelled;
           }
         };
@@ -61822,7 +61834,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     const host = createDiv();
     this.renderPlot(lines, host, values);
     const svg = host.querySelector("svg.qp-svg");
-    if (!(svg instanceof SVGSVGElement)) {
+    if (!svg?.instanceOf(SVGSVGElement)) {
       throw new Error(host.querySelector(".qp-error")?.textContent || "the plot could not be drawn");
     }
     return svg;

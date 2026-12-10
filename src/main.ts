@@ -578,10 +578,17 @@ export default class QuickPlotPlugin extends Plugin {
 			busy = true;
 			button.disabled = true;
 			let cancelled = false;
-			const notice = new Notice("Plot MD: rendering the animation… (click to cancel)", 0);
-			notice.noticeEl.addEventListener("click", () => {
+			// The notice shows our own element, so the cancel click needs no Notice internals.
+			const status = createSpan({ text: "Plot MD: rendering the animation… (click to cancel)" });
+			status.addEventListener("click", () => {
 				cancelled = true;
 			});
+			const notice = new Notice(
+				createFragment((f) => {
+					f.appendChild(status);
+				}),
+				0
+			);
 			try {
 				const fps = kind === "video" ? 30 : 20;
 				const sweep = sweepValues(
@@ -615,7 +622,7 @@ export default class QuickPlotPlugin extends Plugin {
 						c.drawImage(img, 0, 0, width, height);
 					},
 					progress: (done, total) => {
-						notice.setMessage(`Plot MD: frame ${done} of ${total}… (click to cancel)`);
+						status.setText(`Plot MD: frame ${done} of ${total}… (click to cancel)`);
 						return !cancelled;
 					},
 				};
@@ -671,7 +678,7 @@ export default class QuickPlotPlugin extends Plugin {
 		const host = createDiv();
 		this.renderPlot(lines, host, values);
 		const svg = host.querySelector("svg.qp-svg");
-		if (!(svg instanceof SVGSVGElement)) {
+		if (!svg?.instanceOf(SVGSVGElement)) {
 			throw new Error(host.querySelector(".qp-error")?.textContent || "the plot could not be drawn");
 		}
 		return svg;

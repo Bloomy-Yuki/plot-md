@@ -95,7 +95,7 @@ export const COLORMAPS: Record<string, RGB[]> = {
 export const COLORMAP_NAMES: readonly string[] = Object.keys(COLORMAPS);
 
 export function isColormapName(name: string): boolean {
-	return Object.prototype.hasOwnProperty.call(COLORMAPS, name);
+	return Object.getOwnPropertyDescriptor(COLORMAPS, name) !== undefined;
 }
 
 /** Color at t in [0, 1] (clamped) of a colormap given by evenly spaced stops. */
