@@ -41,7 +41,15 @@ import {
 import { encodeGif, encodeVideo, ExportCancelled, type FrameSource } from "./animexport";
 import { expandLets, substitute, type LetDef, type LetExpansion } from "./lets";
 import { addSide, fillValues, parseTextCall, SIDE_WORDS, type LabelSides } from "./annotate";
-import { argumentKey, makeSequence, parseDefinition, parseInitialValue, type Definition } from "./recurrence";
+import {
+	argumentKey,
+	makeSequence,
+	parseDefinition,
+	parseInitialValue,
+	tailCalls,
+	type Definition,
+	type TailState,
+} from "./recurrence";
 import {
 	compileWithSeries,
 	MAX_SEQ_OBJECTS,
@@ -53,7 +61,14 @@ import {
 } from "./series";
 import { NATIVE_FALLBACK, nativeReal, POINT_FALLBACK, type NativeFn } from "./fastfn";
 import { LayeredScope } from "./scope";
-import { COMPLEX_FALLBACK, COMPLEX_POINT_FALLBACK, complexValue, nativeComplex, type NativeComplexFn } from "./fastcomplex";
+import {
+	COMPLEX_FALLBACK,
+	COMPLEX_POINT_FALLBACK,
+	complexValue,
+	isComplexValue,
+	nativeComplex,
+	type NativeComplexFn,
+} from "./fastcomplex";
 import { COLORMAPS, colorAt, colormapLut, heatRange, isColormapName, type HeatColoring, type RGB } from "./colormap";
 import {
 	cauchyCoefficients,
@@ -2294,26 +2309,31 @@ export default class QuickPlotPlugin extends Plugin {
 		const depth = { now: 0 };
 		const values = new Map<string, Map<string, unknown>>();
 		const evaluators = new Map<string, (args: unknown[]) => unknown>();
+		const tails = new Map<string, TailState>();
 		const recursive = (body: string) => [...names].some((n) => new RegExp(`(^|[^A-Za-z0-9_.])${n}\\s*\\(`).test(body));
 		for (const { def } of defs) {
 			const start = new Map<string, unknown>();
 			values.set(def.name, start);
+			const tail: TailState = { loop: false, args: null };
+			tails.set(def.name, tail);
+			let evaluate: ((args: unknown[]) => unknown) | undefined;
 			ctx.scope[def.name] = makeSequence({
 				name: def.name,
 				arity: def.params.length,
 				evaluate: (args) => {
-					const f = evaluators.get(def.name);
-					if (!f) throw new Error(`${def.name} could not be defined`);
-					return f(args);
+					evaluate ??= evaluators.get(def.name);
+					if (!evaluate) throw new Error(`${def.name} could not be defined`);
+					return evaluate(args);
 				},
 				initials: start,
 				depth,
 				recursive: recursive(def.body),
+				tail,
 			});
 		}
 		for (const { idx, def } of defs) {
 			try {
-				evaluators.set(def.name, this.compileDefinition(def, ctx));
+				evaluators.set(def.name, this.compileDefinition(def, ctx, tails.get(def.name) as TailState));
 			} catch (err) {
 				lineError(idx, err);
 			}
@@ -2336,9 +2356,11 @@ export default class QuickPlotPlugin extends Plugin {
 
 	/**
 	 * The formula of a definition as a function of its argument list: native when the
-	 * formula allows, else mathjs. `u(n + 1) = f(u(n))` becomes `u(n) = f(u(n - 1))`.
+	 * formula allows (real or complex arguments), else mathjs. `u(n + 1) = f(u(n))` becomes
+	 * `u(n) = f(u(n - 1))`. A formula that calls itself only as its last step is compiled to
+	 * hand that call back in `tail` (makeSequence then runs it as a loop).
 	 */
-	private compileDefinition(def: Definition, ctx: BlockContext): (args: unknown[]) => unknown {
+	private compileDefinition(def: Definition, ctx: BlockContext, tail: TailState): (args: unknown[]) => unknown {
 		const params = def.params.map((p) => p.name);
 		const isFunction = (n: string) => typeof builtin(n) === "function" || typeof ctx.scope[n] === "function";
 		const shifted = new Map(
@@ -2364,23 +2386,68 @@ export default class QuickPlotPlugin extends Plugin {
 			);
 		}
 		const compiled = compileWithSeries(node);
-		let native = nativeReal(node, ctx.scope, { functions: SCOPE_OVERRIDES, sensitive: true });
-		const local: Record<string, unknown> = {};
+		const tailNodes = tailCalls(node, def.name, params.length);
+		const loop = tailNodes ? { nodes: tailNodes, state: tail } : undefined;
+		// Real arguments live in cells the native formula reads directly.
+		const cells = params.map(() => ({ v: 0 }));
+		const cellMap = new Map(params.map((p, i) => [p, cells[i]]));
+		let real = nativeReal(node, ctx.scope, { functions: SCOPE_OVERRIDES, sensitive: true, tail: loop, cells: cellMap });
+		// Without a native evaluator the formula calls itself through mathjs: no loop then.
+		tail.loop = loop !== undefined && real !== null;
+		// For complex arguments (m(n, c) = m(n - 1, c)^2 + c at c = z): built on first use.
+		let complex: NativeComplexFn | null | undefined;
+		const count = params.length;
+		const none: Record<string, unknown> = {};
+		const localComplex: Record<string, unknown> = {};
+		// Evaluations of this formula running now: a recursive call reuses the same scope object
+		// and must put the outer arguments back afterwards.
+		let activeReal = 0;
+		let activeComplex = 0;
 		return (args) => {
-			if (native && args.every((a) => typeof a === "number")) {
-				// A recursive call reuses `local`: put the outer arguments back afterwards.
-				const saved = params.map((p) => local[p]);
-				params.forEach((p, i) => (local[p] = args[i]));
-				try {
-					return native(local);
-				} catch (err) {
-					if (err === NATIVE_FALLBACK) native = null;
-					else if (err !== POINT_FALLBACK) throw err;
-				} finally {
-					params.forEach((p, i) => (local[p] = saved[i]));
+			tail.args = null;
+			let numbers = true;
+			let complexOrNumbers = true;
+			for (let i = 0; i < count; i++) {
+				const a = args[i];
+				if (typeof a !== "number") {
+					numbers = false;
+					if (!isComplexValue(a)) complexOrNumbers = false;
 				}
 			}
-			const own = Object.fromEntries(params.map((p, i) => [p, args[i]]));
+			if (real && numbers) {
+				const saved = activeReal > 0 ? cells.map((c) => c.v) : null;
+				for (let i = 0; i < count; i++) cells[i].v = args[i] as number;
+				activeReal++;
+				try {
+					return real(none);
+				} catch (err) {
+					if (err === NATIVE_FALLBACK) real = null;
+					else if (err !== POINT_FALLBACK) throw err;
+				} finally {
+					activeReal--;
+					if (saved) for (let i = 0; i < count; i++) cells[i].v = saved[i];
+				}
+				tail.args = null;
+			} else if (!numbers && complexOrNumbers) {
+				if (complex === undefined) complex = nativeComplex(node, ctx.scope, SCOPE_OVERRIDES, tail.loop ? loop : undefined);
+				if (complex) {
+					const saved = activeComplex > 0 ? params.map((p) => localComplex[p]) : null;
+					for (let i = 0; i < count; i++) localComplex[params[i]] = args[i];
+					activeComplex++;
+					try {
+						return complex(localComplex);
+					} catch (err) {
+						if (err === COMPLEX_FALLBACK) complex = null;
+						else if (err !== COMPLEX_POINT_FALLBACK) throw err;
+					} finally {
+						activeComplex--;
+						if (saved) for (let i = 0; i < count; i++) localComplex[params[i]] = saved[i];
+					}
+					tail.args = null;
+				}
+			}
+			const own: Record<string, unknown> = {};
+			for (let i = 0; i < count; i++) own[params[i]] = args[i];
 			return compiled.evaluate(new LayeredScope([own, ctx.scope, SCOPE_OVERRIDES, SERIES_SCOPE])) as unknown;
 		};
 	}

@@ -571,3 +571,39 @@ e2(n) = 1
 e2(n) = 2
 sin(n) = 2
 ```
+
+**47. Mandelbrot and Julia sets.** First: the Mandelbrot set in black-violet-yellow (magma), the main cardioid and the disc to its left bright, thin filaments around them; about half a second to draw. Second: the same set from the complex form, with the same picture. Third: a Julia set for $c = k + 0.156i$; drag $k$ to change its shape (connected near $k = -0.8$, dust for $k > 0.3$). Fourth: a deep zoom near $-0.745 + 0.113i$ with 1000 steps, spirals in turbo colors (a few seconds). Fifth: a red error line on the `text` line for an endless loop, `\val{f(1, 0)}`, after 100000 steps, without freezing.
+
+```plot
+range: [-2.2, 0.8, -1.2, 1.2]
+aspect: equal
+esc(n, a, b, u, v) = n == 0 or u^2 + v^2 > 4 ? n : esc(n - 1, a, b, u^2 - v^2 + a, 2 u v + b)
+heatmap(100 - esc(100, x, y, 0, 0)) [magma]
+```
+
+```plot
+range: [-2.2, 0.8, -1.2, 1.2]
+aspect: equal
+esc(n, c, z) = n == 0 or abs(z) > 2 ? n : esc(n - 1, c, z^2 + c)
+heatmap(100 - esc(100, x + i y, 0)) [magma]
+```
+
+```plot
+k = -0.8 [slider: -1..0.4, step: 0.01]
+range: [-1.6, 1.6, -1, 1]
+aspect: equal
+esc(n, a, b, u, v) = n == 0 or u^2 + v^2 > 4 ? n : esc(n - 1, a, b, u^2 - v^2 + a, 2 u v + b)
+heatmap(60 - esc(60, k, 0.156, x, y)) [magma]
+```
+
+```plot
+range: [-0.7454, -0.7446, 0.1126, 0.1132]
+aspect: equal
+esc(n, a, b, u, v) = n == 0 or u^2 + v^2 > 4 ? n : esc(n - 1, a, b, u^2 - v^2 + a, 2 u v + b)
+heatmap(1000 - esc(1000, x, y, 0, 0)) [turbo]
+```
+
+```plot
+f(n, k) = f(n + 1, k)
+text(0, 0, "\val{f(1, 0)}")
+```

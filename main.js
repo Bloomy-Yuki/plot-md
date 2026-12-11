@@ -4,8 +4,8 @@ var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
-var __commonJS = (cb, mod3) => function __require() {
-  return mod3 || (0, cb[__getOwnPropNames(cb)[0]])((mod3 = { exports: {} }).exports, mod3), mod3.exports;
+var __commonJS = (cb, mod4) => function __require() {
+  return mod4 || (0, cb[__getOwnPropNames(cb)[0]])((mod4 = { exports: {} }).exports, mod4), mod4.exports;
 };
 var __export = (target, all) => {
   for (var name324 in all)
@@ -19,15 +19,15 @@ var __copyProps = (to2, from, except, desc) => {
   }
   return to2;
 };
-var __toESM = (mod3, isNodeMode, target) => (target = mod3 != null ? __create(__getProtoOf(mod3)) : {}, __copyProps(
+var __toESM = (mod4, isNodeMode, target) => (target = mod4 != null ? __create(__getProtoOf(mod4)) : {}, __copyProps(
   // If the importer is in node compatibility mode or this is not an ESM
   // file that has been converted to a CommonJS file using a Babel-
   // compatible transform (i.e. "__esModule" has not been set), then set
   // "default" to the CommonJS "module.exports" for node compatibility.
-  isNodeMode || !mod3 || !mod3.__esModule ? __defProp(target, "default", { value: mod3, enumerable: true }) : target,
-  mod3
+  isNodeMode || !mod4 || !mod4.__esModule ? __defProp(target, "default", { value: mod4, enumerable: true }) : target,
+  mod4
 ));
-var __toCommonJS = (mod3) => __copyProps(__defProp({}, "__esModule", { value: true }), mod3);
+var __toCommonJS = (mod4) => __copyProps(__defProp({}, "__esModule", { value: true }), mod4);
 
 // node_modules/typed-function/lib/umd/typed-function.js
 var require_typed_function = __commonJS({
@@ -10277,10 +10277,10 @@ function scatter(a, j, w, x, u, mark, cindex, f, inverse, update, value) {
 var name9 = "isInteger";
 var dependencies10 = ["typed", "equal"];
 var createIsInteger = /* @__PURE__ */ factory(name9, dependencies10, (_ref) => {
-  var typed3 = _ref.typed, equal2 = _ref.equal;
+  var typed3 = _ref.typed, equal3 = _ref.equal;
   return typed3(name9, {
-    number: (n) => Number.isFinite(n) ? equal2(n, Math.round(n)) : false,
-    BigNumber: (b) => b.isFinite() ? equal2(b.round(), b) : false,
+    number: (n) => Number.isFinite(n) ? equal3(n, Math.round(n)) : false,
+    BigNumber: (b) => b.isFinite() ? equal3(b.round(), b) : false,
     bigint: (b) => true,
     Fraction: (r) => r.d === 1n,
     "Array | Matrix": typed3.referToSelf((self2) => (x) => deepMap2(x, self2))
@@ -13653,7 +13653,7 @@ function is1d(array) {
 }
 var createGcd = /* @__PURE__ */ factory(name56, dependencies57, (_ref) => {
   var typed3 = _ref.typed, matrix2 = _ref.matrix, config4 = _ref.config, round3 = _ref.round, isZero2 = _ref.isZero, zeros3 = _ref.zeros, BigNumber2 = _ref.BigNumber, DenseMatrix2 = _ref.DenseMatrix, concat3 = _ref.concat;
-  var mod3 = createMod({
+  var mod4 = createMod({
     typed: typed3,
     config: config4,
     round: round3,
@@ -13714,7 +13714,7 @@ var createGcd = /* @__PURE__ */ factory(name56, dependencies57, (_ref) => {
     }
     var r;
     while (b !== 0) {
-      r = mod3(a, b);
+      r = mod4(a, b);
       a = b;
       b = r;
     }
@@ -13726,7 +13726,7 @@ var createGcd = /* @__PURE__ */ factory(name56, dependencies57, (_ref) => {
     }
     var zero = new BigNumber2(0);
     while (!b.isZero()) {
-      var r = mod3(a, b);
+      var r = mod4(a, b);
       a = b;
       b = r;
     }
@@ -14929,7 +14929,7 @@ var createXgcd = /* @__PURE__ */ factory(name70, dependencies71, (_ref) => {
 var name71 = "invmod";
 var dependencies72 = ["typed", "config", "BigNumber", "xgcd", "equalScalar", "mod", "isInteger", "isZero"];
 var createInvmod = /* @__PURE__ */ factory(name71, dependencies72, (_ref) => {
-  var typed3 = _ref.typed, config4 = _ref.config, BigNumber2 = _ref.BigNumber, xgcd2 = _ref.xgcd, equalScalar2 = _ref.equalScalar, mod3 = _ref.mod, isInteger4 = _ref.isInteger, isZero2 = _ref.isZero;
+  var typed3 = _ref.typed, config4 = _ref.config, BigNumber2 = _ref.BigNumber, xgcd2 = _ref.xgcd, equalScalar2 = _ref.equalScalar, mod4 = _ref.mod, isInteger4 = _ref.isInteger, isZero2 = _ref.isZero;
   return typed3(name71, {
     "bigint, bigint": invmodUnchecked,
     "number | BigNumber, number | BigNumber | bigint": invmod2,
@@ -14943,10 +14943,10 @@ var createInvmod = /* @__PURE__ */ factory(name71, dependencies72, (_ref) => {
   }
   function invmodUnchecked(a, b) {
     if (isZero2(b)) return NaN;
-    a = mod3(a, b);
+    a = mod4(a, b);
     var _xgcd$valueOf = xgcd2(a, b).valueOf(), _xgcd$valueOf2 = _slicedToArray(_xgcd$valueOf, 2), gcd4 = _xgcd$valueOf2[0], inv2 = _xgcd$valueOf2[1];
     if (!equalScalar2(gcd4, 1)) return NaN;
-    return mod3(inv2, b);
+    return mod4(inv2, b);
   }
 });
 
@@ -17656,7 +17656,7 @@ var MAX_NUM = Math.pow(2, 53);
 var name118 = "zeta";
 var dependencies119 = ["typed", "config", "multiply", "pow", "divide", "factorial", "equal", "smallerEq", "isBounded", "isNegative", "gamma", "sin", "subtract", "add", "?Complex", "?BigNumber", "pi"];
 var createZeta = /* @__PURE__ */ factory(name118, dependencies119, (_ref) => {
-  var typed3 = _ref.typed, config4 = _ref.config, multiply2 = _ref.multiply, pow4 = _ref.pow, divide3 = _ref.divide, factorial4 = _ref.factorial, equal2 = _ref.equal, smallerEq2 = _ref.smallerEq, isBounded2 = _ref.isBounded, isNegative2 = _ref.isNegative, gamma2 = _ref.gamma, sin3 = _ref.sin, subtract2 = _ref.subtract, add5 = _ref.add, Complex3 = _ref.Complex, _BigNumber = _ref.BigNumber, pi3 = _ref.pi;
+  var typed3 = _ref.typed, config4 = _ref.config, multiply2 = _ref.multiply, pow4 = _ref.pow, divide3 = _ref.divide, factorial4 = _ref.factorial, equal3 = _ref.equal, smallerEq2 = _ref.smallerEq, isBounded2 = _ref.isBounded, isNegative2 = _ref.isNegative, gamma2 = _ref.gamma, sin3 = _ref.sin, subtract2 = _ref.subtract, add5 = _ref.add, Complex3 = _ref.Complex, _BigNumber = _ref.BigNumber, pi3 = _ref.pi;
   return typed3(name118, {
     number: (s) => zetaNumeric(s, (value) => value, () => 20),
     BigNumber: (s) => zetaNumeric(s, (value) => new _BigNumber(value), () => {
@@ -17665,10 +17665,10 @@ var createZeta = /* @__PURE__ */ factory(name118, dependencies119, (_ref) => {
     Complex: zetaComplex2
   });
   function zetaNumeric(s, createValue, determineDigits) {
-    if (equal2(s, 0)) {
+    if (equal3(s, 0)) {
       return createValue(-0.5);
     }
-    if (equal2(s, 1)) {
+    if (equal3(s, 1)) {
       return createValue(NaN);
     }
     if (!isBounded2(s)) {
@@ -19927,7 +19927,7 @@ var createLargerEqNumber = /* @__PURE__ */ factory(name155, ["typed", "config"],
 var name156 = "deepEqual";
 var dependencies157 = ["typed", "equal"];
 var createDeepEqual = /* @__PURE__ */ factory(name156, dependencies157, (_ref) => {
-  var typed3 = _ref.typed, equal2 = _ref.equal;
+  var typed3 = _ref.typed, equal3 = _ref.equal;
   return typed3(name156, {
     "any, any": function any_any(x, y) {
       return _deepEqual(x.valueOf(), y.valueOf());
@@ -19953,7 +19953,7 @@ var createDeepEqual = /* @__PURE__ */ factory(name156, dependencies157, (_ref) =
       if (Array.isArray(y)) {
         return false;
       } else {
-        return equal2(x, y);
+        return equal3(x, y);
       }
     }
   }
@@ -20941,7 +20941,7 @@ function _objectSpread2(e3) {
 var name166 = "Unit";
 var dependencies167 = ["?on", "config", "addScalar", "subtractScalar", "multiplyScalar", "divideScalar", "pow", "abs", "fix", "round", "equal", "isNumeric", "format", "number", "Complex", "BigNumber", "Fraction"];
 var createUnitClass = /* @__PURE__ */ factory(name166, dependencies167, (_ref) => {
-  var on = _ref.on, config4 = _ref.config, addScalar2 = _ref.addScalar, subtractScalar2 = _ref.subtractScalar, multiplyScalar2 = _ref.multiplyScalar, divideScalar2 = _ref.divideScalar, pow4 = _ref.pow, abs3 = _ref.abs, fix2 = _ref.fix, round3 = _ref.round, equal2 = _ref.equal, isNumeric2 = _ref.isNumeric, format5 = _ref.format, _number = _ref.number, Complex3 = _ref.Complex, _BigNumber = _ref.BigNumber, _Fraction = _ref.Fraction;
+  var on = _ref.on, config4 = _ref.config, addScalar2 = _ref.addScalar, subtractScalar2 = _ref.subtractScalar, multiplyScalar2 = _ref.multiplyScalar, divideScalar2 = _ref.divideScalar, pow4 = _ref.pow, abs3 = _ref.abs, fix2 = _ref.fix, round3 = _ref.round, equal3 = _ref.equal, isNumeric2 = _ref.isNumeric, format5 = _ref.format, _number = _ref.number, Complex3 = _ref.Complex, _BigNumber = _ref.BigNumber, _Fraction = _ref.Fraction;
   var toNumber = _number;
   var fixPrefixDefault = false;
   var skipAutomaticSimplificationDefault = true;
@@ -21306,7 +21306,7 @@ var createUnitClass = /* @__PURE__ */ factory(name166, dependencies167, (_ref) =
     return true;
   };
   Unit2.prototype.equals = function(other) {
-    return this.equalBase(other) && equal2(this.value, other.value);
+    return this.equalBase(other) && equal3(this.value, other.value);
   };
   Unit2.prototype.multiply = function(_other) {
     var res = this.clone();
@@ -21726,7 +21726,7 @@ var createUnitClass = /* @__PURE__ */ factory(name166, dependencies167, (_ref) =
       var xNumeric = x.toNumeric();
       var xRounded = round3(xNumeric);
       var xFixed = void 0;
-      var isNearlyEqual = equal2(xRounded, xNumeric);
+      var isNearlyEqual = equal3(xRounded, xNumeric);
       if (isNearlyEqual) {
         xFixed = xRounded;
       } else {
@@ -21740,7 +21740,7 @@ var createUnitClass = /* @__PURE__ */ factory(name166, dependencies167, (_ref) =
     for (var _i5 = 0; _i5 < ret.length; _i5++) {
       testSum = addScalar2(testSum, ret[_i5].value);
     }
-    if (equal2(testSum, this.value)) {
+    if (equal3(testSum, this.value)) {
       x.value = 0;
     }
     ret.push(x);
@@ -26989,25 +26989,25 @@ var name216 = "ConditionalNode";
 var dependencies217 = ["Node"];
 var createConditionalNode = /* @__PURE__ */ factory(name216, dependencies217, (_ref) => {
   var Node2 = _ref.Node;
-  function testCondition(condition) {
-    if (typeof condition === "number" || typeof condition === "boolean" || typeof condition === "string") {
-      return !!condition;
+  function testCondition(condition2) {
+    if (typeof condition2 === "number" || typeof condition2 === "boolean" || typeof condition2 === "string") {
+      return !!condition2;
     }
-    if (condition) {
-      if (isBigNumber(condition)) {
-        return !condition.isZero();
+    if (condition2) {
+      if (isBigNumber(condition2)) {
+        return !condition2.isZero();
       }
-      if (isComplex(condition)) {
-        return !!(condition.re || condition.im);
+      if (isComplex(condition2)) {
+        return !!(condition2.re || condition2.im);
       }
-      if (isUnit(condition)) {
-        return !!condition.value;
+      if (isUnit(condition2)) {
+        return !!condition2.value;
       }
     }
-    if (condition === null || condition === void 0) {
+    if (condition2 === null || condition2 === void 0) {
       return false;
     }
-    throw new TypeError('Unsupported type of condition "' + typeOf(condition) + '"');
+    throw new TypeError('Unsupported type of condition "' + typeOf(condition2) + '"');
   }
   class ConditionalNode2 extends Node2 {
     /**
@@ -27020,9 +27020,9 @@ var createConditionalNode = /* @__PURE__ */ factory(name216, dependencies217, (_
      * @constructor ConditionalNode
      * @extends {Node}
      */
-    constructor(condition, trueExpr, falseExpr) {
+    constructor(condition2, trueExpr, falseExpr) {
       super();
-      if (!isNode(condition)) {
+      if (!isNode(condition2)) {
         throw new TypeError("Parameter condition must be a Node");
       }
       if (!isNode(trueExpr)) {
@@ -27031,7 +27031,7 @@ var createConditionalNode = /* @__PURE__ */ factory(name216, dependencies217, (_
       if (!isNode(falseExpr)) {
         throw new TypeError("Parameter falseExpr must be a Node");
       }
-      this.condition = condition;
+      this.condition = condition2;
       this.trueExpr = trueExpr;
       this.falseExpr = falseExpr;
     }
@@ -27095,10 +27095,10 @@ var createConditionalNode = /* @__PURE__ */ factory(name216, dependencies217, (_
     _toString(options) {
       var parenthesis = options && options.parenthesis ? options.parenthesis : "keep";
       var precedence = getPrecedence(this, parenthesis, options && options.implicit);
-      var condition = this.condition.toString(options);
+      var condition2 = this.condition.toString(options);
       var conditionPrecedence = getPrecedence(this.condition, parenthesis, options && options.implicit);
       if (parenthesis === "all" || this.condition.type === "OperatorNode" || conditionPrecedence !== null && conditionPrecedence <= precedence) {
-        condition = "(" + condition + ")";
+        condition2 = "(" + condition2 + ")";
       }
       var trueExpr = this.trueExpr.toString(options);
       var truePrecedence = getPrecedence(this.trueExpr, parenthesis, options && options.implicit);
@@ -27110,7 +27110,7 @@ var createConditionalNode = /* @__PURE__ */ factory(name216, dependencies217, (_
       if (parenthesis === "all" || this.falseExpr.type === "OperatorNode" || falsePrecedence !== null && falsePrecedence <= precedence) {
         falseExpr = "(" + falseExpr + ")";
       }
-      return condition + " ? " + trueExpr + " : " + falseExpr;
+      return condition2 + " ? " + trueExpr + " : " + falseExpr;
     }
     /**
      * Get a JSON representation of the node
@@ -27148,10 +27148,10 @@ var createConditionalNode = /* @__PURE__ */ factory(name216, dependencies217, (_
     _toHTML(options) {
       var parenthesis = options && options.parenthesis ? options.parenthesis : "keep";
       var precedence = getPrecedence(this, parenthesis, options && options.implicit);
-      var condition = this.condition.toHTML(options);
+      var condition2 = this.condition.toHTML(options);
       var conditionPrecedence = getPrecedence(this.condition, parenthesis, options && options.implicit);
       if (parenthesis === "all" || this.condition.type === "OperatorNode" || conditionPrecedence !== null && conditionPrecedence <= precedence) {
-        condition = '<span class="math-parenthesis math-round-parenthesis">(</span>' + condition + '<span class="math-parenthesis math-round-parenthesis">)</span>';
+        condition2 = '<span class="math-parenthesis math-round-parenthesis">(</span>' + condition2 + '<span class="math-parenthesis math-round-parenthesis">)</span>';
       }
       var trueExpr = this.trueExpr.toHTML(options);
       var truePrecedence = getPrecedence(this.trueExpr, parenthesis, options && options.implicit);
@@ -27163,7 +27163,7 @@ var createConditionalNode = /* @__PURE__ */ factory(name216, dependencies217, (_
       if (parenthesis === "all" || this.falseExpr.type === "OperatorNode" || falsePrecedence !== null && falsePrecedence <= precedence) {
         falseExpr = '<span class="math-parenthesis math-round-parenthesis">(</span>' + falseExpr + '<span class="math-parenthesis math-round-parenthesis">)</span>';
       }
-      return condition + '<span class="math-operator math-conditional-operator">?</span>' + trueExpr + '<span class="math-operator math-conditional-operator">:</span>' + falseExpr;
+      return condition2 + '<span class="math-operator math-conditional-operator">?</span>' + trueExpr + '<span class="math-operator math-conditional-operator">:</span>' + falseExpr;
     }
     /**
      * Get LaTeX representation
@@ -30449,13 +30449,13 @@ var createParse = /* @__PURE__ */ factory(name227, dependencies228, (_ref) => {
       var prev = state.conditionalLevel;
       state.conditionalLevel = state.nestingLevel;
       getTokenSkipNewline(state);
-      var condition = node;
+      var condition2 = node;
       var trueExpr = parseAssignment(state);
       if (state.token !== ":") throw createSyntaxError(state, "False part of conditional expression expected");
       state.conditionalLevel = null;
       getTokenSkipNewline(state);
       var falseExpr = parseAssignment(state);
-      node = new ConditionalNode2(condition, trueExpr, falseExpr);
+      node = new ConditionalNode2(condition2, trueExpr, falseExpr);
       state.conditionalLevel = prev;
     }
     return node;
@@ -36177,7 +36177,7 @@ var createInv = /* @__PURE__ */ factory(name247, dependencies248, (_ref) => {
 var name248 = "pinv";
 var dependencies249 = ["typed", "matrix", "inv", "deepEqual", "equal", "dotDivide", "dot", "ctranspose", "divideScalar", "multiply", "add", "Complex"];
 var createPinv = /* @__PURE__ */ factory(name248, dependencies249, (_ref) => {
-  var typed3 = _ref.typed, matrix2 = _ref.matrix, inv2 = _ref.inv, deepEqual2 = _ref.deepEqual, equal2 = _ref.equal, dotDivide2 = _ref.dotDivide, dot2 = _ref.dot, ctranspose2 = _ref.ctranspose, divideScalar2 = _ref.divideScalar, multiply2 = _ref.multiply, add5 = _ref.add, Complex3 = _ref.Complex;
+  var typed3 = _ref.typed, matrix2 = _ref.matrix, inv2 = _ref.inv, deepEqual2 = _ref.deepEqual, equal3 = _ref.equal, dotDivide2 = _ref.dotDivide, dot2 = _ref.dot, ctranspose2 = _ref.ctranspose, divideScalar2 = _ref.divideScalar, multiply2 = _ref.multiply, add5 = _ref.add, Complex3 = _ref.Complex;
   return typed3(name248, {
     "Array | Matrix": function Array__Matrix(x) {
       var size2 = isMatrix(x) ? x.size() : arraySize(x);
@@ -36214,7 +36214,7 @@ var createPinv = /* @__PURE__ */ factory(name248, dependencies249, (_ref) => {
       }
     },
     any: function any(x) {
-      if (equal2(x, 0)) return clone(x);
+      if (equal3(x, 0)) return clone(x);
       return divideScalar2(1, x);
     }
   });
@@ -36270,7 +36270,7 @@ var createPinv = /* @__PURE__ */ factory(name248, dependencies249, (_ref) => {
     };
   }
   function _isZero(x) {
-    return equal2(add5(x, Complex3(1, 1)), add5(0, Complex3(1, 1)));
+    return equal3(add5(x, Complex3(1, 1)), add5(0, Complex3(1, 1)));
   }
   function _isZeros(arr) {
     return deepEqual2(add5(arr, Complex3(1, 1)), add5(multiply2(arr, 0), Complex3(1, 1)));
@@ -36332,8 +36332,8 @@ function createComplexEigs(_ref) {
             c = divideScalar2(c, radixSq);
             f = divideScalar2(f, radix);
           }
-          var condition = smaller2(divideScalar2(addScalar2(c, rowNorm), f), multiplyScalar2(addScalar2(colNorm, rowNorm), 0.95));
-          if (condition) {
+          var condition2 = smaller2(divideScalar2(addScalar2(c, rowNorm), f), multiplyScalar2(addScalar2(colNorm, rowNorm), 0.95));
+          if (condition2) {
             last2 = false;
             var g = divideScalar2(1, f);
             for (var _j = 0; _j < N; _j++) {
@@ -39324,7 +39324,7 @@ var createUtil = /* @__PURE__ */ factory(name284, dependencies285, (_ref) => {
 var name285 = "simplify";
 var dependencies286 = ["typed", "parse", "equal", "resolve", "simplifyConstant", "simplifyCore", "AccessorNode", "ArrayNode", "ConstantNode", "FunctionNode", "IndexNode", "ObjectNode", "OperatorNode", "ParenthesisNode", "SymbolNode", "replacer"];
 var createSimplify = /* @__PURE__ */ factory(name285, dependencies286, (_ref) => {
-  var typed3 = _ref.typed, parse4 = _ref.parse, equal2 = _ref.equal, resolve2 = _ref.resolve, simplifyConstant2 = _ref.simplifyConstant, simplifyCore2 = _ref.simplifyCore, AccessorNode2 = _ref.AccessorNode, ArrayNode2 = _ref.ArrayNode, ConstantNode2 = _ref.ConstantNode, FunctionNode2 = _ref.FunctionNode, IndexNode2 = _ref.IndexNode, ObjectNode2 = _ref.ObjectNode, OperatorNode2 = _ref.OperatorNode, ParenthesisNode2 = _ref.ParenthesisNode, SymbolNode2 = _ref.SymbolNode, replacer2 = _ref.replacer;
+  var typed3 = _ref.typed, parse4 = _ref.parse, equal3 = _ref.equal, resolve2 = _ref.resolve, simplifyConstant2 = _ref.simplifyConstant, simplifyCore2 = _ref.simplifyCore, AccessorNode2 = _ref.AccessorNode, ArrayNode2 = _ref.ArrayNode, ConstantNode2 = _ref.ConstantNode, FunctionNode2 = _ref.FunctionNode, IndexNode2 = _ref.IndexNode, ObjectNode2 = _ref.ObjectNode, OperatorNode2 = _ref.OperatorNode, ParenthesisNode2 = _ref.ParenthesisNode, SymbolNode2 = _ref.SymbolNode, replacer2 = _ref.replacer;
   var _createUtil = createUtil({
     FunctionNode: FunctionNode2,
     OperatorNode: OperatorNode2,
@@ -40233,7 +40233,7 @@ var createSimplify = /* @__PURE__ */ factory(name285, dependencies286, (_ref) =>
         }
       }
     } else if (rule instanceof ConstantNode2) {
-      if (!equal2(rule.value, node.value)) {
+      if (!equal3(rule.value, node.value)) {
         return [];
       }
     } else {
@@ -40243,7 +40243,7 @@ var createSimplify = /* @__PURE__ */ factory(name285, dependencies286, (_ref) =>
   }
   function _exactMatch(p, q) {
     if (p instanceof ConstantNode2 && q instanceof ConstantNode2) {
-      if (!equal2(p.value, q.value)) {
+      if (!equal3(p.value, q.value)) {
         return false;
       }
     } else if (p instanceof SymbolNode2 && q instanceof SymbolNode2) {
@@ -40628,7 +40628,7 @@ var createSimplifyConstant = /* @__PURE__ */ factory(name286, dependencies287, (
 var name287 = "simplifyCore";
 var dependencies288 = ["typed", "parse", "equal", "isZero", "add", "subtract", "multiply", "divide", "pow", "AccessorNode", "ArrayNode", "ConstantNode", "FunctionNode", "IndexNode", "ObjectNode", "OperatorNode", "ParenthesisNode", "SymbolNode"];
 var createSimplifyCore = /* @__PURE__ */ factory(name287, dependencies288, (_ref) => {
-  var typed3 = _ref.typed, parse4 = _ref.parse, equal2 = _ref.equal, isZero2 = _ref.isZero, add5 = _ref.add, subtract2 = _ref.subtract, multiply2 = _ref.multiply, divide3 = _ref.divide, pow4 = _ref.pow, AccessorNode2 = _ref.AccessorNode, ArrayNode2 = _ref.ArrayNode, ConstantNode2 = _ref.ConstantNode, FunctionNode2 = _ref.FunctionNode, IndexNode2 = _ref.IndexNode, ObjectNode2 = _ref.ObjectNode, OperatorNode2 = _ref.OperatorNode, ParenthesisNode2 = _ref.ParenthesisNode, SymbolNode2 = _ref.SymbolNode;
+  var typed3 = _ref.typed, parse4 = _ref.parse, equal3 = _ref.equal, isZero2 = _ref.isZero, add5 = _ref.add, subtract2 = _ref.subtract, multiply2 = _ref.multiply, divide3 = _ref.divide, pow4 = _ref.pow, AccessorNode2 = _ref.AccessorNode, ArrayNode2 = _ref.ArrayNode, ConstantNode2 = _ref.ConstantNode, FunctionNode2 = _ref.FunctionNode, IndexNode2 = _ref.IndexNode, ObjectNode2 = _ref.ObjectNode, OperatorNode2 = _ref.OperatorNode, ParenthesisNode2 = _ref.ParenthesisNode, SymbolNode2 = _ref.SymbolNode;
   var node0 = new ConstantNode2(0);
   var node1 = new ConstantNode2(1);
   var nodeT = new ConstantNode2(true);
@@ -40732,14 +40732,14 @@ var createSimplifyCore = /* @__PURE__ */ factory(name287, dependencies288, (_ref
         if (isConstantNode(_a)) {
           if (isZero2(_a.value)) {
             return node0;
-          } else if (equal2(_a.value, 1)) {
+          } else if (equal3(_a.value, 1)) {
             return a1;
           }
         }
         if (isConstantNode(a1)) {
           if (isZero2(a1.value)) {
             return node0;
-          } else if (equal2(a1.value, 1)) {
+          } else if (equal3(a1.value, 1)) {
             return _a;
           }
           if (isCommutative(node, context)) {
@@ -40752,7 +40752,7 @@ var createSimplifyCore = /* @__PURE__ */ factory(name287, dependencies288, (_ref
         if (isConstantNode(_a) && isZero2(_a.value)) {
           return node0;
         }
-        if (isConstantNode(a1) && equal2(a1.value, 1)) {
+        if (isConstantNode(a1) && equal3(a1.value, 1)) {
           return _a;
         }
         return new OperatorNode2(node.op, node.fn, [_a, a1]);
@@ -40761,7 +40761,7 @@ var createSimplifyCore = /* @__PURE__ */ factory(name287, dependencies288, (_ref
         if (isConstantNode(a1)) {
           if (isZero2(a1.value)) {
             return node1;
-          } else if (equal2(a1.value, 1)) {
+          } else if (equal3(a1.value, 1)) {
             return _a;
           }
         }
@@ -40908,7 +40908,7 @@ var createSymbolicEqual = /* @__PURE__ */ factory(name289, dependencies290, (_re
 var name290 = "derivative";
 var dependencies291 = ["typed", "config", "parse", "simplify", "equal", "isZero", "numeric", "ConstantNode", "FunctionNode", "OperatorNode", "ParenthesisNode", "SymbolNode"];
 var createDerivative = /* @__PURE__ */ factory(name290, dependencies291, (_ref) => {
-  var typed3 = _ref.typed, config4 = _ref.config, parse4 = _ref.parse, simplify2 = _ref.simplify, equal2 = _ref.equal, isZero2 = _ref.isZero, numeric3 = _ref.numeric, ConstantNode2 = _ref.ConstantNode, FunctionNode2 = _ref.FunctionNode, OperatorNode2 = _ref.OperatorNode, ParenthesisNode2 = _ref.ParenthesisNode, SymbolNode2 = _ref.SymbolNode;
+  var typed3 = _ref.typed, config4 = _ref.config, parse4 = _ref.parse, simplify2 = _ref.simplify, equal3 = _ref.equal, isZero2 = _ref.isZero, numeric3 = _ref.numeric, ConstantNode2 = _ref.ConstantNode, FunctionNode2 = _ref.FunctionNode, OperatorNode2 = _ref.OperatorNode, ParenthesisNode2 = _ref.ParenthesisNode, SymbolNode2 = _ref.SymbolNode;
   function plainDerivative(expr, variable) {
     var options = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : {
       simplify: true
@@ -41233,7 +41233,7 @@ var createDerivative = /* @__PURE__ */ factory(name290, dependencies291, (_ref) 
         var _arg = node.args[0];
         var _arg2 = node.args[1];
         if (isConst(_arg)) {
-          if (isConstantNode(_arg) && (isZero2(_arg.value) || equal2(_arg.value, 1))) {
+          if (isConstantNode(_arg) && (isZero2(_arg.value) || equal3(_arg.value, 1))) {
             return createConstantNode2(0);
           }
           return new OperatorNode2("*", "multiply", [node, new OperatorNode2("*", "multiply", [new FunctionNode2("log", [_arg.clone()]), _derivative(_arg2.clone(), isConst)])]);
@@ -41243,7 +41243,7 @@ var createDerivative = /* @__PURE__ */ factory(name290, dependencies291, (_ref) 
             if (isZero2(_arg2.value)) {
               return createConstantNode2(0);
             }
-            if (equal2(_arg2.value, 1)) {
+            if (equal3(_arg2.value, 1)) {
               return _derivative(_arg, isConst);
             }
           }
@@ -41265,7 +41265,7 @@ var createDerivative = /* @__PURE__ */ factory(name290, dependencies291, (_ref) 
 var name291 = "rationalize";
 var dependencies292 = ["config", "typed", "equal", "isZero", "add", "subtract", "multiply", "divide", "pow", "parse", "simplifyConstant", "simplifyCore", "simplify", "?bignumber", "?fraction", "mathWithTransform", "matrix", "AccessorNode", "ArrayNode", "ConstantNode", "FunctionNode", "IndexNode", "ObjectNode", "OperatorNode", "SymbolNode", "ParenthesisNode"];
 var createRationalize = /* @__PURE__ */ factory(name291, dependencies292, (_ref) => {
-  var config4 = _ref.config, typed3 = _ref.typed, equal2 = _ref.equal, isZero2 = _ref.isZero, add5 = _ref.add, subtract2 = _ref.subtract, multiply2 = _ref.multiply, divide3 = _ref.divide, pow4 = _ref.pow, parse4 = _ref.parse, simplifyConstant2 = _ref.simplifyConstant, simplifyCore2 = _ref.simplifyCore, simplify2 = _ref.simplify, fraction2 = _ref.fraction, bignumber2 = _ref.bignumber, mathWithTransform2 = _ref.mathWithTransform, matrix2 = _ref.matrix, AccessorNode2 = _ref.AccessorNode, ArrayNode2 = _ref.ArrayNode, ConstantNode2 = _ref.ConstantNode, FunctionNode2 = _ref.FunctionNode, IndexNode2 = _ref.IndexNode, ObjectNode2 = _ref.ObjectNode, OperatorNode2 = _ref.OperatorNode, SymbolNode2 = _ref.SymbolNode, ParenthesisNode2 = _ref.ParenthesisNode;
+  var config4 = _ref.config, typed3 = _ref.typed, equal3 = _ref.equal, isZero2 = _ref.isZero, add5 = _ref.add, subtract2 = _ref.subtract, multiply2 = _ref.multiply, divide3 = _ref.divide, pow4 = _ref.pow, parse4 = _ref.parse, simplifyConstant2 = _ref.simplifyConstant, simplifyCore2 = _ref.simplifyCore, simplify2 = _ref.simplify, fraction2 = _ref.fraction, bignumber2 = _ref.bignumber, mathWithTransform2 = _ref.mathWithTransform, matrix2 = _ref.matrix, AccessorNode2 = _ref.AccessorNode, ArrayNode2 = _ref.ArrayNode, ConstantNode2 = _ref.ConstantNode, FunctionNode2 = _ref.FunctionNode, IndexNode2 = _ref.IndexNode, ObjectNode2 = _ref.ObjectNode, OperatorNode2 = _ref.OperatorNode, SymbolNode2 = _ref.SymbolNode, ParenthesisNode2 = _ref.ParenthesisNode;
   function _rationalize(expr) {
     var scope = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {};
     var detailed = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : false;
@@ -42570,13 +42570,13 @@ var createMinTransform = /* @__PURE__ */ factory(name305, dependencies306, (_ref
 var name306 = "range";
 var dependencies307 = ["typed", "config", "?matrix", "?bignumber", "equal", "smaller", "smallerEq", "larger", "largerEq", "add", "isZero", "isPositive"];
 var createRangeTransform = /* @__PURE__ */ factory(name306, dependencies307, (_ref) => {
-  var typed3 = _ref.typed, config4 = _ref.config, matrix2 = _ref.matrix, bignumber2 = _ref.bignumber, equal2 = _ref.equal, smaller2 = _ref.smaller, smallerEq2 = _ref.smallerEq, larger2 = _ref.larger, largerEq2 = _ref.largerEq, add5 = _ref.add, isZero2 = _ref.isZero, isPositive2 = _ref.isPositive;
+  var typed3 = _ref.typed, config4 = _ref.config, matrix2 = _ref.matrix, bignumber2 = _ref.bignumber, equal3 = _ref.equal, smaller2 = _ref.smaller, smallerEq2 = _ref.smallerEq, larger2 = _ref.larger, largerEq2 = _ref.largerEq, add5 = _ref.add, isZero2 = _ref.isZero, isPositive2 = _ref.isPositive;
   var range2 = createRange({
     typed: typed3,
     config: config4,
     matrix: matrix2,
     bignumber: bignumber2,
-    equal: equal2,
+    equal: equal3,
     smaller: smaller2,
     smallerEq: smallerEq2,
     larger: larger2,
@@ -45682,22 +45682,22 @@ function domainColor(re2, im2, style) {
     return [255, 255, 255, 255];
   }
   const hue = Math.atan2(im2, re2) / (2 * Math.PI);
-  const mod3 = Math.hypot(re2, im2);
+  const mod4 = Math.hypot(re2, im2);
   if (style === "phase") {
     const [r2, g2, b2] = hsvToRgb(hue, 0.85, 0.95);
     return [r2, g2, b2, 255];
   }
   if (style === "plain") {
-    if (mod3 === 0) return [0, 0, 0, 255];
-    const l = 2 / Math.PI * Math.atan(mod3);
+    if (mod4 === 0) return [0, 0, 0, 255];
+    const l = 2 / Math.PI * Math.atan(mod4);
     const sHsl = 0.95;
     const v2 = l + sHsl * Math.min(l, 1 - l);
     const s = v2 === 0 ? 0 : 2 * (1 - l / v2);
     const [r2, g2, b2] = hsvToRgb(hue, s, v2);
     return [r2, g2, b2, 255];
   }
-  if (mod3 === 0) return [0, 0, 0, 255];
-  const logMod = Math.log2(mod3);
+  if (mod4 === 0) return [0, 0, 0, 255];
+  const logMod = Math.log2(mod4);
   const frac = logMod - Math.floor(logMod);
   const v = 0.6 + 0.4 * frac;
   const [r, g, b] = hsvToRgb(hue, 0.8, v);
@@ -60014,36 +60014,114 @@ function parseInitialValue(line, names) {
   return { name: lhs[1], args, value: eq.rhs };
 }
 var MAX_RECURSION_DEPTH = 1e3;
+var MAX_LOOP_STEPS = 1e5;
+var MAX_WASTED_STEPS = 2e5;
 var MAX_WARMUP = 1e5;
+var MAX_CACHE = 1e5;
 function argumentKey(args) {
-  for (const a of args) if (typeof a !== "number") return null;
-  return args.map((a) => String(a)).join(",");
-}
-function makeSequence(o) {
-  const cache = /* @__PURE__ */ new Map();
-  const failed = /* @__PURE__ */ new Map();
-  const tooDeep = () => new Error(
-    `${o.name}: the recursion goes deeper than ${MAX_RECURSION_DEPTH} steps; give it a starting value like ${o.name}(0) = 1, or a condition that ends it`
-  );
-  let low = 0;
-  if (o.arity === 1) {
-    const starts = [...o.initials.keys()].map(Number).filter(Number.isInteger);
-    if (starts.length > 0) low = Math.min(...starts);
+  let key = "";
+  for (let i2 = 0; i2 < args.length; i2++) {
+    const a = args[i2];
+    if (typeof a !== "number") return null;
+    key += i2 === 0 ? String(a) : "," + String(a);
   }
-  let ready = low;
+  return key;
+}
+var RecursionLimit = class extends Error {
+};
+function stackOverflow(err) {
+  try {
+    return err instanceof Error && !(err instanceof RecursionLimit) && err.message.includes("call stack");
+  } catch {
+    return true;
+  }
+}
+var MISSING = Symbol("missing");
+function makeSequence(o) {
+  const limitError = (steps) => new RecursionLimit(
+    `${o.name}: the recursion goes deeper than ${steps} steps; give it a starting value like ${o.name}(0) = 1, or a condition that ends it`
+  );
+  const keyOf = (args) => {
+    if (o.arity !== 1) return argumentKey(args);
+    const a = args[0];
+    return typeof a === "number" ? a : null;
+  };
+  let cache = /* @__PURE__ */ new Map();
+  let older = /* @__PURE__ */ new Map();
+  const find = (key) => {
+    const v = cache.get(key);
+    if (v !== void 0 || cache.has(key)) return v;
+    const w = older.get(key);
+    if (w !== void 0 || older.has(key)) return w;
+    return MISSING;
+  };
+  const store = (key, value) => {
+    if (cache.size >= MAX_CACHE) {
+      older = cache;
+      cache = /* @__PURE__ */ new Map();
+      ready = low;
+    }
+    cache.set(key, value);
+  };
+  const failed = /* @__PURE__ */ new Map();
+  let wasted = 0;
+  let hopeless = null;
+  let starts = /* @__PURE__ */ new Map();
+  let startCount = -1;
+  let low = 0;
+  let ready = 0;
+  const syncStarts = () => {
+    if (o.initials.size === startCount) return;
+    startCount = o.initials.size;
+    starts = /* @__PURE__ */ new Map();
+    for (const [k, v] of o.initials) starts.set(o.arity === 1 ? Number(k) : k, v);
+    low = 0;
+    if (o.arity === 1) {
+      const ints = [...starts.keys()].filter((k) => Number.isInteger(k));
+      if (ints.length > 0) low = Math.min(...ints);
+    }
+    ready = low;
+  };
+  let loopLimit = MAX_LOOP_STEPS;
+  const runLoop = (first, tail) => {
+    let args = first;
+    for (let steps = 0; ; steps++) {
+      tail.args = null;
+      const value = o.evaluate(args);
+      const next = tail.args;
+      if (next === null) return value;
+      tail.args = null;
+      if (steps >= loopLimit) throw limitError(loopLimit);
+      if (starts.size > 0 || o.arity === 1) {
+        const key = keyOf(next);
+        if (key !== null) {
+          if (starts.has(key)) return starts.get(key);
+          if (o.arity === 1) {
+            const v = find(key);
+            if (v !== MISSING) return v;
+          }
+        }
+      }
+      args = next;
+    }
+  };
   const call = (...args) => {
     if (args.length !== o.arity) {
       throw new Error(`${o.name} takes ${o.arity} argument${o.arity === 1 ? "" : "s"}, got ${args.length}`);
     }
-    const key = argumentKey(args);
+    syncStarts();
+    const loop = o.tail?.loop === true ? o.tail : null;
+    const key = loop !== null && o.arity !== 1 && starts.size === 0 ? null : keyOf(args);
     if (key !== null) {
-      if (o.initials.has(key)) return o.initials.get(key);
-      if (cache.has(key)) return cache.get(key);
+      if (starts.has(key)) return starts.get(key);
+      const v = find(key);
+      if (v !== MISSING) return v;
       if (failed.has(key)) throw failed.get(key);
     }
-    if (o.depth.now >= MAX_RECURSION_DEPTH) throw tooDeep();
+    if (hopeless !== null) throw hopeless;
+    if (o.depth.now >= MAX_RECURSION_DEPTH) throw limitError(MAX_RECURSION_DEPTH);
     const n = args[0];
-    if (o.recursive && o.arity === 1 && o.depth.now === 0 && typeof n === "number" && Number.isInteger(n)) {
+    if (loop === null && o.recursive && o.arity === 1 && o.depth.now === 0 && typeof n === "number" && Number.isInteger(n)) {
       if (n > ready + 1 && n - ready <= MAX_WARMUP) {
         for (let m = ready + 1; m < n; m++) {
           try {
@@ -60059,18 +60137,45 @@ function makeSequence(o) {
     o.depth.now++;
     let value;
     try {
-      value = o.evaluate(args);
+      value = loop === null ? o.evaluate(args) : runLoop(args, loop);
     } catch (err) {
-      const error = err instanceof RangeError && /call stack/i.test(err.message) ? tooDeep() : err;
+      const error = stackOverflow(err) ? limitError(MAX_RECURSION_DEPTH) : err;
+      if (outermost && error instanceof RecursionLimit) {
+        wasted += loop === null ? MAX_RECURSION_DEPTH : loopLimit;
+        if (wasted >= MAX_WASTED_STEPS) hopeless = error;
+        loopLimit = MAX_RECURSION_DEPTH;
+      }
       if (outermost && key !== null) failed.set(key, error);
       throw error;
     } finally {
       o.depth.now--;
     }
-    if (key !== null) cache.set(key, value);
+    if (key !== null) store(key, value);
     return value;
   };
   return call;
+}
+function tailCalls(node, name324, arity) {
+  const isCall = (n) => {
+    const fn = n.fn;
+    return n.type === "FunctionNode" && fn?.type === "SymbolNode" && fn.name === name324;
+  };
+  const calls = (n) => n.filter(isCall).length > 0;
+  const found = /* @__PURE__ */ new Set();
+  const visit = (n) => {
+    if (n.type === "ParenthesisNode" && n.content) return visit(n.content);
+    if (n.type === "ConditionalNode" && n.condition && n.trueExpr && n.falseExpr) {
+      return !calls(n.condition) && visit(n.trueExpr) && visit(n.falseExpr);
+    }
+    if (isCall(n)) {
+      const args = n.args ?? [];
+      if (args.length !== arity || args.some(calls)) return false;
+      found.add(n);
+      return true;
+    }
+    return !calls(n);
+  };
+  return visit(node) && found.size > 0 ? found : null;
 }
 function splitAtEquals(s) {
   for (let i2 = 0; i2 < s.length; i2++) {
@@ -60423,7 +60528,7 @@ var COMPARE = {
 function nativeReal(node, blockScope, opts = {}) {
   try {
     const ids = subtreeIds(node);
-    const b = new Builder(blockScope, opts.functions ?? {}, ids, repeatedSubtrees(node, ids), freeSymbols(node));
+    const b = new Builder(blockScope, opts.functions ?? {}, ids, repeatedSubtrees(node, ids), freeSymbols(node), opts.tail, opts.cells);
     const fn = b.build(node, opts.sensitive === true);
     if (b.isBool(fn)) return null;
     if (!b.usesCache) return fn;
@@ -60526,11 +60631,13 @@ var Unsupported = class extends Error {
 };
 var has = (table, key) => Object.getOwnPropertyDescriptor(table, key) !== void 0;
 var Builder = class {
-  constructor(block, functions, ids, repeated, free2) {
+  constructor(block, functions, ids, repeated, free2, tail, cells) {
     /** Closures whose value is true/false (as 1/0), like mathjs comparisons. */
     this.bools = /* @__PURE__ */ new WeakSet();
     /** Closures that return a fixed number (folded constants like `2(2) + 1`). */
     this.consts = /* @__PURE__ */ new Map();
+    /** Closures that read a cell (a parameter of a definition, the index of a sum): read directly. */
+    this.reads = /* @__PURE__ */ new Map();
     this.cached = /* @__PURE__ */ new Map();
     /** Indices of the sums and products around the node being built, innermost last. */
     this.binders = [];
@@ -60542,6 +60649,8 @@ var Builder = class {
     /** The evaluation running now; cached values from other generations are stale. */
     this.generation = 0;
     this.lastGeneration = 0;
+    this.tail = tail;
+    this.cells = cells;
     this.block = block;
     this.functions = functions;
     this.ids = ids;
@@ -60564,6 +60673,11 @@ var Builder = class {
   }
   isBool(fn) {
     return this.bools.has(fn);
+  }
+  read(cell) {
+    const fn = () => cell.v;
+    this.reads.set(fn, cell);
+    return fn;
   }
   constant(v) {
     const fn = () => v;
@@ -60593,7 +60707,7 @@ var Builder = class {
    * them changes.
    */
   build(node, sensitive) {
-    if (node.type === "ParenthesisNode") return this.buildNode(node, sensitive);
+    if (node.type === "ParenthesisNode" || this.tail?.nodes.has(node)) return this.buildNode(node, sensitive);
     const id = this.ids.get(node);
     const repeated = id !== void 0 && this.repeated.has(id);
     const top = this.binders[this.binders.length - 1];
@@ -60720,8 +60834,10 @@ var Builder = class {
         const name324 = n.name;
         for (let i2 = this.binders.length - 1; i2 >= 0; i2--) {
           const binder = this.binders[i2];
-          if (binder.name === name324) return () => binder.v;
+          if (binder.name === name324) return this.read(binder);
         }
+        const cell = this.cells?.get(name324);
+        if (cell) return this.read(cell);
         const constant2 = has(CONSTANTS, name324) ? CONSTANTS[name324] : void 0;
         return (s) => {
           const v = s[name324];
@@ -60771,6 +60887,9 @@ var Builder = class {
     if (has(COMPARE, op) && nodes.length === 2) {
       const [a, b] = nodes.map((x) => this.build(x, true));
       const test = COMPARE[op];
+      const ra = this.reads.get(a);
+      const cb = this.consts.get(b);
+      if (ra && cb !== void 0) return this.bool(() => test(ra.v, cb) ? 1 : 0);
       return this.bool((s) => test(a(s), b(s)) ? 1 : 0);
     }
     if ((op === "and" || op === "or" || op === "xor") && nodes.length === 2) {
@@ -60795,23 +60914,34 @@ var Builder = class {
       const [a, b] = args;
       const ca = this.consts.get(a);
       const cb = this.consts.get(b);
+      const ra = this.reads.get(a);
+      const rb = this.reads.get(b);
       switch (op) {
         case "add":
-          if (cb !== void 0) return this.fold(args, (s) => a(s) + cb);
+          if (cb !== void 0) return ra ? () => ra.v + cb : this.fold(args, (s) => a(s) + cb);
+          if (ra && rb) return () => ra.v + rb.v;
+          if (rb) return (s) => a(s) + rb.v;
+          if (ra) return (s) => ra.v + b(s);
           return this.fold(args, (s) => a(s) + b(s));
         case "subtract":
-          if (cb !== void 0) return this.fold(args, (s) => a(s) - cb);
-          if (ca !== void 0) return this.fold(args, (s) => ca - b(s));
+          if (cb !== void 0) return ra ? () => ra.v - cb : this.fold(args, (s) => a(s) - cb);
+          if (ca !== void 0) return rb ? () => ca - rb.v : this.fold(args, (s) => ca - b(s));
+          if (ra && rb) return () => ra.v - rb.v;
+          if (rb) return (s) => a(s) - rb.v;
           return this.fold(args, (s) => a(s) - b(s));
         case "multiply":
-          if (ca !== void 0) return this.fold(args, (s) => ca * b(s));
-          if (cb !== void 0) return this.fold(args, (s) => a(s) * cb);
+          if (ca !== void 0) return rb ? () => ca * rb.v : this.fold(args, (s) => ca * b(s));
+          if (cb !== void 0) return ra ? () => ra.v * cb : this.fold(args, (s) => a(s) * cb);
+          if (ra && rb) return () => ra.v * rb.v;
+          if (rb) return (s) => a(s) * rb.v;
+          if (ra) return (s) => ra.v * b(s);
           return this.fold(args, (s) => a(s) * b(s));
         case "divide":
           if (cb !== void 0) return this.fold(args, (s) => a(s) / cb);
           return this.fold(args, (s) => a(s) / b(s));
         case "pow":
           if (sensitive && !(cb !== void 0 && Number.isInteger(cb))) return this.fold(args, sensitivePow(a, b));
+          if (cb === 2 && ra) return () => ra.v * ra.v;
           if (cb === 2) return this.fold(args, (s) => {
             const v = a(s);
             return v * v;
@@ -60832,6 +60962,17 @@ var Builder = class {
     const name324 = fnNode.name;
     const nodes = n.args ?? [];
     const block = this.block;
+    if (this.tail?.nodes.has(n)) {
+      const args2 = nodes.map((x) => this.build(x, true));
+      const state = this.tail.state;
+      const count2 = args2.length;
+      return (s) => {
+        const values = new Array(count2);
+        for (let i2 = 0; i2 < count2; i2++) values[i2] = args2[i2](s);
+        state.args = values;
+        return 0;
+      };
+    }
     if (isSeries(n) && block[name324] === void 0) return this.series(name324 === "__prod", nodes, sensitive);
     if (block[name324] !== void 0 || !has(this.functions, name324) && !isBuiltin(name324, nodes.length)) {
       const args2 = nodes.map((x) => this.build(x, true));
@@ -60974,6 +61115,9 @@ var I = new ComplexClass(0, 1);
 function complexValue(re2, im2) {
   return new ComplexClass(re2, im2);
 }
+function isComplexValue(v) {
+  return isC(v);
+}
 var CONSTANTS2 = {
   pi: Math.PI,
   PI: Math.PI,
@@ -61032,7 +61176,57 @@ function pow3(a, b) {
   }
   return toC(a).pow(toC(b));
 }
-var BINARY2 = { add: add3, subtract: sub2, multiply: mul2, divide: div2, pow: pow3 };
+function mod3(a, b) {
+  if (typeof a === "number" && typeof b === "number") return mod2(a, b);
+  throw COMPLEX_POINT_FALLBACK;
+}
+var BINARY2 = { add: add3, subtract: sub2, multiply: mul2, divide: div2, pow: pow3, mod: mod3 };
+function nearlyEqual4(a, b) {
+  if (Number.isNaN(a) || Number.isNaN(b)) return false;
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return a === b;
+  if (a === b) return true;
+  return Math.abs(a - b) <= Math.max(1e-12 * Math.max(Math.abs(a), Math.abs(b)), 1e-15);
+}
+function equal2(a, b) {
+  if (typeof a === "number" && typeof b === "number") return nearlyEqual4(a, b);
+  const x = toC(a);
+  const y = toC(b);
+  return nearlyEqual4(x.re, y.re) && nearlyEqual4(x.im, y.im);
+}
+function real(v) {
+  if (typeof v === "number") return v;
+  throw COMPLEX_POINT_FALLBACK;
+}
+var COMPARE2 = {
+  equal: equal2,
+  unequal: (a, b) => !equal2(a, b),
+  smaller: (a, b) => {
+    const x = real(a);
+    const y = real(b);
+    return x < y && !nearlyEqual4(x, y);
+  },
+  smallerEq: (a, b) => {
+    const x = real(a);
+    const y = real(b);
+    return x <= y || nearlyEqual4(x, y);
+  },
+  larger: (a, b) => {
+    const x = real(a);
+    const y = real(b);
+    return x > y && !nearlyEqual4(x, y);
+  },
+  largerEq: (a, b) => {
+    const x = real(a);
+    const y = real(b);
+    return x >= y || nearlyEqual4(x, y);
+  }
+};
+function condition(v) {
+  return typeof v === "number" ? !!v : !!(v.re || v.im);
+}
+function logical(v) {
+  return !!real(v);
+}
 var MAX_SERIES_TERMS3 = 1e5;
 function seriesCount3(a, b) {
   if (Number.isNaN(a) || Number.isNaN(b)) return -1;
@@ -61051,11 +61245,45 @@ function realBound(v) {
 var Unsupported2 = class extends Error {
 };
 var has2 = (table, key) => Object.getOwnPropertyDescriptor(table, key) !== void 0;
-function nativeComplex(node, block, functions = {}) {
+function nativeComplex(node, block, functions = {}, tail) {
   const binders = [];
+  const bools = /* @__PURE__ */ new WeakSet();
+  const bool = (fn) => {
+    bools.add(fn);
+    return fn;
+  };
+  const value = (node2) => {
+    const fn = build(node2);
+    if (bools.has(fn)) throw new Unsupported2();
+    return fn;
+  };
   const build = (node2) => {
     const n = node2;
     switch (n.type) {
+      case "ConditionalNode": {
+        const test = build(n.condition);
+        const a = build(n.trueExpr);
+        const b = build(n.falseExpr);
+        if (bools.has(a) !== bools.has(b)) throw new Unsupported2();
+        const fn = (s) => condition(test(s)) ? a(s) : b(s);
+        return bools.has(a) ? bool(fn) : fn;
+      }
+      case "RelationalNode": {
+        const params = (n.params ?? []).map(value);
+        const tests = (n.conditionals ?? []).map((c) => {
+          if (!has2(COMPARE2, c)) throw new Unsupported2();
+          return COMPARE2[c];
+        });
+        return bool((s) => {
+          let rhs = params[0](s);
+          for (let i2 = 0; i2 < tests.length; i2++) {
+            const lhs = rhs;
+            rhs = params[i2 + 1](s);
+            if (!tests[i2](lhs, rhs)) return 0;
+          }
+          return 1;
+        });
+      }
       case "ConstantNode": {
         const v = n.value;
         if (typeof v !== "number") throw new Unsupported2();
@@ -61080,7 +61308,29 @@ function nativeComplex(node, block, functions = {}) {
       }
       case "OperatorNode": {
         const op = n.fn;
-        const args = (n.args ?? []).map(build);
+        const logic = op === "and" || op === "or" || op === "xor" || op === "not";
+        const args = (n.args ?? []).map(logic ? build : value);
+        if (args.length === 2 && has2(COMPARE2, op)) {
+          const test = COMPARE2[op];
+          const [a, b] = args;
+          return bool((s) => test(a(s), b(s)) ? 1 : 0);
+        }
+        if (args.length === 2 && op === "and") {
+          const [a, b] = args;
+          return bool((s) => logical(a(s)) && logical(b(s)) ? 1 : 0);
+        }
+        if (args.length === 2 && op === "or") {
+          const [a, b] = args;
+          return bool((s) => logical(a(s)) || logical(b(s)) ? 1 : 0);
+        }
+        if (args.length === 2 && op === "xor") {
+          const [a, b] = args;
+          return bool((s) => logical(a(s)) !== logical(b(s)) ? 1 : 0);
+        }
+        if (args.length === 1 && op === "not") {
+          const [a] = args;
+          return bool((s) => logical(a(s)) ? 0 : 1);
+        }
         if (args.length === 1 && op === "unaryMinus") {
           const [a] = args;
           return (s) => {
@@ -61105,15 +61355,23 @@ function nativeComplex(node, block, functions = {}) {
         if (fnNode.type !== "SymbolNode") throw new Unsupported2();
         const name324 = fnNode.name;
         const nodes = n.args ?? [];
+        if (tail?.nodes.has(node2)) {
+          const args2 = nodes.map(value);
+          const state = tail.state;
+          return (s) => {
+            state.args = args2.map((a) => a(s));
+            return 0;
+          };
+        }
         if ((name324 === "__sum" || name324 === "__prod") && nodes.length === 4 && nodes[1].type === "SymbolNode" && block[name324] === void 0) {
           const product3 = name324 === "__prod";
-          const lo = build(nodes[2]);
-          const hi = build(nodes[3]);
+          const lo = value(nodes[2]);
+          const hi = value(nodes[3]);
           const binder = { name: nodes[1].name, v: 0 };
           binders.push(binder);
           let term;
           try {
-            term = build(nodes[0]);
+            term = value(nodes[0]);
           } finally {
             binders.pop();
           }
@@ -61134,7 +61392,7 @@ function nativeComplex(node, block, functions = {}) {
             return acc;
           };
         }
-        const args = nodes.map(build);
+        const args = nodes.map(value);
         const userOrPlugin = block[name324] !== void 0 || has2(functions, name324);
         if (!userOrPlugin && args.length === 1 && has2(UNARY2, name324)) {
           const f = UNARY2[name324];
@@ -61164,7 +61422,8 @@ function nativeComplex(node, block, functions = {}) {
     }
   };
   try {
-    return build(node);
+    const fn = build(node);
+    return bools.has(fn) ? null : fn;
   } catch {
     return null;
   }
@@ -62937,14 +63196,14 @@ function degree(n, name324) {
   }
   return n;
 }
-function real(x, name324) {
+function real2(x, name324) {
   if (typeof x !== "number") throw new Error(`${name324} expects real numbers`);
   return x;
 }
 function laguerre(k, alphaOrX, maybeX) {
   const n = degree(k, "laguerre");
-  const alpha = maybeX === void 0 ? 0 : real(alphaOrX, "laguerre");
-  const x = real(maybeX === void 0 ? alphaOrX : maybeX, "laguerre");
+  const alpha = maybeX === void 0 ? 0 : real2(alphaOrX, "laguerre");
+  const x = real2(maybeX === void 0 ? alphaOrX : maybeX, "laguerre");
   if (n === 0) return 1;
   let prev = 1;
   let cur = 1 + alpha - x;
@@ -62957,8 +63216,8 @@ function laguerre(k, alphaOrX, maybeX) {
 }
 function legendre(l, mOrX, maybeX) {
   const deg = degree(l, "legendre");
-  const mRaw = maybeX === void 0 ? 0 : real(mOrX, "legendre");
-  const x = real(maybeX === void 0 ? mOrX : maybeX, "legendre");
+  const mRaw = maybeX === void 0 ? 0 : real2(mOrX, "legendre");
+  const x = real2(maybeX === void 0 ? mOrX : maybeX, "legendre");
   if (!Number.isInteger(mRaw)) throw new Error("legendre: the order m must be a whole number");
   if (Math.abs(x) > 1) return NaN;
   const m = Math.abs(mRaw);
@@ -62986,7 +63245,7 @@ function legendre(l, mOrX, maybeX) {
 }
 function hermite(n, x) {
   const deg = degree(n, "hermite");
-  const t = real(x, "hermite");
+  const t = real2(x, "hermite");
   if (deg === 0) return 1;
   let prev = 1;
   let cur = 2 * t;
@@ -64563,8 +64822,8 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
   compileFast(prepared, ctx, sensitive = false) {
     const node = parse3(prepared);
     const fn = this.bindScope(compileWithSeries(node), ctx);
-    const real2 = nativeReal(node, ctx.scope, { functions: SCOPE_OVERRIDES, sensitive });
-    if (real2) fn.real = real2;
+    const real3 = nativeReal(node, ctx.scope, { functions: SCOPE_OVERRIDES, sensitive });
+    if (real3) fn.real = real3;
     fn.makeComplex = () => nativeComplex(node, ctx.scope, SCOPE_OVERRIDES);
     return fn;
   }
@@ -64692,26 +64951,31 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     const depth = { now: 0 };
     const values = /* @__PURE__ */ new Map();
     const evaluators = /* @__PURE__ */ new Map();
+    const tails = /* @__PURE__ */ new Map();
     const recursive = (body) => [...names].some((n) => new RegExp(`(^|[^A-Za-z0-9_.])${n}\\s*\\(`).test(body));
     for (const { def } of defs) {
       const start = /* @__PURE__ */ new Map();
       values.set(def.name, start);
+      const tail = { loop: false, args: null };
+      tails.set(def.name, tail);
+      let evaluate2;
       ctx.scope[def.name] = makeSequence({
         name: def.name,
         arity: def.params.length,
         evaluate: (args) => {
-          const f = evaluators.get(def.name);
-          if (!f) throw new Error(`${def.name} could not be defined`);
-          return f(args);
+          evaluate2 ?? (evaluate2 = evaluators.get(def.name));
+          if (!evaluate2) throw new Error(`${def.name} could not be defined`);
+          return evaluate2(args);
         },
         initials: start,
         depth,
-        recursive: recursive(def.body)
+        recursive: recursive(def.body),
+        tail
       });
     }
     for (const { idx, def } of defs) {
       try {
-        evaluators.set(def.name, this.compileDefinition(def, ctx));
+        evaluators.set(def.name, this.compileDefinition(def, ctx, tails.get(def.name)));
       } catch (err) {
         lineError(idx, err);
       }
@@ -64733,9 +64997,11 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
   }
   /**
    * The formula of a definition as a function of its argument list: native when the
-   * formula allows, else mathjs. `u(n + 1) = f(u(n))` becomes `u(n) = f(u(n - 1))`.
+   * formula allows (real or complex arguments), else mathjs. `u(n + 1) = f(u(n))` becomes
+   * `u(n) = f(u(n - 1))`. A formula that calls itself only as its last step is compiled to
+   * hand that call back in `tail` (makeSequence then runs it as a loop).
    */
-  compileDefinition(def, ctx) {
+  compileDefinition(def, ctx, tail) {
     const params = def.params.map((p) => p.name);
     const isFunction2 = (n) => typeof builtin(n) === "function" || typeof ctx.scope[n] === "function";
     const shifted = new Map(
@@ -64752,22 +65018,63 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       );
     }
     const compiled = compileWithSeries(node);
-    let native = nativeReal(node, ctx.scope, { functions: SCOPE_OVERRIDES, sensitive: true });
-    const local = {};
+    const tailNodes = tailCalls(node, def.name, params.length);
+    const loop = tailNodes ? { nodes: tailNodes, state: tail } : void 0;
+    const cells = params.map(() => ({ v: 0 }));
+    const cellMap = new Map(params.map((p, i2) => [p, cells[i2]]));
+    let real3 = nativeReal(node, ctx.scope, { functions: SCOPE_OVERRIDES, sensitive: true, tail: loop, cells: cellMap });
+    tail.loop = loop !== void 0 && real3 !== null;
+    let complex2;
+    const count2 = params.length;
+    const none = {};
+    const localComplex = {};
+    let activeReal = 0;
+    let activeComplex = 0;
     return (args) => {
-      if (native && args.every((a) => typeof a === "number")) {
-        const saved = params.map((p) => local[p]);
-        params.forEach((p, i2) => local[p] = args[i2]);
-        try {
-          return native(local);
-        } catch (err) {
-          if (err === NATIVE_FALLBACK) native = null;
-          else if (err !== POINT_FALLBACK) throw err;
-        } finally {
-          params.forEach((p, i2) => local[p] = saved[i2]);
+      tail.args = null;
+      let numbers = true;
+      let complexOrNumbers = true;
+      for (let i2 = 0; i2 < count2; i2++) {
+        const a = args[i2];
+        if (typeof a !== "number") {
+          numbers = false;
+          if (!isComplexValue(a)) complexOrNumbers = false;
         }
       }
-      const own = Object.fromEntries(params.map((p, i2) => [p, args[i2]]));
+      if (real3 && numbers) {
+        const saved = activeReal > 0 ? cells.map((c) => c.v) : null;
+        for (let i2 = 0; i2 < count2; i2++) cells[i2].v = args[i2];
+        activeReal++;
+        try {
+          return real3(none);
+        } catch (err) {
+          if (err === NATIVE_FALLBACK) real3 = null;
+          else if (err !== POINT_FALLBACK) throw err;
+        } finally {
+          activeReal--;
+          if (saved) for (let i2 = 0; i2 < count2; i2++) cells[i2].v = saved[i2];
+        }
+        tail.args = null;
+      } else if (!numbers && complexOrNumbers) {
+        if (complex2 === void 0) complex2 = nativeComplex(node, ctx.scope, SCOPE_OVERRIDES, tail.loop ? loop : void 0);
+        if (complex2) {
+          const saved = activeComplex > 0 ? params.map((p) => localComplex[p]) : null;
+          for (let i2 = 0; i2 < count2; i2++) localComplex[params[i2]] = args[i2];
+          activeComplex++;
+          try {
+            return complex2(localComplex);
+          } catch (err) {
+            if (err === COMPLEX_FALLBACK) complex2 = null;
+            else if (err !== COMPLEX_POINT_FALLBACK) throw err;
+          } finally {
+            activeComplex--;
+            if (saved) for (let i2 = 0; i2 < count2; i2++) localComplex[params[i2]] = saved[i2];
+          }
+          tail.args = null;
+        }
+      }
+      const own = {};
+      for (let i2 = 0; i2 < count2; i2++) own[params[i2]] = args[i2];
       return compiled.evaluate(new LayeredScope([own, ctx.scope, SCOPE_OVERRIDES, SERIES_SCOPE]));
     };
   }

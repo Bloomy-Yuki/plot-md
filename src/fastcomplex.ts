@@ -9,7 +9,7 @@
 // COMPLEX_POINT_FALLBACK for a single evaluation.
 // (Self-contained, like the other leaf modules, so the tests can load it directly.)
 
-import { complex, factorial as mFactorial, type MathNode } from "mathjs";
+import { complex, factorial as mFactorial, mod as mMod, type MathNode } from "mathjs";
 
 /** The complex.js methods used here (mathjs' Complex type does not list them). */
 interface C {
@@ -51,6 +51,11 @@ const I = new ComplexClass(0, 1);
 /** A complex number of the kind mathjs uses, without going through mathjs' complex(). */
 export function complexValue(re: number, im: number): C {
 	return new ComplexClass(re, im);
+}
+
+/** True for a complex number of the kind mathjs uses. */
+export function isComplexValue(v: unknown): boolean {
+	return isC(v);
 }
 
 const CONSTANTS: Record<string, Value> = {
@@ -118,7 +123,64 @@ function pow(a: Value, b: Value): Value {
 	return toC(a).pow(toC(b));
 }
 
-const BINARY: Record<string, (a: Value, b: Value) => Value> = { add, subtract: sub, multiply: mul, divide: div, pow };
+/** mathjs' mod: numbers only (it has none for complex numbers). */
+function mod(a: Value, b: Value): Value {
+	if (typeof a === "number" && typeof b === "number") return mMod(a, b);
+	throw COMPLEX_POINT_FALLBACK;
+}
+
+const BINARY: Record<string, (a: Value, b: Value) => Value> = { add, subtract: sub, multiply: mul, divide: div, pow, mod };
+
+// mathjs compares numbers with a tolerance (config relTol 1e-12, absTol 1e-15), and complex
+// numbers part by part; it has no order for complex numbers (an error, left to mathjs).
+function nearlyEqual(a: number, b: number): boolean {
+	if (Number.isNaN(a) || Number.isNaN(b)) return false;
+	if (!Number.isFinite(a) || !Number.isFinite(b)) return a === b;
+	if (a === b) return true;
+	return Math.abs(a - b) <= Math.max(1e-12 * Math.max(Math.abs(a), Math.abs(b)), 1e-15);
+}
+function equal(a: Value, b: Value): boolean {
+	if (typeof a === "number" && typeof b === "number") return nearlyEqual(a, b);
+	const x = toC(a);
+	const y = toC(b);
+	return nearlyEqual(x.re, y.re) && nearlyEqual(x.im, y.im);
+}
+function real(v: Value): number {
+	if (typeof v === "number") return v;
+	throw COMPLEX_POINT_FALLBACK;
+}
+const COMPARE: Record<string, (a: Value, b: Value) => boolean> = {
+	equal,
+	unequal: (a, b) => !equal(a, b),
+	smaller: (a, b) => {
+		const x = real(a);
+		const y = real(b);
+		return x < y && !nearlyEqual(x, y);
+	},
+	smallerEq: (a, b) => {
+		const x = real(a);
+		const y = real(b);
+		return x <= y || nearlyEqual(x, y);
+	},
+	larger: (a, b) => {
+		const x = real(a);
+		const y = real(b);
+		return x > y && !nearlyEqual(x, y);
+	},
+	largerEq: (a, b) => {
+		const x = real(a);
+		const y = real(b);
+		return x >= y || nearlyEqual(x, y);
+	},
+};
+/** mathjs' `cond ? a : b`: a complex condition is true unless both parts are 0 (or NaN). */
+function condition(v: Value): boolean {
+	return typeof v === "number" ? !!v : !!(v.re || v.im);
+}
+/** An operand of and, or, xor, not: mathjs refuses most complex ones, so those go to mathjs. */
+function logical(v: Value): boolean {
+	return !!real(v);
+}
 
 /** A sum or product with more terms than this is refused (as in series.ts). */
 const MAX_SERIES_TERMS = 100000;
@@ -150,6 +212,11 @@ type Node = MathNode & {
 	fn?: string | MathNode;
 	args?: MathNode[];
 	content?: MathNode;
+	condition?: MathNode;
+	trueExpr?: MathNode;
+	falseExpr?: MathNode;
+	conditionals?: string[];
+	params?: MathNode[];
 };
 
 class Unsupported extends Error {}
@@ -165,13 +232,51 @@ const has = (table: object, key: string): boolean => Object.getOwnPropertyDescri
 export function nativeComplex(
 	node: MathNode,
 	block: Record<string, unknown>,
-	functions: Record<string, (...args: never[]) => unknown> = {}
+	functions: Record<string, (...args: never[]) => unknown> = {},
+	tail?: { nodes: ReadonlySet<unknown>; state: { args: unknown[] | null } }
 ): NativeComplexFn | null {
 	// Indices of the sums and products around the node being built, innermost last.
 	const binders: Array<{ name: string; v: number }> = [];
+	// Closures whose value is true/false (as 1/0), like mathjs comparisons.
+	const bools = new WeakSet<NativeComplexFn>();
+	const bool = (fn: NativeComplexFn) => {
+		bools.add(fn);
+		return fn;
+	};
+	// mathjs refuses true/false next to complex numbers (true * 2i, true == 1i): a comparison
+	// may only be a condition, or an operand of and, or, xor and not.
+	const value = (node: MathNode): NativeComplexFn => {
+		const fn = build(node);
+		if (bools.has(fn)) throw new Unsupported();
+		return fn;
+	};
 	const build = (node: MathNode): NativeComplexFn => {
 		const n = node as Node;
 		switch (n.type) {
+			case "ConditionalNode": {
+				const test = build(n.condition as MathNode);
+				const a = build(n.trueExpr as MathNode);
+				const b = build(n.falseExpr as MathNode);
+				if (bools.has(a) !== bools.has(b)) throw new Unsupported();
+				const fn: NativeComplexFn = (s) => (condition(test(s)) ? a(s) : b(s));
+				return bools.has(a) ? bool(fn) : fn;
+			}
+			case "RelationalNode": {
+				const params = (n.params ?? []).map(value);
+				const tests = (n.conditionals ?? []).map((c) => {
+					if (!has(COMPARE, c)) throw new Unsupported();
+					return COMPARE[c];
+				});
+				return bool((s) => {
+					let rhs = params[0](s);
+					for (let i = 0; i < tests.length; i++) {
+						const lhs = rhs;
+						rhs = params[i + 1](s);
+						if (!tests[i](lhs, rhs)) return 0;
+					}
+					return 1;
+				});
+			}
 			case "ConstantNode": {
 				const v = n.value;
 				if (typeof v !== "number") throw new Unsupported();
@@ -196,7 +301,30 @@ export function nativeComplex(
 			}
 			case "OperatorNode": {
 				const op = n.fn as string;
-				const args = (n.args ?? []).map(build);
+				const logic = op === "and" || op === "or" || op === "xor" || op === "not";
+				const args = (n.args ?? []).map(logic ? build : value);
+				if (args.length === 2 && has(COMPARE, op)) {
+					const test = COMPARE[op];
+					const [a, b] = args;
+					return bool((s) => (test(a(s), b(s)) ? 1 : 0));
+				}
+				// mathjs evaluates the right side of and/or only when the left one doesn't decide.
+				if (args.length === 2 && op === "and") {
+					const [a, b] = args;
+					return bool((s) => (logical(a(s)) && logical(b(s)) ? 1 : 0));
+				}
+				if (args.length === 2 && op === "or") {
+					const [a, b] = args;
+					return bool((s) => (logical(a(s)) || logical(b(s)) ? 1 : 0));
+				}
+				if (args.length === 2 && op === "xor") {
+					const [a, b] = args;
+					return bool((s) => (logical(a(s)) !== logical(b(s)) ? 1 : 0));
+				}
+				if (args.length === 1 && op === "not") {
+					const [a] = args;
+					return bool((s) => (logical(a(s)) ? 0 : 1));
+				}
 				if (args.length === 1 && op === "unaryMinus") {
 					const [a] = args;
 					return (s) => {
@@ -221,16 +349,25 @@ export function nativeComplex(
 				if (fnNode.type !== "SymbolNode") throw new Unsupported();
 				const name = fnNode.name as string;
 				const nodes = n.args ?? [];
+				if (tail?.nodes.has(node)) {
+					// The last step of a recursive definition: the arguments of the next step.
+					const args = nodes.map(value);
+					const state = tail.state;
+					return (s) => {
+						state.args = args.map((a) => a(s));
+						return 0;
+					};
+				}
 				if ((name === "__sum" || name === "__prod") && nodes.length === 4 && nodes[1].type === "SymbolNode" && block[name] === undefined) {
 					// __sum(term, k, a, b): a loop over k = a, a + 1, … ≤ b (see series.ts).
 					const product = name === "__prod";
-					const lo = build(nodes[2]);
-					const hi = build(nodes[3]);
+					const lo = value(nodes[2]);
+					const hi = value(nodes[3]);
 					const binder = { name: (nodes[1] as Node).name as string, v: 0 };
 					binders.push(binder);
 					let term: NativeComplexFn;
 					try {
-						term = build(nodes[0]);
+						term = value(nodes[0]);
 					} finally {
 						binders.pop();
 					}
@@ -251,7 +388,7 @@ export function nativeComplex(
 						return acc;
 					};
 				}
-				const args = nodes.map(build);
+				const args = nodes.map(value);
 				const userOrPlugin = block[name] !== undefined || has(functions, name);
 				if (!userOrPlugin && args.length === 1 && has(UNARY, name)) {
 					const f = UNARY[name];
@@ -283,7 +420,9 @@ export function nativeComplex(
 		}
 	};
 	try {
-		return build(node);
+		const fn = build(node);
+		// A comparison as the whole formula: mathjs answers true/false, which is not a value to plot.
+		return bools.has(fn) ? null : fn;
 	} catch {
 		return null;
 	}

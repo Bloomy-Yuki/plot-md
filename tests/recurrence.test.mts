@@ -4,9 +4,15 @@ import { createRequire } from "node:module";
 import {
 	argumentKey,
 	makeSequence,
+	MAX_CACHE,
+	MAX_LOOP_STEPS,
 	MAX_RECURSION_DEPTH,
+	MAX_WASTED_STEPS,
 	parseDefinition,
 	parseInitialValue,
+	tailCalls,
+	type FormulaNode,
+	type TailState,
 } from "../src/recurrence.ts";
 import { expandLets } from "../src/lets.ts";
 import { formatLabelValue } from "../src/annotate.ts";
@@ -147,4 +153,118 @@ test("calculus: a function of the block at constant arguments is a constant", ()
 	let want = 0;
 	for (let k = 0, f = 1; k <= 14; k++, f *= k) want += (fib[k + 1] * x ** k) / f;
 	assert.ok(Math.abs(derivativeAt(node, "x", x, 1, ctx) - want) < 1e-12);
+});
+
+test("tailCalls: calls of the function as the formula's last step", () => {
+	const count = (body: string, name: string, arity: number) => tailCalls(parse(body) as FormulaNode, name, arity)?.size ?? null;
+	assert.equal(count("n == 0 or u^2 + v^2 > 4 ? n : esc(n - 1, a, b, u^2 - v^2 + a, 2 u v + b)", "esc", 5), 1);
+	assert.equal(count("n == 1 ? k : (n % 2 == 0 ? c(n / 2, k + 1) : c(3 n + 1, k + 1))", "c", 2), 2);
+	assert.equal(count("(a(n - 1))", "a", 1), 1);
+	assert.equal(count("a(n - 1) + 1", "a", 1), null); // more to do after the call
+	assert.equal(count("n == 0 ? 1 : n a(n - 1)", "a", 1), null);
+	assert.equal(count("a(n - 1) > 3 ? 1 : a(n - 2)", "a", 1), null); // a call in the condition
+	assert.equal(count("n < 1 ? 0 : a(a(n - 1))", "a", 1), null); // a call in an argument
+	assert.equal(count("n + 1", "a", 1), null); // no call at all
+	assert.equal(count("n < 1 ? 0 : a(n - 1, 2)", "a", 1), null); // another number of arguments
+	assert.equal(count("n < 1 ? 0 : b(n - 1)", "a", 1), null); // another function
+});
+
+/** A definition run as a loop: `step` returns a value, or the next arguments. */
+function loopSequence(arity: number, step: (args: number[]) => { value: number } | { next: number[] }, initials: Record<string, number> = {}) {
+	let runs = 0;
+	const depth = { now: 0 };
+	const tail: TailState = { loop: true, args: null };
+	const f = makeSequence({
+		name: "f",
+		arity,
+		evaluate: (args) => {
+			runs++;
+			const r = step(args as number[]);
+			if ("value" in r) return r.value;
+			tail.args = r.next;
+			return 0;
+		},
+		initials: new Map(Object.entries(initials)),
+		depth,
+		recursive: true,
+		tail,
+	});
+	return { f, runs: () => runs, depth };
+}
+
+test("makeSequence: a definition that ends in a call of itself runs as a loop", () => {
+	// c(n, k) = n == 1 ? k : c(n % 2 == 0 ? n / 2 : 3 n + 1, k + 1): Collatz steps
+	const collatz = loopSequence(2, ([n, k]) => (n === 1 ? { value: k } : { next: [n % 2 === 0 ? n / 2 : 3 * n + 1, k + 1] }));
+	assert.equal(collatz.f(27, 0), 111);
+	assert.equal(collatz.runs(), 112);
+	// Far deeper than a recursion may go, without a stack.
+	const down = loopSequence(1, ([n]) => (n <= 0 ? { value: 42 } : { next: [n - 1] }));
+	assert.equal(down.f(50000), 42);
+	assert.equal(down.depth.now, 0);
+	// A starting value ends the chain.
+	const start = loopSequence(1, ([n]) => ({ next: [n - 1] }), { "0": 7 });
+	assert.equal(start.f(30000), 7);
+	assert.equal(start.runs(), 30000);
+	// One parameter: values computed before end the chain too.
+	assert.equal(down.f(50010), 42);
+	assert.ok(down.runs() <= 50001 + 11, `runs ${down.runs()}`);
+});
+
+test("makeSequence: endless loops stop, and a definition that keeps failing fails at once", () => {
+	const endless = loopSequence(2, ([n, k]) => ({ next: [n + 1, k] }));
+	assert.throws(() => endless.f(0, 0), new RegExp(`deeper than ${MAX_LOOP_STEPS} steps`));
+	// After an endless loop, others get the depth limit (a heatmap full of them stays quick).
+	assert.throws(() => endless.f(0, 1), new RegExp(`deeper than ${MAX_RECURSION_DEPTH} steps`));
+	// The two failures above wasted MAX_LOOP_STEPS + 1000 steps; leave room for exactly one more.
+	const failures = (MAX_WASTED_STEPS - MAX_LOOP_STEPS) / MAX_RECURSION_DEPTH - 2;
+	for (let k = 2; k < 2 + failures; k++) assert.throws(() => endless.f(0, k), /deeper than/);
+	const runs = endless.runs();
+	assert.throws(() => endless.f(0, -1), /deeper than/);
+	assert.throws(() => endless.f(0, -2), /deeper than/);
+	assert.equal(endless.runs(), runs + MAX_RECURSION_DEPTH + 1, "one more try, then none");
+	// A few failures (Fibonacci at negative n in a(floor(x))) don't stop the other values.
+	const fib = sequence((a, n) => (a(n - 1) as number) + (a(n - 2) as number), { "0": 0, "1": 1 });
+	for (let n = -1; n >= -20; n--) assert.throws(() => fib.self(n), /deeper than/);
+	assert.equal(fib.self(30), 832040);
+});
+
+test("makeSequence: the cache keeps at most two generations", () => {
+	let runs = 0;
+	const g = makeSequence({
+		name: "g",
+		arity: 2,
+		evaluate: ([a, b]) => {
+			runs++;
+			return (a as number) + (b as number);
+		},
+		initials: new Map(),
+		depth: { now: 0 },
+		recursive: false,
+	});
+	g(-1, -1);
+	for (let i = 0; i < 2 * MAX_CACHE + 10; i++) g(i, 0.5);
+	const before = runs;
+	g(2 * MAX_CACHE, 0.5); // recent: still there
+	assert.equal(runs, before);
+	g(-1, -1); // the oldest: dropped
+	assert.equal(runs, before + 1);
+	// One parameter: after values are dropped, a(n) computes the ones below it in order again.
+	const a = sequence((self, n) => (n < 1 ? 1 : (self(n - 1) as number) + 1));
+	assert.equal(a.self(4000), 4001);
+	for (let i = 1; i <= 2 * MAX_CACHE + 10; i++) a.self(i / (2 * MAX_CACHE + 20)); // fills the cache
+	assert.equal(a.self(5000), 5001);
+});
+
+test("makeSequence: starting values set after the function exists count", () => {
+	const initials = new Map<string, unknown>();
+	const a: (...args: unknown[]) => unknown = makeSequence({
+		name: "a",
+		arity: 1,
+		evaluate: ([n]) => (a((n as number) - 1) as number) + 1,
+		initials,
+		depth: { now: 0 },
+		recursive: true,
+	});
+	initials.set("5", 1); // like a(5) = 1 on a later line
+	assert.equal(a(2000), 1996); // computed upwards from a(5), not 1995 calls deep
 });

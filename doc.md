@@ -145,7 +145,21 @@ seq((n, a(n)), n: 0..10) [red]
 - A recursion that never reaches a starting value (`a(-1)` above, or `a(2.5)`) gives a red error line after 1000 steps. In a curve such as `a(floor(x))`, those points are left out.
 - Starting values take numbers or expressions: `a(-1) = 0`. With a single name, `a(m) = 1` is a definition, not a starting value.
 - The formula may use its parameters, sliders, parameters of the block, `sum`, `prod` and the block's functions, but not `x` or `y`. A parameter hides a slider or let of the same name.
-- The name can't be a built-in function (`sin`, `sum`, …), a parameter of the block, or `x`, `y`, `z`, `t`, `r`, `w`. A function of `x` is drawn as a curve instead (`f(x) = …`); recursion works there too.
+- The name can't be a built-in function (`sin`, `sum`, `E`, …), a parameter of the block, or `x`, `y`, `z`, `t`, `r`, `w`. A function of `x` is drawn as a curve instead (`f(x) = …`); recursion works there too.
+- Arguments may be complex numbers: `m(n, c) = n == 0 ? 0 : m(n - 1, c)^2 + c` with `w = m(8, z)` colors the 8th iterate of the Mandelbrot map.
+
+**Loops.** A formula whose only call of itself is its last step, as in `esc` below (the call is a whole branch of `… ? … : …`), runs as a loop: up to 100000 steps instead of 1000, with no cache entry per step. That is fast enough for a heatmap with one call per pixel, such as the Mandelbrot set:
+
+```plot
+range: [-2.2, 0.8, -1.2, 1.2]
+aspect: equal
+esc(n, a, b, u, v) = n == 0 or u^2 + v^2 > 4 ? n : esc(n - 1, a, b, u^2 - v^2 + a, 2 u v + b)
+heatmap(100 - esc(100, x, y, 0, 0)) [magma]
+```
+
+`esc` runs $z \mapsto z^2 + c$ for $c = a + bi$ and $z = u + vi$, written out in real and imaginary parts, until $|z| > 2$ or no steps are left, and returns the steps left; `100 - esc(…)` counts the steps taken. With complex numbers it reads `esc(n, c, z) = n == 0 or abs(z) > 2 ? n : esc(n - 1, c, z^2 + c)` and `heatmap(100 - esc(100, x + i y, 0))`, about half as fast. `esc(60, k, 0.156, x, y)` with a slider `k` draws Julia sets.
+
+- A definition that keeps running into the step limit in one drawing (an endless recursion at many pixels) stops being evaluated after a while, so a heatmap of it doesn't freeze the note.
 
 ### Derivatives
 

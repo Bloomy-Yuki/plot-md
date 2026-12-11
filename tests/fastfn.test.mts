@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { NATIVE_FALLBACK, nativeReal, POINT_FALLBACK } from "../src/fastfn.ts";
+import { compileWithSeries, rewriteSeries, SERIES_SCOPE } from "../src/series.ts";
 import { colorAt, COLORMAPS, colormapLut, heatRange, isColormapName, robustRange, viridis } from "../src/colormap.ts";
 
 const require = createRequire(import.meta.url);
@@ -262,4 +263,63 @@ test("factorial: native values are mathjs' values", () => {
 	// Negative values: the same error as in mathjs.
 	assert.throws(() => native({ x: -1 }), /non-negative/);
 	assert.throws(() => compiled.evaluate({ x: -1 }), /non-negative/);
+});
+
+test("cells: parameters read directly, with arithmetic on them matching mathjs", () => {
+	const formulas = [
+		"n - 1", "1 - n", "2 u", "u 2", "u v", "u + v", "u - v", "u + 1", "1 + u", "u^2", "u^3", "u^v",
+		"n == 0 ? 1 : 2", "u > 2 ? 1 : 0", "u >= 0.5 and v < 1 ? u : v", "n == 0 or u^2 + v^2 > 4 ? n : u", "u * (v + 1)", "(v + 1) * u",
+		"(v + 1) + u", "u + (v + 1)", "(v + 1) - u", "u - (v + 1)", "u^2 - v^2 + a", "2 u v + b",
+		"sum(k u, k: 1..3)", "sum(k^2 + k, k: 1..n)", "prod(k - u, k: 1..3)", "sqrt(u) + v / n",
+	];
+	const cells = new Map([["n", { v: 0 }], ["u", { v: 0 }], ["v", { v: 0 }]]);
+	const block = { a: -0.75, b: 0.1, u: 100 }; // the cell hides the block's u
+	for (const text of formulas) {
+		const expr = rewriteSeries(text);
+		const fn = nativeReal(parse(expr), block, { cells });
+		assert.ok(fn, expr);
+		for (const n of [0, 1, 3]) {
+			for (const u of [-1.5, 0, 0.5, 2.25]) {
+				for (const v of [-2, 0.3, 1]) {
+					cells.get("n")!.v = n;
+					cells.get("u")!.v = u;
+					cells.get("v")!.v = v;
+					let got: number | null;
+					try {
+						got = nativeValue(fn, {});
+					} catch {
+						got = null;
+					}
+					let want: number | null;
+					try {
+						const w = compileWithSeries(parse(expr)).evaluate({ ...SERIES_SCOPE, ...block, n, u, v });
+						want = typeof w === "number" && Number.isFinite(w) ? w : null;
+					} catch {
+						want = null;
+					}
+					assert.equal(got, want, `${text} at n=${n}, u=${u}, v=${v}`);
+				}
+			}
+		}
+	}
+});
+
+test("tail calls hand back their arguments instead of calling", () => {
+	const node = parse("n == 0 or u > 4 ? n : f(n - 1, u^2 + 1)");
+	const tails = new Set<unknown>();
+	node.traverse((m: { type: string; fn?: { name?: string } }) => {
+		if (m.type === "FunctionNode" && m.fn?.name === "f") tails.add(m);
+	});
+	const state: { args: unknown[] | null } = { args: null };
+	const cells = new Map([["n", { v: 5 }], ["u", { v: 1 }]]);
+	const called: unknown[] = [];
+	const fn = nativeReal(node, { f: (...a: unknown[]) => called.push(a) }, { cells, tail: { nodes: tails, state } })!;
+	assert.ok(fn);
+	assert.equal(fn({}), 0);
+	assert.deepEqual(state.args, [4, 2]);
+	assert.equal(called.length, 0, "the function itself is not called");
+	state.args = null;
+	cells.get("u")!.v = 5; // u > 4: the formula's value, no next step
+	assert.equal(fn({}), 5);
+	assert.equal(state.args, null);
 });

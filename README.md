@@ -177,6 +177,15 @@ seq((n, u(n)), n: 0..60) [red]
 
 Press ▶: the points settle on one value, then jump between 2, 4, … values, and turn chaotic near $c = 3.57$. Fibonacci is `a(n) = a(n - 1) + a(n - 2), a(0) = 0, a(1) = 1`, and several parameters work too (`C(n, k) = …`).
 
+A definition that calls itself only as its last step runs as a fast loop, fast enough for the Mandelbrot set:
+
+```plot
+range: [-2.2, 0.8, -1.2, 1.2]
+aspect: equal
+esc(n, a, b, u, v) = n == 0 or u^2 + v^2 > 4 ? n : esc(n - 1, a, b, u^2 - v^2 + a, 2 u v + b)
+heatmap(100 - esc(100, x, y, 0, 0)) [magma]
+```
+
 ## Calculus and analysis
 
 Name a function with `f(x) = ...` and use it in later lines. Derivatives are computed exactly (power-series arithmetic), not by finite differences.

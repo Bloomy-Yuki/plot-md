@@ -56,6 +56,22 @@ export interface NativeOptions {
 	 * number, the evaluation goes to mathjs instead of returning NaN.
 	 */
 	sensitive?: boolean;
+	/**
+	 * Calls in tail position of a recursive definition (see tailCalls in recurrence.ts): instead
+	 * of calling, they put their arguments into `state.args` and return 0, and the definition
+	 * runs the next step itself (a loop instead of a recursion).
+	 */
+	tail?: TailCalls;
+	/**
+	 * Variables kept in cells instead of the call scope (the parameters of a recursive
+	 * definition): read directly, before the call scope and the block.
+	 */
+	cells?: ReadonlyMap<string, { v: number }>;
+}
+
+export interface TailCalls {
+	nodes: ReadonlySet<unknown>;
+	state: { args: unknown[] | null };
 }
 
 const CONSTANTS: Record<string, number> = {
@@ -195,7 +211,7 @@ const COMPARE: Record<string, (a: number, b: number) => boolean> = {
 export function nativeReal(node: MathNode, blockScope: Record<string, unknown>, opts: NativeOptions = {}): NativeFn | null {
 	try {
 		const ids = subtreeIds(node);
-		const b = new Builder(blockScope, opts.functions ?? {}, ids, repeatedSubtrees(node, ids), freeSymbols(node));
+		const b = new Builder(blockScope, opts.functions ?? {}, ids, repeatedSubtrees(node, ids), freeSymbols(node), opts.tail, opts.cells);
 		const fn = b.build(node, opts.sensitive === true);
 		// A comparison as the whole formula: mathjs answers true/false, which is not a value to plot.
 		if (b.isBool(fn)) return null;
@@ -362,10 +378,14 @@ type Node = MathNode & {
 class Builder {
 	private block: Record<string, unknown>;
 	private functions: Record<string, (...args: never[]) => unknown>;
+	private tail: TailCalls | undefined;
+	private cells: ReadonlyMap<string, { v: number }> | undefined;
 	/** Closures whose value is true/false (as 1/0), like mathjs comparisons. */
 	private bools = new WeakSet<NativeFn>();
 	/** Closures that return a fixed number (folded constants like `2(2) + 1`). */
 	private consts = new Map<NativeFn, number>();
+	/** Closures that read a cell (a parameter of a definition, the index of a sum): read directly. */
+	private reads = new Map<NativeFn, { v: number }>();
 	private ids: Map<MathNode, number>;
 	private repeated: Set<number>;
 	private cached = new Map<string, NativeFn>();
@@ -386,8 +406,12 @@ class Builder {
 		functions: Record<string, (...args: never[]) => unknown>,
 		ids: Map<MathNode, number>,
 		repeated: Set<number>,
-		free: Map<MathNode, ReadonlySet<string>>
+		free: Map<MathNode, ReadonlySet<string>>,
+		tail?: TailCalls,
+		cells?: ReadonlyMap<string, { v: number }>
 	) {
+		this.tail = tail;
+		this.cells = cells;
 		this.block = block;
 		this.functions = functions;
 		this.ids = ids;
@@ -412,6 +436,12 @@ class Builder {
 
 	isBool(fn: NativeFn): boolean {
 		return this.bools.has(fn);
+	}
+
+	private read(cell: { v: number }): NativeFn {
+		const fn: NativeFn = () => cell.v;
+		this.reads.set(fn, cell);
+		return fn;
 	}
 
 	private constant(v: number): NativeFn {
@@ -446,7 +476,8 @@ class Builder {
 	 * them changes.
 	 */
 	build(node: MathNode, sensitive: boolean): NativeFn {
-		if (node.type === "ParenthesisNode") return this.buildNode(node, sensitive);
+		// A tail call hands back its arguments every time it runs: never a cached value.
+		if (node.type === "ParenthesisNode" || this.tail?.nodes.has(node)) return this.buildNode(node, sensitive);
 		const id = this.ids.get(node);
 		const repeated = id !== undefined && this.repeated.has(id);
 		const top = this.binders[this.binders.length - 1];
@@ -587,8 +618,10 @@ class Builder {
 				const name = n.name as string;
 				for (let i = this.binders.length - 1; i >= 0; i--) {
 					const binder = this.binders[i];
-					if (binder.name === name) return () => binder.v;
+					if (binder.name === name) return this.read(binder);
 				}
+				const cell = this.cells?.get(name);
+				if (cell) return this.read(cell);
 				const constant = has(CONSTANTS, name) ? CONSTANTS[name] : undefined;
 				return (s) => {
 					const v = s[name];
@@ -640,6 +673,9 @@ class Builder {
 		if (has(COMPARE, op) && nodes.length === 2) {
 			const [a, b] = nodes.map((x) => this.build(x, true));
 			const test = COMPARE[op];
+			const ra = this.reads.get(a);
+			const cb = this.consts.get(b);
+			if (ra && cb !== undefined) return this.bool(() => (test(ra.v, cb) ? 1 : 0));
 			return this.bool((s) => (test(a(s), b(s)) ? 1 : 0));
 		}
 		if ((op === "and" || op === "or" || op === "xor") && nodes.length === 2) {
@@ -662,26 +698,38 @@ class Builder {
 		}
 		if (args.length === 2) {
 			const [a, b] = args;
-			// A constant operand is read once instead of being called per evaluation.
+			// A constant operand is read once instead of being called per evaluation, and a
+			// cell (parameter, index of a sum) is read without a call.
 			const ca = this.consts.get(a);
 			const cb = this.consts.get(b);
+			const ra = this.reads.get(a);
+			const rb = this.reads.get(b);
 			switch (op) {
 				case "add":
-					if (cb !== undefined) return this.fold(args, (s) => a(s) + cb);
+					if (cb !== undefined) return ra ? () => ra.v + cb : this.fold(args, (s) => a(s) + cb);
+					if (ra && rb) return () => ra.v + rb.v;
+					if (rb) return (s) => a(s) + rb.v;
+					if (ra) return (s) => ra.v + b(s);
 					return this.fold(args, (s) => a(s) + b(s));
 				case "subtract":
-					if (cb !== undefined) return this.fold(args, (s) => a(s) - cb);
-					if (ca !== undefined) return this.fold(args, (s) => ca - b(s));
+					if (cb !== undefined) return ra ? () => ra.v - cb : this.fold(args, (s) => a(s) - cb);
+					if (ca !== undefined) return rb ? () => ca - rb.v : this.fold(args, (s) => ca - b(s));
+					if (ra && rb) return () => ra.v - rb.v;
+					if (rb) return (s) => a(s) - rb.v;
 					return this.fold(args, (s) => a(s) - b(s));
 				case "multiply":
-					if (ca !== undefined) return this.fold(args, (s) => ca * b(s));
-					if (cb !== undefined) return this.fold(args, (s) => a(s) * cb);
+					if (ca !== undefined) return rb ? () => ca * rb.v : this.fold(args, (s) => ca * b(s));
+					if (cb !== undefined) return ra ? () => ra.v * cb : this.fold(args, (s) => a(s) * cb);
+					if (ra && rb) return () => ra.v * rb.v;
+					if (rb) return (s) => a(s) * rb.v;
+					if (ra) return (s) => ra.v * b(s);
 					return this.fold(args, (s) => a(s) * b(s));
 				case "divide":
 					if (cb !== undefined) return this.fold(args, (s) => a(s) / cb);
 					return this.fold(args, (s) => a(s) / b(s));
 				case "pow":
 					if (sensitive && !(cb !== undefined && Number.isInteger(cb))) return this.fold(args, sensitivePow(a, b));
+					if (cb === 2 && ra) return () => ra.v * ra.v;
 					if (cb === 2) return this.fold(args, (s) => {
 						const v = a(s);
 						return v * v;
@@ -703,6 +751,18 @@ class Builder {
 		const name = fnNode.name as string;
 		const nodes = n.args ?? [];
 		const block = this.block;
+		if (this.tail?.nodes.has(n)) {
+			// The last step of a recursive definition: the arguments of the next step.
+			const args = nodes.map((x) => this.build(x, true));
+			const state = this.tail.state;
+			const count = args.length;
+			return (s) => {
+				const values = new Array<number>(count);
+				for (let i = 0; i < count; i++) values[i] = args[i](s);
+				state.args = values;
+				return 0;
+			};
+		}
 		if (isSeries(n) && block[name] === undefined) return this.series(name === "__prod", nodes, sensitive);
 
 		// The block's own functions (f(x) = ..., piecewise helpers, f'), and names not known

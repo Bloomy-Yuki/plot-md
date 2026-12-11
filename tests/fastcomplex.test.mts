@@ -112,3 +112,77 @@ test("real points of formulas with complex steps (heatmaps of |f(x + y i)|) matc
 		}
 	}
 });
+
+test("conditionals, comparisons and logic on complex values match mathjs", () => {
+	const block = { a: 0.5 };
+	const formulas = [
+		"abs(z) < 1 ? z : 1 / z",
+		"z == 0 ? 1 : sin(z) / z",
+		"z != i ? z^2 : 0",
+		"re(z) > 0 and im(z) > 0 ? z^2 : z",
+		"re(z) > 1 or abs(z) <= 0.5 ? 1 : z",
+		"not (abs(z) > 1) ? z : 0",
+		"(re(z) > 0 xor im(z) > 0) ? z : -z",
+		"(abs(z) > 1 ? 1 : 0) * z + (z == 2 * a ? 2 : 0)",
+		"z ? 1 : 2",
+		"0 < abs(z) < 2 ? z : 0",
+		"z > 1 ? 1 : 2",
+		"(re(z) > 0 and z) ? 1 : 2",
+		"(re(z) > 0 or z) ? 1 : 2",
+		"(re(z) * 3) % 2 + z",
+		"z % 2",
+		"re(z) >= a ? (im(z) <= 0 ? 1 : 2) : 3",
+	];
+	for (const expr of formulas) {
+		const node = parse(expr);
+		const fn = nativeComplex(node, block);
+		assert.ok(fn, `should translate ${expr}`);
+		const compiled = node.compile();
+		for (let i = -4; i <= 4; i++) {
+			for (let j = -4; j <= 4; j++) {
+				const re = i * 0.5;
+				const im = j * 0.5;
+				let want: Parts;
+				try {
+					want = parts(compiled.evaluate({ ...block, z: complex(re, im) }));
+				} catch {
+					want = null;
+				}
+				let got: Parts;
+				try {
+					got = parts(fn({ z: complexValue(re, im) }));
+				} catch {
+					got = null;
+				}
+				if (want === null || got === null) {
+					assert.equal(got, want, `${expr} at ${re} + ${im}i`);
+					continue;
+				}
+				assert.ok(same(got.re, want.re) && same(got.im, want.im), `${expr} at ${re} + ${im}i: ${JSON.stringify(got)} vs ${JSON.stringify(want)}`);
+			}
+		}
+	}
+	// A comparison as the whole formula is true/false in mathjs: not translated.
+	for (const expr of ["abs(z) < 1", "z == 0", "re(z) > 0 and im(z) > 0"]) assert.equal(nativeComplex(parse(expr), {}), null, expr);
+	// mathjs refuses true/false next to complex numbers (true * 2i): left to mathjs.
+	for (const expr of ["(abs(z) > 1) * z", "z + (z == 0)", "sin(abs(z) > 1)", "(abs(z) > 1) == z"]) {
+		assert.equal(nativeComplex(parse(expr), {}), null, expr);
+	}
+});
+
+test("complex tail calls hand back their arguments", () => {
+	const node = parse("n == 0 or abs(z) > 2 ? n : m(n - 1, c, z^2 + c)");
+	const tails = new Set<unknown>();
+	node.traverse((t: { type: string; fn?: { name?: string } }) => {
+		if (t.type === "FunctionNode" && t.fn?.name === "m") tails.add(t);
+	});
+	const state: { args: unknown[] | null } = { args: null };
+	const fn = nativeComplex(node, {}, {}, { nodes: tails, state })!;
+	assert.ok(fn);
+	assert.equal(fn({ n: 3, c: complexValue(0.25, 0.5), z: complexValue(0, 0) }), 0);
+	assert.equal(state.args?.[0], 2);
+	assert.deepEqual(parts(state.args?.[2]), { re: 0.25, im: 0.5 });
+	state.args = null;
+	assert.equal(fn({ n: 3, c: complexValue(0, 0), z: complexValue(3, 0) }), 3);
+	assert.equal(state.args, null);
+});

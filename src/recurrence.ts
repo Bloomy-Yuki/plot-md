@@ -6,7 +6,9 @@
 //
 // A definition is not drawn; seq((n, a(n)), n: 0..20) or a(floor(x)) shows it. Each value is
 // computed once per render (a cache by argument), and a(n) for a large n first computes the
-// values below it in order, so the recursion stays shallow instead of n calls deep.
+// values below it in order, so the recursion stays shallow instead of n calls deep. A formula
+// that calls itself only as its last step (esc(n, c, z) = … ? n : esc(n - 1, c, z^2 + c)) runs
+// as a loop instead: no stack, no cache entry per step, and up to 100000 steps.
 // (Self-contained, like the other leaf modules, so the tests can load it directly.)
 
 /** A parameter of a definition; `shift` is c in u(n + c) = …. */
@@ -93,13 +95,33 @@ export function parseInitialValue(line: string, names: ReadonlySet<string>): Ini
 
 /** The deepest a chain of calls may go before it counts as endless. */
 export const MAX_RECURSION_DEPTH = 1000;
+/** Steps of a definition that runs as a loop (it calls itself only as its last step, see tailCalls). */
+export const MAX_LOOP_STEPS = 100000;
+/**
+ * Steps a definition may spend in calls that hit a limit, per drawing. After that it fails at
+ * once: an endless recursion at every pixel of a heatmap would otherwise take minutes.
+ */
+export const MAX_WASTED_STEPS = 200000;
 /** a(n) computes the values below n first, at most this many of them. */
 export const MAX_WARMUP = 100000;
+/** Values kept per definition and generation (a heatmap of a(x, y) has one per pixel); two generations at most. */
+export const MAX_CACHE = 100000;
+
+/** Where the formula's calls in tail position leave their arguments (see tailCalls). */
+export interface TailState {
+	/** The formula was compiled to hand back its last call instead of making it: run it as a loop. */
+	loop: boolean;
+	/** The arguments of the call the last evaluation ended in, or null. */
+	args: unknown[] | null;
+}
 
 export interface SequenceOptions {
 	name: string;
 	arity: number;
-	/** Computes the value for the arguments (no cache). */
+	/**
+	 * Computes the value for the arguments (no cache). With `tail.loop`, an evaluation may end
+	 * by putting the arguments of a call of its own function into `tail.args` instead.
+	 */
 	evaluate: (args: unknown[]) => unknown;
 	/** Initial values by key (see argumentKey). */
 	initials: Map<string, unknown>;
@@ -107,48 +129,143 @@ export interface SequenceOptions {
 	depth: { now: number };
 	/** The formula calls a defined function (itself or another one): worth computing in order. */
 	recursive: boolean;
+	tail?: TailState;
 }
 
 /** Cache key of an argument list: numbers only (other values are not cached). */
 export function argumentKey(args: unknown[]): string | null {
-	for (const a of args) if (typeof a !== "number") return null;
-	return args.map((a) => String(a as number)).join(",");
+	let key = "";
+	for (let i = 0; i < args.length; i++) {
+		const a = args[i];
+		if (typeof a !== "number") return null;
+		key += i === 0 ? String(a) : "," + String(a);
+	}
+	return key;
 }
 
-/** The function behind a definition: initial values, a cache, and a depth limit. */
+/** A recursion that went past a limit (as opposed to an error in the formula). */
+class RecursionLimit extends Error {}
+
+/**
+ * The JavaScript stack ran out ("Maximum call stack size exceeded"). Checked without a regular
+ * expression: compiling one needs stack too, and near the end of it fails with an error of its own.
+ */
+function stackOverflow(err: unknown): boolean {
+	try {
+		return err instanceof Error && !(err instanceof RecursionLimit) && err.message.includes("call stack");
+	} catch {
+		return true;
+	}
+}
+
+const MISSING = Symbol("missing");
+
+/** The function behind a definition: initial values, a cache, and limits on depth and steps. */
 export function makeSequence(o: SequenceOptions): (...args: unknown[]) => unknown {
-	const cache = new Map<string, unknown>();
+	const limitError = (steps: number) =>
+		new RecursionLimit(
+			`${o.name}: the recursion goes deeper than ${steps} steps; give it a starting value like ${o.name}(0) = 1, or a condition that ends it`
+		);
+	// One parameter: the number itself is the key (no text per call); several: argumentKey.
+	type Key = number | string;
+	const keyOf = (args: unknown[]): Key | null => {
+		if (o.arity !== 1) return argumentKey(args);
+		const a = args[0];
+		return typeof a === "number" ? a : null;
+	};
+
+	// Two generations: when the newer one is full, the older one is dropped.
+	let cache = new Map<Key, unknown>();
+	let older = new Map<Key, unknown>();
+	const find = (key: Key): unknown => {
+		const v = cache.get(key);
+		if (v !== undefined || cache.has(key)) return v;
+		const w = older.get(key);
+		if (w !== undefined || older.has(key)) return w;
+		return MISSING;
+	};
+	const store = (key: Key, value: unknown) => {
+		if (cache.size >= MAX_CACHE) {
+			older = cache;
+			cache = new Map();
+			ready = low; // the values below `ready` may be gone
+		}
+		cache.set(key, value);
+	};
 	// Calls that failed with the whole depth available (a(-1) of Fibonacci never reaches a(0)):
 	// they fail the same way again, so a curve a(floor(x)) does not retry them at every point.
-	const failed = new Map<string, unknown>();
-	const tooDeep = () =>
-		new Error(
-			`${o.name}: the recursion goes deeper than ${MAX_RECURSION_DEPTH} steps; give it a starting value like ${o.name}(0) = 1, or a condition that ends it`
-		);
+	const failed = new Map<Key, unknown>();
+	let wasted = 0;
+	let hopeless: RecursionLimit | null = null;
+
+	// Initial values under the cache's keys; read again when more are added (they are set
+	// after the function exists, and may call it).
+	let starts = new Map<Key, unknown>();
+	let startCount = -1;
 	// One parameter: the lowest initial value, from where values are computed in order.
 	let low = 0;
-	if (o.arity === 1) {
-		const starts = [...o.initials.keys()].map(Number).filter(Number.isInteger);
-		if (starts.length > 0) low = Math.min(...starts);
-	}
 	// All values from low + 1 up to `ready` are in the cache (or failed and need no retry here).
-	let ready = low;
+	let ready = 0;
+	const syncStarts = () => {
+		if (o.initials.size === startCount) return;
+		startCount = o.initials.size;
+		starts = new Map();
+		for (const [k, v] of o.initials) starts.set(o.arity === 1 ? Number(k) : k, v);
+		low = 0;
+		if (o.arity === 1) {
+			const ints = [...starts.keys()].filter((k) => Number.isInteger(k)) as number[];
+			if (ints.length > 0) low = Math.min(...ints);
+		}
+		ready = low;
+	};
+
+	// A formula that ends in a call of its own function: each step hands back the next arguments.
+	let loopLimit = MAX_LOOP_STEPS;
+	const runLoop = (first: unknown[], tail: TailState): unknown => {
+		let args = first;
+		for (let steps = 0; ; steps++) {
+			tail.args = null;
+			const value = o.evaluate(args);
+			const next = tail.args as unknown[] | null;
+			if (next === null) return value;
+			tail.args = null;
+			if (steps >= loopLimit) throw limitError(loopLimit);
+			// A starting value, or (one parameter) a value computed before, ends the chain.
+			if (starts.size > 0 || o.arity === 1) {
+				const key = keyOf(next);
+				if (key !== null) {
+					if (starts.has(key)) return starts.get(key);
+					if (o.arity === 1) {
+						const v = find(key);
+						if (v !== MISSING) return v;
+					}
+				}
+			}
+			args = next;
+		}
+	};
 
 	const call = (...args: unknown[]): unknown => {
 		if (args.length !== o.arity) {
 			throw new Error(`${o.name} takes ${o.arity} argument${o.arity === 1 ? "" : "s"}, got ${args.length}`);
 		}
-		const key = argumentKey(args);
+		syncStarts();
+		const loop = o.tail?.loop === true ? o.tail : null;
+		// A loop with several parameters (esc(n, a, b, u, v) at each pixel) rarely meets the same
+		// arguments twice: no key, so no text per call and no cache entry per pixel.
+		const key = loop !== null && o.arity !== 1 && starts.size === 0 ? null : keyOf(args);
 		if (key !== null) {
-			if (o.initials.has(key)) return o.initials.get(key);
-			if (cache.has(key)) return cache.get(key);
+			if (starts.has(key)) return starts.get(key);
+			const v = find(key);
+			if (v !== MISSING) return v;
 			if (failed.has(key)) throw failed.get(key);
 		}
-		if (o.depth.now >= MAX_RECURSION_DEPTH) throw tooDeep();
+		if (hopeless !== null) throw hopeless;
+		if (o.depth.now >= MAX_RECURSION_DEPTH) throw limitError(MAX_RECURSION_DEPTH);
 		const n = args[0];
-		if (o.recursive && o.arity === 1 && o.depth.now === 0 && typeof n === "number" && Number.isInteger(n)) {
+		if (loop === null && o.recursive && o.arity === 1 && o.depth.now === 0 && typeof n === "number" && Number.isInteger(n)) {
 			// a(500) from a(499) and a(498), …: compute a(low + 1), a(low + 2), … first, so each
-			// step finds the values it needs in the cache.
+			// step finds the values it needs in the cache. (A loop needs no stack: no warm-up.)
 			if (n > ready + 1 && n - ready <= MAX_WARMUP) {
 				for (let m = ready + 1; m < n; m++) {
 					try {
@@ -164,19 +281,65 @@ export function makeSequence(o: SequenceOptions): (...args: unknown[]) => unknow
 		o.depth.now++;
 		let value: unknown;
 		try {
-			value = o.evaluate(args);
+			value = loop === null ? o.evaluate(args) : runLoop(args, loop);
 		} catch (err) {
 			// The JavaScript stack can end before the depth limit (deep chains in mathjs).
-			const error = err instanceof RangeError && /call stack/i.test(err.message) ? tooDeep() : err;
+			const error = stackOverflow(err) ? limitError(MAX_RECURSION_DEPTH) : err;
+			if (outermost && error instanceof RecursionLimit) {
+				wasted += loop === null ? MAX_RECURSION_DEPTH : loopLimit;
+				if (wasted >= MAX_WASTED_STEPS) hopeless = error;
+				// After an endless loop, others get the depth limit: a heatmap full of them stays quick.
+				loopLimit = MAX_RECURSION_DEPTH;
+			}
 			if (outermost && key !== null) failed.set(key, error);
 			throw error;
 		} finally {
 			o.depth.now--;
 		}
-		if (key !== null) cache.set(key, value);
+		if (key !== null) store(key, value);
 		return value;
 	};
 	return call;
+}
+
+/** The parts of a mathjs expression tree that tailCalls reads. */
+export interface FormulaNode {
+	type: string;
+	fn?: unknown;
+	args?: FormulaNode[];
+	content?: FormulaNode;
+	condition?: FormulaNode;
+	trueExpr?: FormulaNode;
+	falseExpr?: FormulaNode;
+	filter(test: (node: FormulaNode) => boolean): FormulaNode[];
+}
+
+/**
+ * The calls of `name` that are the last step of the formula: the whole formula, or a branch of
+ * `cond ? … : …`, as in esc(n, …) = n == 0 ? 0 : esc(n - 1, …). Such a definition can run as a
+ * loop. Null if `name` is called anywhere else in the formula (or nowhere).
+ */
+export function tailCalls(node: FormulaNode, name: string, arity: number): Set<FormulaNode> | null {
+	const isCall = (n: FormulaNode) => {
+		const fn = n.fn as { type?: string; name?: string } | undefined;
+		return n.type === "FunctionNode" && fn?.type === "SymbolNode" && fn.name === name;
+	};
+	const calls = (n: FormulaNode) => n.filter(isCall).length > 0;
+	const found = new Set<FormulaNode>();
+	const visit = (n: FormulaNode): boolean => {
+		if (n.type === "ParenthesisNode" && n.content) return visit(n.content);
+		if (n.type === "ConditionalNode" && n.condition && n.trueExpr && n.falseExpr) {
+			return !calls(n.condition) && visit(n.trueExpr) && visit(n.falseExpr);
+		}
+		if (isCall(n)) {
+			const args = n.args ?? [];
+			if (args.length !== arity || args.some(calls)) return false;
+			found.add(n);
+			return true;
+		}
+		return !calls(n);
+	};
+	return visit(node) && found.size > 0 ? found : null;
 }
 
 // ---------------------------------------------------------------------------------------
