@@ -98,6 +98,9 @@ export function formatLabelValue(v: number, digits?: number, math = false): stri
 		if (/^-0(\.0*)?$/.test(s)) s = s.slice(1);
 	} else if (Math.abs(v) < 1e-12) {
 		s = "0";
+	} else if (Math.abs(v) >= 1e15) {
+		// Beyond what a double holds exactly (F(90), 30!): 4 significant digits, as a power of 10.
+		s = Number(v.toPrecision(4)).toExponential();
 	} else {
 		const r = Math.round(v);
 		s = Math.abs(v - r) < 1e-9 * Math.abs(v) ? String(r) : String(Number(v.toPrecision(4)));

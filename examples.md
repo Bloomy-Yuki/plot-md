@@ -530,3 +530,44 @@ sum(k, k: 1..1e7)
 seq((n, q), n: 1..3)
 seq((n, n), n: 1..5000)
 ```
+
+**46. Recursive definitions.** First: eleven red points on the Fibonacci numbers $0, 1, 1, 2, 3, 5, \dots, 55$; the title shows $F_{30} = 832040$ and the ratio $F_{1000}/F_{999} = 1.6180339887$. Second: the logistic map, 61 points that settle on one value at $c = 2.8$; drag $c$ or press ▶ to see them split into 2, 4, … values and turn chaotic. Third: Pascal's triangle as text, rows $0$ to $6$ (the bottom row reads 1 6 15 20 15 6 1), from a nested `seq` with a two-parameter recursion. Fourth: a staircase $F_{\lfloor x \rfloor}$ for $x \ge 0$ (nothing for negative $x$, without an error), the blue curve $\sum F_k x^k / k!$ and its dashed derivative. Fifth: red error lines for a recursion without a start (on the `seq` line), `x` in a definition, a name defined twice, and `sin` as a name.
+
+```plot
+title: $F_{30} = \val{a(30)}$, $F_{1000}/F_{999} = \val{a(1000)/a(999), 10}$
+range: [-1, 11, -5, 60]
+a(n) = a(n - 1) + a(n - 2), a(0) = 0, a(1) = 1
+seq((n, a(n)), n: 0..10) [red]
+```
+
+```plot
+c = 2.8 [slider: 2.5..4, step: 0.01, play]
+range: [-1, 61, 0, 1]
+u(n + 1) = c u(n) (1 - u(n)), u(0) = 0.2
+seq((n, u(n)), n: 0..60) [red]
+```
+
+```plot
+range: [-4, 4, -6.5, 0.5]
+axes: off
+grid: off
+C(n, k) = k == 0 or k == n ? 1 : C(n - 1, k - 1) + C(n - 1, k)
+seq(seq(text(k - n/2, -n, "\val{C(n, k)}"), k: 0..n), n: 0..6)
+```
+
+```plot
+range: [-4, 6, -2, 15]
+a(n) = a(n - 1) + a(n - 2), a(0) = 0, a(1) = 1
+a(floor(x)) [orange]
+sum(a(k) x^k / k!, k: 0..20) [blue]
+d/dx(sum(a(k) x^k / k!, k: 0..20)) [blue, dashed]
+```
+
+```plot
+b(n) = b(n - 1) + 1
+seq((n, b(n)), n: 0..3)
+d(n) = d(n - 1) + x, d(0) = 1
+e2(n) = 1
+e2(n) = 2
+sin(n) = 2
+```

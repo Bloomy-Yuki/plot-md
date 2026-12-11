@@ -123,6 +123,30 @@ A defined function can be called anywhere later: `f(x - 1)`, `f(x)^2`, `tangent(
 - Lets are not put into labels, `[...]` modifiers (slider bounds, `range:`) or option lines (`title:`, `xlabel:`, …). Labels and legends show the line as written. Formulas in [`\val{...}`](#values-in-labels) may use lets. A let is not put in for the index of `sum`, `prod` or `seq`.
 - Unlike `f(x) = ...`, a let function has no derivatives `f'`; define it with `f(x) = ...` for that.
 
+### Recursive definitions
+
+A definition whose parameter is not `x` defines a sequence, or another function of whole numbers. It may call itself. It is not drawn: show it with [`seq`](#sequences-of-objects), in a formula like `a(floor(x))`, or in a label with `\val{a(10)}`.
+
+```plot
+a(n) = a(n - 1) + a(n - 2), a(0) = 0, a(1) = 1   // Fibonacci
+seq((n, a(n)), n: 0..10) [red]
+```
+
+| You write | Meaning |
+| :--- | :--- |
+| `a(n) = a(n - 1) + a(n - 2), a(0) = 0, a(1) = 1` | starting values after the formula |
+| `a(0) = 0` on a line of its own | a starting value, anywhere in the block |
+| `f(n) = n == 0 ? 1 : n f(n - 1)` | a condition instead of starting values |
+| `u(n + 1) = c u(n) (1 - u(n)), u(0) = 0.2` | the next value from the previous ones (here the logistic map) |
+| `C(n, k) = k == 0 or k == n ? 1 : C(n - 1, k - 1) + C(n - 1, k)` | several parameters |
+
+- Definitions can stand anywhere in the block, before or after the lines that use them, and they may call each other.
+- Each value is computed once per drawing, and `a(500)` first computes `a(2)`, `a(3)`, … in order, so long sequences stay fast.
+- A recursion that never reaches a starting value (`a(-1)` above, or `a(2.5)`) gives a red error line after 1000 steps. In a curve such as `a(floor(x))`, those points are left out.
+- Starting values take numbers or expressions: `a(-1) = 0`. With a single name, `a(m) = 1` is a definition, not a starting value.
+- The formula may use its parameters, sliders, parameters of the block, `sum`, `prod` and the block's functions, but not `x` or `y`. A parameter hides a slider or let of the same name.
+- The name can't be a built-in function (`sin`, `sum`, …), a parameter of the block, or `x`, `y`, `z`, `t`, `r`, `w`. A function of `x` is drawn as a curve instead (`f(x) = …`); recursion works there too.
+
 ### Derivatives
 
 | Line | Draws |
@@ -235,7 +259,7 @@ a x^2 ["$y = \val{a} x^2$", at: (1, a), right]
 text(0, 4, "at $x = 1$: $y = \val{a, 1}$") [above]
 ```
 
-- `\val{a}` shows whole numbers exactly and other values with 4 significant digits.
+- `\val{a}` shows whole numbers below $10^{15}$ exactly and other values with 4 significant digits (`2.88e+18`).
 - `\val{a, 2}` always shows 2 decimals (up to 12), so the text keeps its width while a slider moves.
 - Inside `$...$` the value is typeset as math (`1.5 \times 10^{21}` for large numbers); outside it is plain text.
 - Values that are not real numbers show as `undefined`, and $\pm\infty$ as `∞`.
@@ -243,7 +267,7 @@ text(0, 4, "at $x = 1$: $y = \val{a, 1}$") [above]
 
 ### Sequences of objects
 
-`seq(object, n: a..b)` draws an object once for each $n = a, a + 1, \dots, b$. The object can be anything a line can draw: a point, a curve, a text, a tangent, or another `seq`.
+`seq(object, n: a..b)` draws an object once for each $n = a, a + 1, \dots, b$. The object can be anything a line can draw: a point, a curve, a text, a tangent, or another `seq`. It also shows [recursive definitions](#recursive-definitions): `seq((n, a(n)), n: 0..20)`.
 
 ```plot
 range: [0, 13, 0, 4]

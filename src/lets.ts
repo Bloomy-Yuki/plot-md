@@ -50,6 +50,11 @@ const LET_LINE = /^let\s+([A-Za-z][A-Za-z0-9_]*)\s*(?:\(([^)]*)\))?\s*=\s*(.+?)\
 const RESERVED = new Set([
 	"x", "y", "z", "t", "r", "w", "e", "i", "pi", "theta", "phi", "tau", "range", "height", "let", "text", "seq",
 ]);
+/**
+ * `name(params) = …`: a definition of a function (f(x) = …) or a sequence (a(n) = …,
+ * u(n + 1) = …, C(n, k) = …). Groups: the name, the parameters.
+ */
+const DEFINITION = /^([A-Za-z][A-Za-z0-9_]*)\s*\(((?:\s*[A-Za-z_][A-Za-z0-9_]*\s*(?:[+-]\s*\d+\s*)?,)*\s*[A-Za-z_][A-Za-z0-9_]*\s*(?:[+-]\s*\d+\s*)?)\)\s*=(?!=)/;
 /** Calls that bind an index in their first argument: sum(term, k: a..b), prod(…), seq(…). */
 const BINDERS = new Set(["sum", "prod", "seq"]);
 /** Option lines (`title: ...`, `xlabel: ...`, `range: [...]`): free text, never expanded. */
@@ -65,11 +70,11 @@ export function expandLets(lines: string[], opts: LetOptions = {}): LetExpansion
 	const letLines = new Set<number>();
 	const errors: LetExpansion["errors"] = [];
 	const isFunction = (name: string) => defs.get(name)?.params != null || opts.isFunction?.(name) === true;
-	// Names of f(x) = ... definitions, which the plugin draws and registers itself.
-	const curveDefs = new Set<string>();
+	// Names of f(x) = ... and a(n) = ... definitions, which the plugin registers itself.
+	const curveDefs = new Map<string, string>();
 	for (const line of lines) {
-		const m = line.match(/^([A-Za-z][A-Za-z0-9_]*)\s*\(\s*[xz]\s*\)\s*=/);
-		if (m) curveDefs.add(m[1]);
+		const m = line.match(DEFINITION);
+		if (m && !curveDefs.has(m[1])) curveDefs.set(m[1], m[2].trim());
 	}
 
 	lines.forEach((line, idx) => {
@@ -85,7 +90,7 @@ export function expandLets(lines: string[], opts: LetOptions = {}): LetExpansion
 		try {
 			if (RESERVED.has(name)) throw new Error(`"${name}" is a plot variable or keyword; choose another name`);
 			if (defs.has(name)) throw new Error(`"${name}" is already defined by an earlier let`);
-			if (curveDefs.has(name)) throw new Error(`"${name}" is already defined as ${name}(x) = ...`);
+			if (curveDefs.has(name)) throw new Error(`"${name}" is already defined as ${name}(${curveDefs.get(name)}) = ...`);
 			const reason = opts.taken?.(name);
 			if (reason) throw new Error(`"${name}" ${reason}; choose another name`);
 			if (params) {
@@ -115,6 +120,13 @@ export function expandLets(lines: string[], opts: LetOptions = {}): LetExpansion
 		const body = m?.[1] ?? line;
 		const tail = m?.[2] ?? "";
 		try {
+			// name(n, k) = formula: the parameters hide lets of the same name; the left side stays.
+			const def = body.match(DEFINITION);
+			if (def) {
+				const inner = new Map(defs);
+				for (const p of def[2].split(",")) inner.delete(p.trim().replace(/\s*[+-]\s*\d+$/, ""));
+				return def[0] + substitute(body.slice(def[0].length), inner, isFunction) + tail;
+			}
 			return substitute(body, defs, isFunction) + tail;
 		} catch (err) {
 			errors.push({ line: idx, message: (err as Error).message });

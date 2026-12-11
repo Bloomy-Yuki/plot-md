@@ -41,6 +41,7 @@ import {
 import { encodeGif, encodeVideo, ExportCancelled, type FrameSource } from "./animexport";
 import { expandLets, substitute, type LetDef, type LetExpansion } from "./lets";
 import { addSide, fillValues, parseTextCall, SIDE_WORDS, type LabelSides } from "./annotate";
+import { argumentKey, makeSequence, parseDefinition, parseInitialValue, type Definition } from "./recurrence";
 import {
 	compileWithSeries,
 	MAX_SEQ_OBJECTS,
@@ -968,6 +969,12 @@ export default class QuickPlotPlugin extends Plugin {
 			ctx.key = JSON.stringify(
 				Object.entries(ctx.scope).filter(([, v]) => typeof v === "number")
 			);
+
+			// Definitions like a(n) = a(n - 1) + a(n - 2) and their initial values a(0) = 0: all of
+			// them before the other lines, so lines anywhere in the block can use them.
+			for (const idx of this.registerDefinitions(lines, rawLines, ctx, errors, (i) => skip.has(i) || paramLines.has(i))) {
+				paramLines.add(idx);
+			}
 
 			const axes: AxisOptions = defaultAxisOptions();
 			lines.forEach((line, idx) => {
@@ -2089,10 +2096,11 @@ export default class QuickPlotPlugin extends Plugin {
 	// ---------------------------------------------------------------------------------------
 
 	/** Applies the block's prime notation (f'(x) → f__d(x)) and the usual shorthand rewriting. */
-	private prepare(expr: string, ctx: BlockContext): string {
+	/** `values`: names that are numbers in this formula (the parameters of a definition). */
+	private prepare(expr: string, ctx: BlockContext, values?: ReadonlySet<string>): string {
 		// sum(term, k: a..b) → __sum(term, k, a, b) first, before its ".." and ":" meet the other rewrites.
 		const series = rewriteSeries(expr);
-		return this.explicitProducts(this.normalizeExpression(this.rewritePrimes(series, ctx)), ctx);
+		return this.explicitProducts(this.normalizeExpression(this.rewritePrimes(series, ctx)), ctx, values);
 	}
 
 	/**
@@ -2100,14 +2108,14 @@ export default class QuickPlotPlugin extends Plugin {
 	 * `a (x + 1)` or `x (x - 1)` failed with "'pi' is not a function". A `*` goes in after
 	 * plot variables, constants and parameters; functions keep their calls.
 	 */
-	private explicitProducts(expr: string, ctx: BlockContext): string {
+	private explicitProducts(expr: string, ctx: BlockContext, values?: ReadonlySet<string>): string {
 		if (!expr.includes("(")) return expr;
 		// Indices of sums are numbers inside them: k (x + 1) is a product.
 		const indices = expr.includes("__") ? seriesIndexNames(expr) : null;
 		return expr.replace(/[A-Za-z_][A-Za-z0-9_]*(?=\s*\()/g, (name: string, offset: number) => {
 			// Part of a number or a longer token (1e5, a.b): not a name of its own.
 			if (offset > 0 && /[A-Za-z0-9_.]/.test(expr[offset - 1])) return name;
-			if (indices?.has(name)) return `${name} *`;
+			if (indices?.has(name) || values?.has(name)) return `${name} *`;
 			const bound = ctx.scope[name];
 			if (typeof bound === "function" || ctx.defs.has(name)) return name;
 			const value = typeof bound === "number" || PLOT_VALUE_NAMES.has(name);
@@ -2218,6 +2226,163 @@ export default class QuickPlotPlugin extends Plugin {
 		}
 		const op = m[2] === "≤" ? "<=" : m[2] === "≥" ? ">=" : (m[2] as "<" | "<=" | ">" | ">=");
 		return { lhs: m[1].trim(), rhs: m[3].trim(), op };
+	}
+
+	/**
+	 * Registers the block's recursive definitions (see recurrence.ts): `a(n) = …` lines with
+	 * any parameter names but x and z, their initial values (`a(0) = 1` lines, or after the
+	 * formula), and returns the lines it handled. `skipped(i)`: lines already handled.
+	 */
+	private registerDefinitions(
+		lines: string[],
+		rawLines: string[],
+		ctx: BlockContext,
+		errors: string[],
+		skipped: (i: number) => boolean
+	): number[] {
+		// Reported in line order at the end, whichever step found them.
+		const found: Array<{ idx: number; message: string }> = [];
+		const lineError = (idx: number, err: unknown) => found.push({ idx, message: (err as Error).message });
+		const report = () => {
+			for (const e of found.sort((a, b) => a.idx - b.idx)) {
+				errors.push(`Line ${e.idx + 1} ("${rawLines[e.idx]}"): ${e.message}`);
+			}
+		};
+		const bodyOf = (line: string) => (line.match(/^(.*?)(\s*\[[^\]]*\])?\s*$/)?.[1] ?? line).trim();
+		const handled: number[] = [];
+		const defs: Array<{ idx: number; def: Definition }> = [];
+		lines.forEach((line, idx) => {
+			if (skipped(idx)) return;
+			try {
+				const def = parseDefinition(bodyOf(line));
+				if (!def) return;
+				handled.push(idx);
+				const taken =
+					defs.some((d) => d.def.name === def.name)
+						? "is already defined in this block"
+						: typeof ctx.scope[def.name] === "number"
+							? "is a parameter of this block"
+							: builtin(def.name) !== undefined
+								? "is a built-in function or constant"
+								: null;
+				if (taken) throw new Error(`${def.name} ${taken}; choose another name`);
+				defs.push({ idx, def });
+			} catch (err) {
+				// A definition with a mistake: reported once, not parsed again as something else.
+				if (!handled.includes(idx)) handled.push(idx);
+				lineError(idx, err);
+			}
+		});
+		if (defs.length === 0) {
+			report();
+			return handled;
+		}
+
+		// Initial values: on their own lines, or after the formula.
+		const names = new Set(defs.map((d) => d.def.name));
+		const initials: Array<{ idx: number; name: string; args: string[]; value: string }> = [];
+		for (const { idx, def } of defs) for (const init of def.initials) initials.push({ idx, ...init });
+		lines.forEach((line, idx) => {
+			if (skipped(idx) || handled.includes(idx)) return;
+			const init = parseInitialValue(bodyOf(line), names);
+			if (!init) return;
+			handled.push(idx);
+			initials.push({ idx, ...init });
+		});
+
+		// The functions first (each formula may call any of them), then their formulas.
+		const depth = { now: 0 };
+		const values = new Map<string, Map<string, unknown>>();
+		const evaluators = new Map<string, (args: unknown[]) => unknown>();
+		const recursive = (body: string) => [...names].some((n) => new RegExp(`(^|[^A-Za-z0-9_.])${n}\\s*\\(`).test(body));
+		for (const { def } of defs) {
+			const start = new Map<string, unknown>();
+			values.set(def.name, start);
+			ctx.scope[def.name] = makeSequence({
+				name: def.name,
+				arity: def.params.length,
+				evaluate: (args) => {
+					const f = evaluators.get(def.name);
+					if (!f) throw new Error(`${def.name} could not be defined`);
+					return f(args);
+				},
+				initials: start,
+				depth,
+				recursive: recursive(def.body),
+			});
+		}
+		for (const { idx, def } of defs) {
+			try {
+				evaluators.set(def.name, this.compileDefinition(def, ctx));
+			} catch (err) {
+				lineError(idx, err);
+			}
+		}
+		for (const init of initials) {
+			try {
+				const def = defs.find((d) => d.def.name === init.name)?.def;
+				if (def && init.args.length !== def.params.length) {
+					throw new Error(`${init.name} takes ${def.params.length} argument${def.params.length === 1 ? "" : "s"}`);
+				}
+				const key = argumentKey(init.args.map((a) => this.num(a, ctx, `argument of ${init.name}`)));
+				values.get(init.name)?.set(key ?? "", this.num(init.value, ctx, `initial value of ${init.name}`));
+			} catch (err) {
+				lineError(init.idx, err);
+			}
+		}
+		report();
+		return handled;
+	}
+
+	/**
+	 * The formula of a definition as a function of its argument list: native when the
+	 * formula allows, else mathjs. `u(n + 1) = f(u(n))` becomes `u(n) = f(u(n - 1))`.
+	 */
+	private compileDefinition(def: Definition, ctx: BlockContext): (args: unknown[]) => unknown {
+		const params = def.params.map((p) => p.name);
+		const isFunction = (n: string) => typeof builtin(n) === "function" || typeof ctx.scope[n] === "function";
+		const shifted = new Map(
+			def.params
+				.filter((p) => p.shift !== 0)
+				.map((p) => [p.name, { name: p.name, params: null, body: `${p.name} ${p.shift > 0 ? "-" : "+"} ${Math.abs(p.shift)}`, line: -1 }])
+		);
+		const body = shifted.size > 0 ? substitute(def.body, shifted, isFunction) : def.body;
+		const node = parse(this.prepare(body, ctx, new Set(params)));
+		// Names the formula can't know: a typo, or x and y, which have no value here.
+		const known = (n: string) =>
+			params.includes(n) || n in ctx.scope || builtin(n) !== undefined || n === "__series";
+		const indices = seriesIndexNames(node.toString());
+		const unknown = (node as unknown as { filter(cb: (n: { type: string; name?: string }) => boolean): Array<{ name?: string }> })
+			.filter((n) => n.type === "SymbolNode")
+			.map((n) => n.name ?? "")
+			.find((n) => !known(n) && !indices.has(n) && !(n in SCOPE_OVERRIDES));
+		if (unknown !== undefined) {
+			throw new Error(
+				["x", "y", "t"].includes(unknown)
+					? `${unknown} has no value in ${def.name}(…); use only ${params.join(", ")}, parameters and sliders`
+					: `Undefined symbol ${unknown}`
+			);
+		}
+		const compiled = compileWithSeries(node);
+		let native = nativeReal(node, ctx.scope, { functions: SCOPE_OVERRIDES, sensitive: true });
+		const local: Record<string, unknown> = {};
+		return (args) => {
+			if (native && args.every((a) => typeof a === "number")) {
+				// A recursive call reuses `local`: put the outer arguments back afterwards.
+				const saved = params.map((p) => local[p]);
+				params.forEach((p, i) => (local[p] = args[i]));
+				try {
+					return native(local);
+				} catch (err) {
+					if (err === NATIVE_FALLBACK) native = null;
+					else if (err !== POINT_FALLBACK) throw err;
+				} finally {
+					params.forEach((p, i) => (local[p] = saved[i]));
+				}
+			}
+			const own = Object.fromEntries(params.map((p, i) => [p, args[i]]));
+			return compiled.evaluate(new LayeredScope([own, ctx.scope, SCOPE_OVERRIDES, SERIES_SCOPE])) as unknown;
+		};
 	}
 
 	/** Registers `name(param) = body` so later lines can call name(...), name'(...), name''(...). */

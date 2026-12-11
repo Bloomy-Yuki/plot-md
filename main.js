@@ -59660,6 +59660,7 @@ var RESERVED = /* @__PURE__ */ new Set([
   "text",
   "seq"
 ]);
+var DEFINITION = /^([A-Za-z][A-Za-z0-9_]*)\s*\(((?:\s*[A-Za-z_][A-Za-z0-9_]*\s*(?:[+-]\s*\d+\s*)?,)*\s*[A-Za-z_][A-Za-z0-9_]*\s*(?:[+-]\s*\d+\s*)?)\)\s*=(?!=)/;
 var BINDERS = /* @__PURE__ */ new Set(["sum", "prod", "seq"]);
 var OPTION_LINE = /^[A-Za-z]+\s*:/;
 function isLetLine(line) {
@@ -59670,10 +59671,10 @@ function expandLets(lines, opts = {}) {
   const letLines = /* @__PURE__ */ new Set();
   const errors = [];
   const isFunction2 = (name324) => defs.get(name324)?.params != null || opts.isFunction?.(name324) === true;
-  const curveDefs = /* @__PURE__ */ new Set();
+  const curveDefs = /* @__PURE__ */ new Map();
   for (const line of lines) {
-    const m = line.match(/^([A-Za-z][A-Za-z0-9_]*)\s*\(\s*[xz]\s*\)\s*=/);
-    if (m) curveDefs.add(m[1]);
+    const m = line.match(DEFINITION);
+    if (m && !curveDefs.has(m[1])) curveDefs.set(m[1], m[2].trim());
   }
   lines.forEach((line, idx) => {
     if (!isLetLine(line)) return;
@@ -59688,7 +59689,7 @@ function expandLets(lines, opts = {}) {
     try {
       if (RESERVED.has(name324)) throw new Error(`"${name324}" is a plot variable or keyword; choose another name`);
       if (defs.has(name324)) throw new Error(`"${name324}" is already defined by an earlier let`);
-      if (curveDefs.has(name324)) throw new Error(`"${name324}" is already defined as ${name324}(x) = ...`);
+      if (curveDefs.has(name324)) throw new Error(`"${name324}" is already defined as ${name324}(${curveDefs.get(name324)}) = ...`);
       const reason = opts.taken?.(name324);
       if (reason) throw new Error(`"${name324}" ${reason}; choose another name`);
       if (params) {
@@ -59714,6 +59715,12 @@ function expandLets(lines, opts = {}) {
     const body = m?.[1] ?? line;
     const tail = m?.[2] ?? "";
     try {
+      const def = body.match(DEFINITION);
+      if (def) {
+        const inner = new Map(defs);
+        for (const p of def[2].split(",")) inner.delete(p.trim().replace(/\s*[+-]\s*\d+$/, ""));
+        return def[0] + substitute(body.slice(def[0].length), inner, isFunction2) + tail;
+      }
       return substitute(body, defs, isFunction2) + tail;
     } catch (err) {
       errors.push({ line: idx, message: err.message });
@@ -59919,6 +59926,8 @@ function formatLabelValue(v, digits2, math2 = false) {
     if (/^-0(\.0*)?$/.test(s)) s = s.slice(1);
   } else if (Math.abs(v) < 1e-12) {
     s = "0";
+  } else if (Math.abs(v) >= 1e15) {
+    s = Number(v.toPrecision(4)).toExponential();
   } else {
     const r = Math.round(v);
     s = Math.abs(v - r) < 1e-9 * Math.abs(v) ? String(r) : String(Number(v.toPrecision(4)));
@@ -59943,6 +59952,140 @@ function matchingBrace(s, open) {
   return -1;
 }
 function splitTopLevel(s) {
+  const out = [];
+  let depth = 0;
+  let start = 0;
+  for (let i2 = 0; i2 < s.length; i2++) {
+    const c = s[i2];
+    if (c === "(" || c === "[" || c === "{") depth++;
+    else if (c === ")" || c === "]" || c === "}") depth--;
+    else if (c === "," && depth === 0) {
+      out.push(s.slice(start, i2).trim());
+      start = i2 + 1;
+    }
+  }
+  out.push(s.slice(start).trim());
+  return out;
+}
+
+// src/recurrence.ts
+var RESERVED_NAMES = /* @__PURE__ */ new Set(["x", "y", "z", "t", "r", "w", "e", "i", "pi"]);
+var CURVE_PARAMS = /* @__PURE__ */ new Set(["x", "z"]);
+var PARAM = /^([A-Za-z_][A-Za-z0-9_]*)(?:\s*([+-])\s*(\d+))?$/;
+function parseDefinition(line) {
+  const eq = splitAtEquals(line.trim());
+  if (!eq) return null;
+  const lhs = eq.lhs.match(/^([A-Za-z][A-Za-z0-9_]*)\s*\(([^()]*)\)$/);
+  if (!lhs) return null;
+  const name324 = lhs[1];
+  const argTexts = lhs[2].split(",").map((a) => a.trim());
+  const params = [];
+  for (const arg2 of argTexts) {
+    const m = arg2.match(PARAM);
+    if (!m) return null;
+    params.push({ name: m[1], shift: m[3] ? (m[2] === "-" ? -1 : 1) * Number(m[3]) : 0 });
+  }
+  if (RESERVED_NAMES.has(name324)) return null;
+  if (params.length === 1 && CURVE_PARAMS.has(params[0].name) && params[0].shift === 0) return null;
+  const names = params.map((p) => p.name);
+  if (new Set(names).size !== names.length) throw new Error(`the parameters of ${name324} must have different names`);
+  for (const p of names) {
+    if (p === "y") throw new Error(`y is a plot variable; use another name for the parameter of ${name324}, like n`);
+  }
+  const parts = splitTopLevel2(eq.rhs);
+  const body = parts[0];
+  if (!body) throw new Error(`${name324}(\u2026) = needs a formula`);
+  const initials = [];
+  for (const part of parts.slice(1)) {
+    const init = parseInitialValue(part, /* @__PURE__ */ new Set([name324]));
+    if (!init) throw new Error(`after the formula, write initial values like ${name324}(0) = 1`);
+    initials.push(init);
+  }
+  return { name: name324, params, body, initials };
+}
+function parseInitialValue(line, names) {
+  const eq = splitAtEquals(line.trim());
+  if (!eq) return null;
+  const lhs = eq.lhs.match(/^([A-Za-z][A-Za-z0-9_]*)\s*\((.*)\)$/);
+  if (!lhs || !names.has(lhs[1])) return null;
+  const args = splitTopLevel2(lhs[2]);
+  if (args.some((a) => a === "") || args.every((a) => PARAM.test(a))) return null;
+  if (splitTopLevel2(eq.rhs).length !== 1 || eq.rhs === "") return null;
+  return { name: lhs[1], args, value: eq.rhs };
+}
+var MAX_RECURSION_DEPTH = 1e3;
+var MAX_WARMUP = 1e5;
+function argumentKey(args) {
+  for (const a of args) if (typeof a !== "number") return null;
+  return args.map((a) => String(a)).join(",");
+}
+function makeSequence(o) {
+  const cache = /* @__PURE__ */ new Map();
+  const failed = /* @__PURE__ */ new Map();
+  const tooDeep = () => new Error(
+    `${o.name}: the recursion goes deeper than ${MAX_RECURSION_DEPTH} steps; give it a starting value like ${o.name}(0) = 1, or a condition that ends it`
+  );
+  let low = 0;
+  if (o.arity === 1) {
+    const starts = [...o.initials.keys()].map(Number).filter(Number.isInteger);
+    if (starts.length > 0) low = Math.min(...starts);
+  }
+  let ready = low;
+  const call = (...args) => {
+    if (args.length !== o.arity) {
+      throw new Error(`${o.name} takes ${o.arity} argument${o.arity === 1 ? "" : "s"}, got ${args.length}`);
+    }
+    const key = argumentKey(args);
+    if (key !== null) {
+      if (o.initials.has(key)) return o.initials.get(key);
+      if (cache.has(key)) return cache.get(key);
+      if (failed.has(key)) throw failed.get(key);
+    }
+    if (o.depth.now >= MAX_RECURSION_DEPTH) throw tooDeep();
+    const n = args[0];
+    if (o.recursive && o.arity === 1 && o.depth.now === 0 && typeof n === "number" && Number.isInteger(n)) {
+      if (n > ready + 1 && n - ready <= MAX_WARMUP) {
+        for (let m = ready + 1; m < n; m++) {
+          try {
+            call(m);
+          } catch {
+            break;
+          }
+          ready = m;
+        }
+      }
+    }
+    const outermost = o.depth.now === 0;
+    o.depth.now++;
+    let value;
+    try {
+      value = o.evaluate(args);
+    } catch (err) {
+      const error = err instanceof RangeError && /call stack/i.test(err.message) ? tooDeep() : err;
+      if (outermost && key !== null) failed.set(key, error);
+      throw error;
+    } finally {
+      o.depth.now--;
+    }
+    if (key !== null) cache.set(key, value);
+    return value;
+  };
+  return call;
+}
+function splitAtEquals(s) {
+  for (let i2 = 0; i2 < s.length; i2++) {
+    if (s[i2] !== "=") continue;
+    const prev = s[i2 - 1] ?? "";
+    const next = s[i2 + 1] ?? "";
+    if (prev === "<" || prev === ">" || prev === "!" || prev === "=" || next === "=") {
+      if (next === "=") i2++;
+      continue;
+    }
+    return { lhs: s.slice(0, i2).trim(), rhs: s.slice(i2 + 1).trim() };
+  }
+  return null;
+}
+function splitTopLevel2(s) {
   const out = [];
   let depth = 0;
   let start = 0;
@@ -59985,7 +60128,7 @@ function findBindingCalls(text, names) {
     if (text[open] !== "(") continue;
     const close = matchingParen2(text, open);
     if (close < 0) continue;
-    const parts = splitTopLevel2(text.slice(open + 1, close));
+    const parts = splitTopLevel3(text.slice(open + 1, close));
     const binding = parts.length >= 2 ? parts[parts.length - 1].match(/^([A-Za-z_][A-Za-z0-9_]*)\s*:\s*([\s\S]*)$/) : null;
     if (!binding) continue;
     const range2 = splitRange(binding[2]);
@@ -60022,7 +60165,7 @@ function seriesIndexNames(text) {
     const open = (m.index ?? 0) + m[0].length - 1;
     const close = matchingParen2(text, open);
     if (close < 0) continue;
-    const parts = splitTopLevel2(text.slice(open + 1, close));
+    const parts = splitTopLevel3(text.slice(open + 1, close));
     if (parts.length === 4 && /^[A-Za-z_][A-Za-z0-9_]*$/.test(parts[1])) out.add(parts[1]);
   }
   return out;
@@ -60146,7 +60289,7 @@ function matchingParen2(s, open) {
   }
   return -1;
 }
-function splitTopLevel2(s) {
+function splitTopLevel3(s) {
   const out = [];
   let depth = 0;
   let start = 0;
@@ -61416,6 +61559,12 @@ function evalSeries(node, env, ctx, n, depth = 0) {
         return evalSeries(def.body, inner, ctx, n, depth + 1);
       }
       const args = rawArgs.map((a) => evalSeries(a, env, ctx, n, depth));
+      const own = ctx.scope[name324];
+      if (typeof own === "function" && args.every(isConstant)) {
+        const v = own(...args.map((a) => a[0]));
+        if (typeof v === "number") return constant(v, n);
+        throw new UnsupportedError(`${name324} is not a real number here`);
+      }
       if (name324 === "log" && args.length === 2) return div3(log4(args[0]), log4(args[1]));
       if (name324 === "pow" && args.length === 2) {
         return isConstant(args[1]) ? powConst(args[0], args[1][0]) : exp3(mul3(args[1], log4(args[0])));
@@ -62533,7 +62682,7 @@ function parseParameterLine(line) {
   return { name: name324, expr, options };
 }
 function parseSliderSpec(options, value, evalNumber) {
-  const tokens = splitTopLevel3(options).map((t) => t.trim()).filter(Boolean);
+  const tokens = splitTopLevel4(options).map((t) => t.trim()).filter(Boolean);
   let wanted = false;
   let min3 = Math.min(0, value - 5);
   let max3 = Math.max(1, value + 5);
@@ -62615,7 +62764,7 @@ function sweepValues(spec, fps) {
   }
   return out;
 }
-function splitTopLevel3(text) {
+function splitTopLevel4(text) {
   const out = [];
   let depth = 0;
   let start = 0;
@@ -62644,7 +62793,7 @@ function isOdeLine(body) {
   const s = body.trim();
   return FIRST_HEAD.test(s) || SECOND_HEAD.test(s);
 }
-function splitTopLevel4(str) {
+function splitTopLevel5(str) {
   const out = [];
   let depth = 0;
   let cur = "";
@@ -62682,7 +62831,7 @@ function parseOdeSpec(body) {
   } else {
     return null;
   }
-  const parts = splitTopLevel4(rest);
+  const parts = splitTopLevel5(rest);
   if (parts.length === 0 || !parts[0]) throw new Error("missing right-hand side after '='");
   const [rhsRaw, ...condParts] = parts;
   const conditions = condParts.map((part) => {
@@ -63423,6 +63572,9 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       ctx.key = JSON.stringify(
         Object.entries(ctx.scope).filter(([, v]) => typeof v === "number")
       );
+      for (const idx of this.registerDefinitions(lines, rawLines, ctx, errors, (i2) => skip.has(i2) || paramLines.has(i2))) {
+        paramLines.add(idx);
+      }
       const axes = defaultAxisOptions();
       lines.forEach((line, idx) => {
         if (paramLines.has(idx) || skip.has(idx)) return;
@@ -64378,21 +64530,22 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
   // Expression helpers: block scope, user functions, derivatives
   // ---------------------------------------------------------------------------------------
   /** Applies the block's prime notation (f'(x) → f__d(x)) and the usual shorthand rewriting. */
-  prepare(expr, ctx) {
+  /** `values`: names that are numbers in this formula (the parameters of a definition). */
+  prepare(expr, ctx, values) {
     const series = rewriteSeries(expr);
-    return this.explicitProducts(this.normalizeExpression(this.rewritePrimes(series, ctx)), ctx);
+    return this.explicitProducts(this.normalizeExpression(this.rewritePrimes(series, ctx)), ctx, values);
   }
   /**
    * mathjs reads `name (...)` as a call even when `name` is a number, so `pi (x - 1)`,
    * `a (x + 1)` or `x (x - 1)` failed with "'pi' is not a function". A `*` goes in after
    * plot variables, constants and parameters; functions keep their calls.
    */
-  explicitProducts(expr, ctx) {
+  explicitProducts(expr, ctx, values) {
     if (!expr.includes("(")) return expr;
     const indices = expr.includes("__") ? seriesIndexNames(expr) : null;
     return expr.replace(/[A-Za-z_][A-Za-z0-9_]*(?=\s*\()/g, (name324, offset) => {
       if (offset > 0 && /[A-Za-z0-9_.]/.test(expr[offset - 1])) return name324;
-      if (indices?.has(name324)) return `${name324} *`;
+      if (indices?.has(name324) || values?.has(name324)) return `${name324} *`;
       const bound2 = ctx.scope[name324];
       if (typeof bound2 === "function" || ctx.defs.has(name324)) return name324;
       const value = typeof bound2 === "number" || PLOT_VALUE_NAMES.has(name324);
@@ -64491,6 +64644,132 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     }
     const op = m[2] === "\u2264" ? "<=" : m[2] === "\u2265" ? ">=" : m[2];
     return { lhs: m[1].trim(), rhs: m[3].trim(), op };
+  }
+  /**
+   * Registers the block's recursive definitions (see recurrence.ts): `a(n) = …` lines with
+   * any parameter names but x and z, their initial values (`a(0) = 1` lines, or after the
+   * formula), and returns the lines it handled. `skipped(i)`: lines already handled.
+   */
+  registerDefinitions(lines, rawLines, ctx, errors, skipped) {
+    const found = [];
+    const lineError = (idx, err) => found.push({ idx, message: err.message });
+    const report = () => {
+      for (const e3 of found.sort((a, b) => a.idx - b.idx)) {
+        errors.push(`Line ${e3.idx + 1} ("${rawLines[e3.idx]}"): ${e3.message}`);
+      }
+    };
+    const bodyOf = (line) => (line.match(/^(.*?)(\s*\[[^\]]*\])?\s*$/)?.[1] ?? line).trim();
+    const handled = [];
+    const defs = [];
+    lines.forEach((line, idx) => {
+      if (skipped(idx)) return;
+      try {
+        const def = parseDefinition(bodyOf(line));
+        if (!def) return;
+        handled.push(idx);
+        const taken = defs.some((d) => d.def.name === def.name) ? "is already defined in this block" : typeof ctx.scope[def.name] === "number" ? "is a parameter of this block" : builtin(def.name) !== void 0 ? "is a built-in function or constant" : null;
+        if (taken) throw new Error(`${def.name} ${taken}; choose another name`);
+        defs.push({ idx, def });
+      } catch (err) {
+        if (!handled.includes(idx)) handled.push(idx);
+        lineError(idx, err);
+      }
+    });
+    if (defs.length === 0) {
+      report();
+      return handled;
+    }
+    const names = new Set(defs.map((d) => d.def.name));
+    const initials = [];
+    for (const { idx, def } of defs) for (const init of def.initials) initials.push({ idx, ...init });
+    lines.forEach((line, idx) => {
+      if (skipped(idx) || handled.includes(idx)) return;
+      const init = parseInitialValue(bodyOf(line), names);
+      if (!init) return;
+      handled.push(idx);
+      initials.push({ idx, ...init });
+    });
+    const depth = { now: 0 };
+    const values = /* @__PURE__ */ new Map();
+    const evaluators = /* @__PURE__ */ new Map();
+    const recursive = (body) => [...names].some((n) => new RegExp(`(^|[^A-Za-z0-9_.])${n}\\s*\\(`).test(body));
+    for (const { def } of defs) {
+      const start = /* @__PURE__ */ new Map();
+      values.set(def.name, start);
+      ctx.scope[def.name] = makeSequence({
+        name: def.name,
+        arity: def.params.length,
+        evaluate: (args) => {
+          const f = evaluators.get(def.name);
+          if (!f) throw new Error(`${def.name} could not be defined`);
+          return f(args);
+        },
+        initials: start,
+        depth,
+        recursive: recursive(def.body)
+      });
+    }
+    for (const { idx, def } of defs) {
+      try {
+        evaluators.set(def.name, this.compileDefinition(def, ctx));
+      } catch (err) {
+        lineError(idx, err);
+      }
+    }
+    for (const init of initials) {
+      try {
+        const def = defs.find((d) => d.def.name === init.name)?.def;
+        if (def && init.args.length !== def.params.length) {
+          throw new Error(`${init.name} takes ${def.params.length} argument${def.params.length === 1 ? "" : "s"}`);
+        }
+        const key = argumentKey(init.args.map((a) => this.num(a, ctx, `argument of ${init.name}`)));
+        values.get(init.name)?.set(key ?? "", this.num(init.value, ctx, `initial value of ${init.name}`));
+      } catch (err) {
+        lineError(init.idx, err);
+      }
+    }
+    report();
+    return handled;
+  }
+  /**
+   * The formula of a definition as a function of its argument list: native when the
+   * formula allows, else mathjs. `u(n + 1) = f(u(n))` becomes `u(n) = f(u(n - 1))`.
+   */
+  compileDefinition(def, ctx) {
+    const params = def.params.map((p) => p.name);
+    const isFunction2 = (n) => typeof builtin(n) === "function" || typeof ctx.scope[n] === "function";
+    const shifted = new Map(
+      def.params.filter((p) => p.shift !== 0).map((p) => [p.name, { name: p.name, params: null, body: `${p.name} ${p.shift > 0 ? "-" : "+"} ${Math.abs(p.shift)}`, line: -1 }])
+    );
+    const body = shifted.size > 0 ? substitute(def.body, shifted, isFunction2) : def.body;
+    const node = parse3(this.prepare(body, ctx, new Set(params)));
+    const known = (n) => params.includes(n) || n in ctx.scope || builtin(n) !== void 0 || n === "__series";
+    const indices = seriesIndexNames(node.toString());
+    const unknown = node.filter((n) => n.type === "SymbolNode").map((n) => n.name ?? "").find((n) => !known(n) && !indices.has(n) && !(n in SCOPE_OVERRIDES));
+    if (unknown !== void 0) {
+      throw new Error(
+        ["x", "y", "t"].includes(unknown) ? `${unknown} has no value in ${def.name}(\u2026); use only ${params.join(", ")}, parameters and sliders` : `Undefined symbol ${unknown}`
+      );
+    }
+    const compiled = compileWithSeries(node);
+    let native = nativeReal(node, ctx.scope, { functions: SCOPE_OVERRIDES, sensitive: true });
+    const local = {};
+    return (args) => {
+      if (native && args.every((a) => typeof a === "number")) {
+        const saved = params.map((p) => local[p]);
+        params.forEach((p, i2) => local[p] = args[i2]);
+        try {
+          return native(local);
+        } catch (err) {
+          if (err === NATIVE_FALLBACK) native = null;
+          else if (err !== POINT_FALLBACK) throw err;
+        } finally {
+          params.forEach((p, i2) => local[p] = saved[i2]);
+        }
+      }
+      const own = Object.fromEntries(params.map((p, i2) => [p, args[i2]]));
+      return compiled.evaluate(new LayeredScope([own, ctx.scope, SCOPE_OVERRIDES, SERIES_SCOPE]));
+    };
   }
   /** Registers `name(param) = body` so later lines can call name(...), name'(...), name''(...). */
   registerFunction(name324, param, body, ctx) {

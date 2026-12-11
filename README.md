@@ -167,6 +167,16 @@ seq((k, 1/(2k - 1)), k: 1..n) [red]      // its coefficients, one point each
 - **Calculus:** derivatives, tangents and Taylor polynomials of sums are exact.
 - **Objects:** `seq` repeats any line (points, curves, text, tangents) with one color and one legend entry; `\val{n}` in its label shows each object's `n`.
 
+Sequences can be defined recursively, with starting values or a condition, and `seq` shows them:
+
+```plot
+c = 3.2 [slider: 2.5..4, step: 0.01, play]
+u(n + 1) = c u(n) (1 - u(n)), u(0) = 0.2   // the logistic map
+seq((n, u(n)), n: 0..60) [red]
+```
+
+Press ▶: the points settle on one value, then jump between 2, 4, … values, and turn chaotic near $c = 3.57$. Fibonacci is `a(n) = a(n - 1) + a(n - 2), a(0) = 0, a(1) = 1`, and several parameters work too (`C(n, k) = …`).
+
 ## Calculus and analysis
 
 Name a function with `f(x) = ...` and use it in later lines. Derivatives are computed exactly (power-series arithmetic), not by finite differences.

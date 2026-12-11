@@ -355,6 +355,13 @@ function evalSeries(
 				return evalSeries(def.body, inner, ctx, n, depth + 1);
 			}
 			const args = rawArgs.map((a) => evalSeries(a, env, ctx, n, depth));
+			// A function of the block at constant arguments (a(k) of a recursive a in a sum): a constant.
+			const own = ctx.scope[name];
+			if (typeof own === "function" && args.every(isConstant)) {
+				const v: unknown = (own as (...a: number[]) => unknown)(...args.map((a) => a[0]));
+				if (typeof v === "number") return constant(v, n);
+				throw new UnsupportedError(`${name} is not a real number here`);
+			}
 			if (name === "log" && args.length === 2) return div(log(args[0]), log(args[1]));
 			if (name === "pow" && args.length === 2) {
 				return isConstant(args[1]) ? powConst(args[0], args[1][0]) : exp(mul(args[1], log(args[0])));
