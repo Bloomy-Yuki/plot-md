@@ -98,17 +98,81 @@ const UNARY: Record<string, (x: Value) => Value> = {
 	factorial,
 };
 
+// complex.js' add, sub, mul and div step for step (the same values and special cases), without
+// its argument parser: new Complex(re, im) parses its arguments, which costs as much as the
+// arithmetic. A result is made with Object.create instead; it is the same kind of object.
+const COMPLEX_PROTO = ComplexClass.prototype as object;
+const SPECIAL = ComplexClass as unknown as { NAN: C; INFINITY: C; ZERO: C };
+function make(re: number, im: number): C {
+	const c = Object.create(COMPLEX_PROTO) as C;
+	c.re = re;
+	c.im = im;
+	return c;
+}
+const reOf = (v: Value): number => (typeof v === "number" ? v : v.re);
+const imOf = (v: Value): number => (typeof v === "number" ? 0 : v.im);
+/** complex.js' isInfinite: a part that is ±∞ or NaN. */
+const infinite = (re: number, im: number): boolean => !(Number.isFinite(re) && Number.isFinite(im));
+
 function add(a: Value, b: Value): Value {
-	return typeof a === "number" && typeof b === "number" ? a + b : toC(a).add(toC(b));
+	if (typeof a === "number" && typeof b === "number") return a + b;
+	const ar = reOf(a);
+	const ai = imOf(a);
+	const br = reOf(b);
+	const bi = imOf(b);
+	const aInf = infinite(ar, ai);
+	const bInf = infinite(br, bi);
+	if (aInf || bInf) return aInf && bInf ? SPECIAL.NAN : SPECIAL.INFINITY;
+	return make(ar + br, ai + bi);
 }
 function sub(a: Value, b: Value): Value {
-	return typeof a === "number" && typeof b === "number" ? a - b : toC(a).sub(toC(b));
+	if (typeof a === "number" && typeof b === "number") return a - b;
+	const ar = reOf(a);
+	const ai = imOf(a);
+	const br = reOf(b);
+	const bi = imOf(b);
+	const aInf = infinite(ar, ai);
+	const bInf = infinite(br, bi);
+	if (aInf || bInf) return aInf && bInf ? SPECIAL.NAN : SPECIAL.INFINITY;
+	return make(ar - br, ai - bi);
 }
 function mul(a: Value, b: Value): Value {
-	return typeof a === "number" && typeof b === "number" ? a * b : toC(a).mul(toC(b));
+	if (typeof a === "number" && typeof b === "number") return a * b;
+	const ar = reOf(a);
+	const ai = imOf(a);
+	const br = reOf(b);
+	const bi = imOf(b);
+	const aInf = infinite(ar, ai);
+	const bInf = infinite(br, bi);
+	const aZero = ar === 0 && ai === 0;
+	const bZero = br === 0 && bi === 0;
+	if ((aInf && bZero) || (bInf && aZero)) return SPECIAL.NAN;
+	if (aInf || bInf) return SPECIAL.INFINITY;
+	if (bi === 0 && ai === 0) return make(ar * br, 0);
+	return make(ar * br - ai * bi, ar * bi + ai * br);
 }
 function div(a: Value, b: Value): Value {
-	return typeof a === "number" && typeof b === "number" ? a / b : toC(a).div(toC(b));
+	if (typeof a === "number" && typeof b === "number") return a / b;
+	const ar = reOf(a);
+	const ai = imOf(a);
+	const br = reOf(b);
+	const bi = imOf(b);
+	const aInf = infinite(ar, ai);
+	const bInf = infinite(br, bi);
+	const aZero = ar === 0 && ai === 0;
+	const bZero = br === 0 && bi === 0;
+	if ((aZero && bZero) || (aInf && bInf)) return SPECIAL.NAN;
+	if (bZero || aInf) return SPECIAL.INFINITY;
+	if (aZero || bInf) return SPECIAL.ZERO;
+	if (bi === 0) return make(ar / br, ai / br);
+	if (Math.abs(br) < Math.abs(bi)) {
+		const x = br / bi;
+		const t = br * x + bi;
+		return make((ar * x + ai) / t, (ai * x - ar) / t);
+	}
+	const x = bi / br;
+	const t = bi * x + br;
+	return make((ar + ai * x) / t, (ai - ar * x) / t);
 }
 /** mathjs' pow: complex for a negative base with a non-integer exponent. */
 function pow(a: Value, b: Value): Value {

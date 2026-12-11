@@ -34,6 +34,18 @@ const FORMULAS = [
 	"z / 0",
 	"0 / z",
 	"square(z) + z^2",
+	// complex.js' special cases of +, -, *, / (∞, 0, NaN), which the native arithmetic copies
+	"(z + 1/0) * 0 + z",
+	"(1/0 + i) - (1/0 + 2i)",
+	"(i / 0) * z",
+	"z / (1/0 + i)",
+	"(1/0 + i) / (1/0 + i)",
+	"0 / (0 * z)",
+	"(z * 0) / z",
+	"z / (z - z)",
+	"(0/0 + z) + 1",
+	"2 z / (3 - i) - (z - 2) / (i + 4) * z",
+	"z / (re(z) + 0 i)",
 ];
 
 test("native complex evaluation gives mathjs' values", () => {

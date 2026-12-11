@@ -323,3 +323,34 @@ test("tail calls hand back their arguments instead of calling", () => {
 	assert.equal(fn({}), 5);
 	assert.equal(state.args, null);
 });
+
+test("parts that depend only on sliders are computed once per frame", () => {
+	let calls = 0;
+	const g = (v: number) => {
+		calls++;
+		return v * v + 1;
+	};
+	const block: Record<string, unknown> = { a: 2, b: 0.5, g };
+	const expr = "x + g(a) * 3 + sin(pi a) * cos(b y) + exp(-(a - b)^2) y";
+	const fn = nativeReal(parse(expr), block)!;
+	assert.ok(fn);
+	// mathjs gets an uncounted copy of g.
+	const check = (scope: Record<string, number>) =>
+		assert.equal(nativeValue(fn, scope), mathjsValue(expr, { ...block, g: (v: number) => v * v + 1, ...scope }), `${expr} at ${JSON.stringify(scope)}`);
+	for (let x = -2; x <= 2; x += 0.5) for (let y = -1; y <= 1; y += 0.5) check({ x, y });
+	assert.equal(calls, 1, "g(a) once for all points");
+	block.a = 3; // the slider moved
+	check({ x: 1, y: 1 });
+	check({ x: 2, y: 0 });
+	assert.equal(calls, 2);
+	// The point gives a itself (a slider named like the curve's variable): never the stored value.
+	check({ x: 1, y: 1, a: 5 });
+	check({ x: 1, y: 1, a: 6 });
+	check({ x: 1, y: 1 });
+	assert.equal(calls, 5);
+	// A part that reads the point is not kept: g(x) runs at every point.
+	const h = nativeReal(parse("g(x) + a"), block)!;
+	calls = 0;
+	for (let x = 0; x < 5; x++) h({ x });
+	assert.equal(calls, 5);
+});

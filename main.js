@@ -38922,13 +38922,13 @@ var createStirlingS2 = /* @__PURE__ */ factory(name279, dependencies280, (_ref) 
         throw new TypeError("k must be less than or equal to n in function stirlingS2");
       }
       var cache = caches.number;
-      var make = number2;
+      var make2 = number2;
       if (typeOf3(n) === "bigint" || typeOf3(k) === "bigint") {
         cache = caches.bigint;
-        make = bigint2;
+        make2 = bigint2;
       } else if (typeOf3(n) === "BigNumber" || typeOf3(k) === "BigNumber") {
         cache = caches.bignumber;
-        make = bignumber2;
+        make2 = bignumber2;
       }
       n = number2(n);
       k = number2(k);
@@ -38938,16 +38938,16 @@ var createStirlingS2 = /* @__PURE__ */ factory(name279, dependencies280, (_ref) 
       if (n >= cache.length || k >= cache[n].length) {
         for (var m = 0; m <= n; ++m) {
           if (!cache[m]) {
-            cache[m] = [m === 0 ? make(1) : make(0)];
+            cache[m] = [m === 0 ? make2(1) : make2(0)];
           }
           if (m === 0) continue;
           var row2 = cache[m];
           var prev = cache[m - 1];
           for (var i2 = row2.length; i2 <= m && i2 <= k; ++i2) {
             if (i2 === m) {
-              row2[i2] = make(1);
+              row2[i2] = make2(1);
             } else {
-              row2[i2] = addScalar2(multiplyScalar2(make(i2), prev[i2]), prev[i2 - 1]);
+              row2[i2] = addScalar2(multiplyScalar2(make2(i2), prev[i2]), prev[i2 - 1]);
             }
           }
         }
@@ -38993,24 +38993,24 @@ var createCatalan = /* @__PURE__ */ factory(name281, dependencies282, (_ref) => 
         throw new TypeError("Non-negative integer value expected in function catalan");
       }
       var cache = caches.number;
-      var make = number2;
+      var make2 = number2;
       var inputType = typeOf3(n);
       if (inputType === "bigint") {
         cache = caches.bigint;
-        make = bigint2;
+        make2 = bigint2;
       } else if (inputType === "BigNumber") {
         cache = caches.bignumber;
-        make = bignumber2;
+        make2 = bignumber2;
       }
       var index2 = number2(n);
       if (cache.length === 0) {
         for (var value of exactCatalans) {
-          cache.push(make(value));
+          cache.push(make2(value));
         }
       }
-      var two = make(2);
+      var two = make2(2);
       for (var i2 = cache.length - 1; i2 < index2; i2++) {
-        cache.push(divideScalar2(multiplyScalar2(multiplyScalar2(cache[i2], two), make(2 * i2 + 1)), make(i2 + 2)));
+        cache.push(divideScalar2(multiplyScalar2(multiplyScalar2(cache[i2], two), make2(2 * i2 + 1)), make2(i2 + 2)));
       }
       return cache[index2];
     }
@@ -46040,7 +46040,7 @@ function colorDepthFor(n) {
   return bits;
 }
 var GifWriter = class {
-  constructor(make, width, height, colors, fps) {
+  constructor(make2, width, height, colors, fps) {
     /** Encoded bytes of the last frame, held back until its delay is known. */
     this.pending = null;
     this.width = width;
@@ -46052,10 +46052,10 @@ var GifWriter = class {
     this.palette = colors.concat(Array.from({ length: size2 - colors.length }, () => [0, 0, 0]));
     this.frameDelay = Math.max(2, Math.round(100 / fps));
     this.shown = new Uint8Array(width * height);
-    this.out = make(false);
+    this.out = make2(false);
     this.out.writeHeader();
-    this.scratchWhole = make(false);
-    this.scratchDelta = make(false);
+    this.scratchWhole = make2(false);
+    this.scratchDelta = make2(false);
   }
   add(index2) {
     const { width, height } = this;
@@ -60645,6 +60645,8 @@ var Builder = class {
     this.lastVersion = 0;
     /** Building inside a subtree cached as a whole: its parts need no cache of their own. */
     this.inCached = false;
+    /** Building inside a subtree kept for the whole frame (see frameNames): no second one inside. */
+    this.inFrame = false;
     this.usesCache = false;
     /** The evaluation running now; cached values from other generations are stale. */
     this.generation = 0;
@@ -60708,6 +60710,8 @@ var Builder = class {
    */
   build(node, sensitive) {
     if (node.type === "ParenthesisNode" || this.tail?.nodes.has(node)) return this.buildNode(node, sensitive);
+    const frame = this.frameNames(node);
+    if (frame) return this.frameValue(node, sensitive, frame);
     const id = this.ids.get(node);
     const repeated = id !== void 0 && this.repeated.has(id);
     const top = this.binders[this.binders.length - 1];
@@ -60750,6 +60754,65 @@ var Builder = class {
     if (this.isBool(inner)) this.bools.add(fn);
     if (repeated) this.cached.set(slot, fn);
     this.usesCache = true;
+    return fn;
+  }
+  /**
+   * The names a subtree reads, if they are all sliders, parameters of the block or constants
+   * (`fade(abs(s - 1))` in a heatmap): its value is the same at every point of the frame.
+   * Null for subtrees that read a point variable, an index of a sum or a parameter of a
+   * definition, and for cheap ones, where checking would cost as much as computing.
+   */
+  frameNames(node) {
+    if (this.inFrame || !COMPOUND.has(node.type)) return null;
+    const free2 = this.free.get(node);
+    if (!free2 || free2.size === 0) return null;
+    for (const name324 of free2) {
+      if (this.binders.some((b) => b.name === name324) || this.cells?.has(name324)) return null;
+      const v = this.block[name324];
+      if (typeof v !== "number" && !(v === void 0 && has(CONSTANTS, name324))) return null;
+    }
+    if (this.tail && containsAny(node, this.tail.nodes)) return null;
+    return cost(node) >= 3 ? [...free2] : null;
+  }
+  /**
+   * A subtree whose names are all fixed for the frame (see frameNames): computed once, and
+   * again only when one of its names has another value in the block, or is given by the
+   * point itself (a slider t in a curve of t).
+   */
+  frameValue(node, sensitive, names) {
+    const wasFrame = this.inFrame;
+    const wasCached = this.inCached;
+    this.inFrame = true;
+    this.inCached = true;
+    let inner;
+    try {
+      inner = this.buildNode(node, sensitive);
+    } finally {
+      this.inFrame = wasFrame;
+      this.inCached = wasCached;
+    }
+    if (this.consts.has(inner)) return inner;
+    const block = this.block;
+    const count2 = names.length;
+    const seen = new Array(count2);
+    let valid = false;
+    let value = 0;
+    const fn = (s) => {
+      if (valid) {
+        let i2 = 0;
+        while (i2 < count2 && s[names[i2]] === void 0 && block[names[i2]] === seen[i2]) i2++;
+        if (i2 === count2) return value;
+      }
+      const v = inner(s);
+      valid = true;
+      for (let i2 = 0; i2 < count2; i2++) {
+        if (s[names[i2]] !== void 0) valid = false;
+        seen[i2] = block[names[i2]];
+      }
+      value = v;
+      return v;
+    };
+    if (this.isBool(inner)) this.bools.add(fn);
     return fn;
   }
   /**
@@ -61028,6 +61091,16 @@ var Builder = class {
     throw new Unsupported();
   }
 };
+function cost(node) {
+  const n = node;
+  let c = n.type === "FunctionNode" ? 4 : COMPOUND.has(n.type) ? 1 : 0;
+  for (const child of children(n)) c += cost(child);
+  return c;
+}
+function containsAny(node, set) {
+  if (set.has(node)) return true;
+  return children(node).some((child) => containsAny(child, set));
+}
 function isBuiltin(name324, arity) {
   return arity === 1 && has(UNARY, name324) || arity === 2 && has(BINARY, name324) || arity >= 1 && has(VARIADIC, name324);
 }
@@ -61153,17 +61226,76 @@ var UNARY2 = {
   square: (x) => typeof x === "number" ? x * x : x.mul(x),
   factorial: factorial3
 };
+var COMPLEX_PROTO = ComplexClass.prototype;
+var SPECIAL = ComplexClass;
+function make(re2, im2) {
+  const c = Object.create(COMPLEX_PROTO);
+  c.re = re2;
+  c.im = im2;
+  return c;
+}
+var reOf = (v) => typeof v === "number" ? v : v.re;
+var imOf = (v) => typeof v === "number" ? 0 : v.im;
+var infinite = (re2, im2) => !(Number.isFinite(re2) && Number.isFinite(im2));
 function add3(a, b) {
-  return typeof a === "number" && typeof b === "number" ? a + b : toC(a).add(toC(b));
+  if (typeof a === "number" && typeof b === "number") return a + b;
+  const ar = reOf(a);
+  const ai = imOf(a);
+  const br = reOf(b);
+  const bi = imOf(b);
+  const aInf = infinite(ar, ai);
+  const bInf = infinite(br, bi);
+  if (aInf || bInf) return aInf && bInf ? SPECIAL.NAN : SPECIAL.INFINITY;
+  return make(ar + br, ai + bi);
 }
 function sub2(a, b) {
-  return typeof a === "number" && typeof b === "number" ? a - b : toC(a).sub(toC(b));
+  if (typeof a === "number" && typeof b === "number") return a - b;
+  const ar = reOf(a);
+  const ai = imOf(a);
+  const br = reOf(b);
+  const bi = imOf(b);
+  const aInf = infinite(ar, ai);
+  const bInf = infinite(br, bi);
+  if (aInf || bInf) return aInf && bInf ? SPECIAL.NAN : SPECIAL.INFINITY;
+  return make(ar - br, ai - bi);
 }
 function mul2(a, b) {
-  return typeof a === "number" && typeof b === "number" ? a * b : toC(a).mul(toC(b));
+  if (typeof a === "number" && typeof b === "number") return a * b;
+  const ar = reOf(a);
+  const ai = imOf(a);
+  const br = reOf(b);
+  const bi = imOf(b);
+  const aInf = infinite(ar, ai);
+  const bInf = infinite(br, bi);
+  const aZero = ar === 0 && ai === 0;
+  const bZero = br === 0 && bi === 0;
+  if (aInf && bZero || bInf && aZero) return SPECIAL.NAN;
+  if (aInf || bInf) return SPECIAL.INFINITY;
+  if (bi === 0 && ai === 0) return make(ar * br, 0);
+  return make(ar * br - ai * bi, ar * bi + ai * br);
 }
 function div2(a, b) {
-  return typeof a === "number" && typeof b === "number" ? a / b : toC(a).div(toC(b));
+  if (typeof a === "number" && typeof b === "number") return a / b;
+  const ar = reOf(a);
+  const ai = imOf(a);
+  const br = reOf(b);
+  const bi = imOf(b);
+  const aInf = infinite(ar, ai);
+  const bInf = infinite(br, bi);
+  const aZero = ar === 0 && ai === 0;
+  const bZero = br === 0 && bi === 0;
+  if (aZero && bZero || aInf && bInf) return SPECIAL.NAN;
+  if (bZero || aInf) return SPECIAL.INFINITY;
+  if (aZero || bInf) return SPECIAL.ZERO;
+  if (bi === 0) return make(ar / br, ai / br);
+  if (Math.abs(br) < Math.abs(bi)) {
+    const x2 = br / bi;
+    const t2 = br * x2 + bi;
+    return make((ar * x2 + ai) / t2, (ai * x2 - ar) / t2);
+  }
+  const x = bi / br;
+  const t = bi * x + br;
+  return make((ar + ai * x) / t, (ai - ar * x) / t);
 }
 function pow3(a, b) {
   if (typeof a === "number" && typeof b === "number") {

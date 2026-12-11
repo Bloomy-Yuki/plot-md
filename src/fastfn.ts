@@ -396,6 +396,8 @@ class Builder {
 	private lastVersion = 0;
 	/** Building inside a subtree cached as a whole: its parts need no cache of their own. */
 	private inCached = false;
+	/** Building inside a subtree kept for the whole frame (see frameNames): no second one inside. */
+	private inFrame = false;
 	usesCache = false;
 	/** The evaluation running now; cached values from other generations are stale. */
 	generation = 0;
@@ -478,6 +480,8 @@ class Builder {
 	build(node: MathNode, sensitive: boolean): NativeFn {
 		// A tail call hands back its arguments every time it runs: never a cached value.
 		if (node.type === "ParenthesisNode" || this.tail?.nodes.has(node)) return this.buildNode(node, sensitive);
+		const frame = this.frameNames(node);
+		if (frame) return this.frameValue(node, sensitive, frame);
 		const id = this.ids.get(node);
 		const repeated = id !== undefined && this.repeated.has(id);
 		const top = this.binders[this.binders.length - 1];
@@ -526,6 +530,67 @@ class Builder {
 		if (this.isBool(inner)) this.bools.add(fn);
 		if (repeated) this.cached.set(slot, fn);
 		this.usesCache = true;
+		return fn;
+	}
+
+	/**
+	 * The names a subtree reads, if they are all sliders, parameters of the block or constants
+	 * (`fade(abs(s - 1))` in a heatmap): its value is the same at every point of the frame.
+	 * Null for subtrees that read a point variable, an index of a sum or a parameter of a
+	 * definition, and for cheap ones, where checking would cost as much as computing.
+	 */
+	private frameNames(node: MathNode): string[] | null {
+		if (this.inFrame || !COMPOUND.has(node.type)) return null;
+		const free = this.free.get(node);
+		if (!free || free.size === 0) return null;
+		for (const name of free) {
+			if (this.binders.some((b) => b.name === name) || this.cells?.has(name)) return null;
+			const v = this.block[name];
+			if (typeof v !== "number" && !(v === undefined && has(CONSTANTS, name))) return null;
+		}
+		if (this.tail && containsAny(node, this.tail.nodes)) return null;
+		return cost(node) >= 3 ? [...free] : null;
+	}
+
+	/**
+	 * A subtree whose names are all fixed for the frame (see frameNames): computed once, and
+	 * again only when one of its names has another value in the block, or is given by the
+	 * point itself (a slider t in a curve of t).
+	 */
+	private frameValue(node: MathNode, sensitive: boolean, names: string[]): NativeFn {
+		const wasFrame = this.inFrame;
+		const wasCached = this.inCached;
+		this.inFrame = true;
+		this.inCached = true;
+		let inner: NativeFn;
+		try {
+			inner = this.buildNode(node, sensitive);
+		} finally {
+			this.inFrame = wasFrame;
+			this.inCached = wasCached;
+		}
+		if (this.consts.has(inner)) return inner;
+		const block = this.block;
+		const count = names.length;
+		const seen = new Array<unknown>(count);
+		let valid = false;
+		let value = 0;
+		const fn: NativeFn = (s) => {
+			if (valid) {
+				let i = 0;
+				while (i < count && s[names[i]] === undefined && block[names[i]] === seen[i]) i++;
+				if (i === count) return value;
+			}
+			const v = inner(s);
+			valid = true;
+			for (let i = 0; i < count; i++) {
+				if (s[names[i]] !== undefined) valid = false;
+				seen[i] = block[names[i]];
+			}
+			value = v;
+			return v;
+		};
+		if (this.isBool(inner)) this.bools.add(fn);
 		return fn;
 	}
 
@@ -822,6 +887,19 @@ class Builder {
 		}
 		throw new Unsupported();
 	}
+}
+
+/** Work in a subtree, roughly: operations, with function calls counting more. */
+function cost(node: MathNode): number {
+	const n = node as Node;
+	let c = n.type === "FunctionNode" ? 4 : COMPOUND.has(n.type) ? 1 : 0;
+	for (const child of children(n)) c += cost(child);
+	return c;
+}
+
+function containsAny(node: MathNode, set: ReadonlySet<unknown>): boolean {
+	if (set.has(node)) return true;
+	return children(node).some((child) => containsAny(child, set));
 }
 
 function isBuiltin(name: string, arity: number): boolean {
