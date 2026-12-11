@@ -17656,7 +17656,7 @@ var MAX_NUM = Math.pow(2, 53);
 var name118 = "zeta";
 var dependencies119 = ["typed", "config", "multiply", "pow", "divide", "factorial", "equal", "smallerEq", "isBounded", "isNegative", "gamma", "sin", "subtract", "add", "?Complex", "?BigNumber", "pi"];
 var createZeta = /* @__PURE__ */ factory(name118, dependencies119, (_ref) => {
-  var typed3 = _ref.typed, config4 = _ref.config, multiply2 = _ref.multiply, pow4 = _ref.pow, divide3 = _ref.divide, factorial2 = _ref.factorial, equal2 = _ref.equal, smallerEq2 = _ref.smallerEq, isBounded2 = _ref.isBounded, isNegative2 = _ref.isNegative, gamma2 = _ref.gamma, sin3 = _ref.sin, subtract2 = _ref.subtract, add5 = _ref.add, Complex3 = _ref.Complex, _BigNumber = _ref.BigNumber, pi3 = _ref.pi;
+  var typed3 = _ref.typed, config4 = _ref.config, multiply2 = _ref.multiply, pow4 = _ref.pow, divide3 = _ref.divide, factorial4 = _ref.factorial, equal2 = _ref.equal, smallerEq2 = _ref.smallerEq, isBounded2 = _ref.isBounded, isNegative2 = _ref.isNegative, gamma2 = _ref.gamma, sin3 = _ref.sin, subtract2 = _ref.subtract, add5 = _ref.add, Complex3 = _ref.Complex, _BigNumber = _ref.BigNumber, pi3 = _ref.pi;
   return typed3(name118, {
     number: (s) => zetaNumeric(s, (value) => value, () => 20),
     BigNumber: (s) => zetaNumeric(s, (value) => new _BigNumber(value), () => {
@@ -17705,7 +17705,7 @@ var createZeta = /* @__PURE__ */ factory(name118, dependencies119, (_ref) => {
   function d(k, n) {
     var S = k;
     for (var j = k; smallerEq2(j, n); j = add5(j, 1)) {
-      var factor = divide3(multiply2(factorial2(add5(n, subtract2(j, 1))), pow4(4, j)), multiply2(factorial2(subtract2(n, j)), factorial2(multiply2(2, j))));
+      var factor = divide3(multiply2(factorial4(add5(n, subtract2(j, 1))), pow4(4, j)), multiply2(factorial4(subtract2(n, j)), factorial4(multiply2(2, j))));
       S = add5(S, factor);
     }
     return multiply2(n, S);
@@ -38666,9 +38666,9 @@ var createMultinomial = /* @__PURE__ */ factory(name274, dependencies275, (_ref)
 var name275 = "permutations";
 var dependencies276 = ["typed", "factorial"];
 var createPermutations = /* @__PURE__ */ factory(name275, dependencies276, (_ref) => {
-  var typed3 = _ref.typed, factorial2 = _ref.factorial;
+  var typed3 = _ref.typed, factorial4 = _ref.factorial;
   return typed3(name275, {
-    "number | BigNumber": factorial2,
+    "number | BigNumber": factorial4,
     "number, number": function number_number(n, k) {
       if (!isInteger2(n) || n < 0) {
         throw new TypeError("Positive integer value expected in function permutations");
@@ -38908,7 +38908,7 @@ var createRandomInt = /* @__PURE__ */ factory(name278, dependencies279, (_ref) =
 var name279 = "stirlingS2";
 var dependencies280 = ["typed", "addScalar", "subtractScalar", "multiplyScalar", "divideScalar", "pow", "factorial", "combinations", "isNegative", "isInteger", "number", "?bignumber", "?bigint", "larger", "typeOf"];
 var createStirlingS2 = /* @__PURE__ */ factory(name279, dependencies280, (_ref) => {
-  var typed3 = _ref.typed, addScalar2 = _ref.addScalar, subtractScalar2 = _ref.subtractScalar, multiplyScalar2 = _ref.multiplyScalar, divideScalar2 = _ref.divideScalar, pow4 = _ref.pow, factorial2 = _ref.factorial, combinations2 = _ref.combinations, isNegative2 = _ref.isNegative, isInteger4 = _ref.isInteger, number2 = _ref.number, bignumber2 = _ref.bignumber, bigint2 = _ref.bigint, larger2 = _ref.larger, typeOf3 = _ref.typeOf;
+  var typed3 = _ref.typed, addScalar2 = _ref.addScalar, subtractScalar2 = _ref.subtractScalar, multiplyScalar2 = _ref.multiplyScalar, divideScalar2 = _ref.divideScalar, pow4 = _ref.pow, factorial4 = _ref.factorial, combinations2 = _ref.combinations, isNegative2 = _ref.isNegative, isInteger4 = _ref.isInteger, number2 = _ref.number, bignumber2 = _ref.bignumber, bigint2 = _ref.bigint, larger2 = _ref.larger, typeOf3 = _ref.typeOf;
   var caches = {
     number: [],
     bignumber: [],
@@ -59657,8 +59657,10 @@ var RESERVED = /* @__PURE__ */ new Set([
   "range",
   "height",
   "let",
-  "text"
+  "text",
+  "seq"
 ]);
+var BINDERS = /* @__PURE__ */ new Set(["sum", "prod", "seq"]);
 var OPTION_LINE = /^[A-Za-z]+\s*:/;
 function isLetLine(line) {
   return /^let\s/.test(line);
@@ -59744,6 +59746,21 @@ function substitute(text, defs, isFunction2 = () => false) {
       let j = i2 + 1;
       while (j < n && /[A-Za-z0-9_]/.test(text[j])) j++;
       const name324 = text.slice(i2, j);
+      if (BINDERS.has(name324) && !defs.has(name324)) {
+        let k = j;
+        while (k < n && text[k] === " ") k++;
+        const close = text[k] === "(" ? matchingParen(text, k) : -1;
+        const args = close > 0 ? splitArgs(text.slice(k + 1, close)) : [];
+        const binding = args.length === 2 ? args[1].match(/^([A-Za-z_][A-Za-z0-9_]*)\s*:\s*([\s\S]*)$/) : null;
+        if (binding) {
+          const inner = new Map(defs);
+          inner.delete(binding[1]);
+          out += `${name324}(${substitute(args[0], inner, isFunction2)}, ${binding[1]}: ${substitute(binding[2], defs, isFunction2)})`;
+          prevIdent = null;
+          i2 = close + 1;
+          continue;
+        }
+      }
       const def = defs.get(name324);
       if (def?.params) {
         let k = j;
@@ -59942,6 +59959,210 @@ function splitTopLevel(s) {
   return out;
 }
 
+// src/series.ts
+var MAX_SERIES_TERMS = 1e5;
+var MAX_SEQ_OBJECTS = 1e3;
+var PLOT_VARIABLES = /* @__PURE__ */ new Set(["x", "y", "z", "t"]);
+function seriesCount(a, b) {
+  if (Number.isNaN(a) || Number.isNaN(b)) return -1;
+  if (!Number.isFinite(a) || !Number.isFinite(b)) throw new Error("sum and prod need finite bounds");
+  const span = b - a + 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+  if (span < 0) return 0;
+  const count2 = Math.floor(span) + 1;
+  if (count2 > MAX_SERIES_TERMS) throw new Error(`sum and prod take at most ${MAX_SERIES_TERMS} terms`);
+  return count2;
+}
+function findBindingCalls(text, names) {
+  const out = [];
+  const re2 = /[A-Za-z_][A-Za-z0-9_]*/g;
+  let m;
+  while ((m = re2.exec(text)) !== null) {
+    const name324 = m[0];
+    const prev = m.index > 0 ? text[m.index - 1] : "";
+    if (!names.has(name324) || prev === ".") continue;
+    let open = m.index + name324.length;
+    while (text[open] === " " || text[open] === "	") open++;
+    if (text[open] !== "(") continue;
+    const close = matchingParen2(text, open);
+    if (close < 0) continue;
+    const parts = splitTopLevel2(text.slice(open + 1, close));
+    const binding = parts.length >= 2 ? parts[parts.length - 1].match(/^([A-Za-z_][A-Za-z0-9_]*)\s*:\s*([\s\S]*)$/) : null;
+    if (!binding) continue;
+    const range2 = splitRange(binding[2]);
+    if (!range2) throw new Error(`write ${name324}(\u2026, ${binding[1]}: a..b), with two dots between the bounds`);
+    const index2 = binding[1];
+    if (PLOT_VARIABLES.has(index2)) {
+      throw new Error(`${index2} is a plot variable; use another name for the index of ${name324}, like k or n`);
+    }
+    out.push({ start: m.index, end: close + 1, name: name324, args: parts.slice(0, -1), index: index2, from: range2[0], to: range2[1] });
+    re2.lastIndex = close + 1;
+  }
+  return out;
+}
+var SERIES_NAMES = /* @__PURE__ */ new Set(["sum", "prod"]);
+function rewriteSeries(text) {
+  if (!/(?:sum|prod)\s*\(/.test(text)) return text;
+  let out = "";
+  let last2 = 0;
+  for (const call of findBindingCalls(text, SERIES_NAMES)) {
+    if (call.args.length !== 1 || call.args[0] === "") {
+      throw new Error(`write ${call.name}(term, ${call.index}: a..b)`);
+    }
+    const term = rewriteSeries(call.args[0]);
+    const from = rewriteSeries(call.from);
+    const to2 = rewriteSeries(call.to);
+    out += `${text.slice(last2, call.start)} __${call.name}(${term}, ${call.index}, ${from}, ${to2})`;
+    last2 = call.end;
+  }
+  return out + text.slice(last2);
+}
+function seriesIndexNames(text) {
+  const out = /* @__PURE__ */ new Set();
+  for (const m of text.matchAll(/__(?:sum|prod)\(/g)) {
+    const open = (m.index ?? 0) + m[0].length - 1;
+    const close = matchingParen2(text, open);
+    if (close < 0) continue;
+    const parts = splitTopLevel2(text.slice(open + 1, close));
+    if (parts.length === 4 && /^[A-Za-z_][A-Za-z0-9_]*$/.test(parts[1])) out.add(parts[1]);
+  }
+  return out;
+}
+function parseSeqCall(body) {
+  const s = body.trim();
+  if (!/^seq\s*\(/.test(s)) return null;
+  const calls = findBindingCalls(s, /* @__PURE__ */ new Set(["seq"]));
+  const call = calls[0];
+  if (!call || call.start !== 0 || call.end !== s.length) throw new Error("write seq(object, n: a..b)");
+  if (call.args.length !== 1 || call.args[0] === "") throw new Error(`write seq(object, ${call.index}: a..b)`);
+  return call;
+}
+var isSeriesNode = (n) => {
+  const t = n;
+  return t.type === "FunctionNode" && (t.fn?.name === "__sum" || t.fn?.name === "__prod");
+};
+function compileWithSeries(node) {
+  let found = false;
+  node.traverse((n) => {
+    if (isSeriesNode(n)) found = true;
+  });
+  if (!found) return node.compile();
+  const turned = node.transform((n) => {
+    if (!isSeriesNode(n)) return n;
+    const name324 = n.fn?.name === "__sum" ? "sum" : "prod";
+    const method = new AccessorNode(new SymbolNode("__series"), new IndexNode([new ConstantNode(name324)], true));
+    return new FunctionNode(method, n.args ?? []);
+  });
+  return turned.compile();
+}
+var compiledTerms = /* @__PURE__ */ new WeakMap();
+function compiledOf(node) {
+  let c = compiledTerms.get(node);
+  if (!c) {
+    c = compileWithSeries(node);
+    compiledTerms.set(node, c);
+  }
+  return c;
+}
+var IndexScope = class {
+  constructor(parent, name324) {
+    this.value = 0;
+    this.parent = parent;
+    this.name = name324;
+  }
+  get(key) {
+    return key === this.name ? this.value : this.parent.get(key);
+  }
+  has(key) {
+    return key === this.name || this.parent.has(key);
+  }
+  set(key, value) {
+    this.parent.set(key, value);
+    return this;
+  }
+  keys() {
+    const names = new Set(this.parent.keys());
+    names.add(this.name);
+    return names.values();
+  }
+};
+function bound(v, what) {
+  if (typeof v === "number") return v;
+  if (typeof v === "boolean") return v ? 1 : 0;
+  if (v && typeof v === "object" && "im" in v && "re" in v && v.im === 0) {
+    return v.re;
+  }
+  throw new Error(`the ${what} bound of sum or prod must be a real number`);
+}
+function rawSeries(product3) {
+  const fn = (args, math2, scope) => {
+    const index2 = args[1];
+    if (args.length !== 4 || index2.type !== "SymbolNode" || !index2.name) {
+      throw new Error(`write ${product3 ? "prod" : "sum"}(term, k: a..b)`);
+    }
+    const a = bound(compiledOf(args[2]).evaluate(scope), "lower");
+    const b = bound(compiledOf(args[3]).evaluate(scope), "upper");
+    const count2 = seriesCount(a, b);
+    if (count2 < 0) return NaN;
+    const term = compiledOf(args[0]);
+    const inner = new IndexScope(scope, index2.name);
+    let acc = product3 ? 1 : 0;
+    for (let i2 = 0; i2 < count2; i2++) {
+      inner.value = a + i2;
+      const v = term.evaluate(inner);
+      if (typeof acc === "number" && typeof v === "number") acc = product3 ? acc * v : acc + v;
+      else acc = product3 ? math2.multiply(acc, v) : math2.add(acc, v);
+    }
+    return acc;
+  };
+  fn.rawArgs = true;
+  return fn;
+}
+var SERIES_SCOPE = {
+  __series: { sum: rawSeries(false), prod: rawSeries(true) }
+};
+function splitRange(s) {
+  let depth = 0;
+  for (let i2 = 0; i2 < s.length - 1; i2++) {
+    const c = s[i2];
+    if (c === "(" || c === "[" || c === "{") depth++;
+    else if (c === ")" || c === "]" || c === "}") depth--;
+    else if (depth === 0 && c === "." && s[i2 + 1] === ".") {
+      const from = s.slice(0, i2).trim();
+      const to2 = s.slice(i2 + 2).trim();
+      return from && to2 ? [from, to2] : null;
+    }
+  }
+  return null;
+}
+function matchingParen2(s, open) {
+  let depth = 0;
+  for (let i2 = open; i2 < s.length; i2++) {
+    const c = s[i2];
+    if (c === "(" || c === "[" || c === "{") depth++;
+    else if (c === ")" || c === "]" || c === "}") {
+      depth--;
+      if (depth === 0) return c === ")" ? i2 : -1;
+    }
+  }
+  return -1;
+}
+function splitTopLevel2(s) {
+  const out = [];
+  let depth = 0;
+  let start = 0;
+  for (let i2 = 0; i2 < s.length; i2++) {
+    const c = s[i2];
+    if (c === "(" || c === "[" || c === "{") depth++;
+    else if (c === ")" || c === "]" || c === "}") depth--;
+    else if (c === "," && depth === 0) {
+      out.push(s.slice(start, i2).trim());
+      start = i2 + 1;
+    }
+  }
+  out.push(s.slice(start).trim());
+  return out;
+}
+
 // src/fastfn.ts
 var NativeFallback = class extends Error {
   constructor(message) {
@@ -59961,6 +60182,21 @@ var CONSTANTS = {
   Infinity: Infinity,
   NaN: NaN
 };
+var MAX_SERIES_TERMS2 = 1e5;
+function seriesCount2(a, b) {
+  if (Number.isNaN(a) || Number.isNaN(b)) return -1;
+  if (!Number.isFinite(a) || !Number.isFinite(b)) throw new Error("sum and prod need finite bounds");
+  const span = b - a + 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+  if (span < 0) return 0;
+  const count2 = Math.floor(span) + 1;
+  if (count2 > MAX_SERIES_TERMS2) throw new Error(`sum and prod take at most ${MAX_SERIES_TERMS2} terms`);
+  return count2;
+}
+var FACTORIALS = [];
+function factorial2(n) {
+  if (Number.isInteger(n) && n >= 0 && n <= 170) return FACTORIALS[n] ?? (FACTORIALS[n] = factorial(n));
+  return factorial(n);
+}
 var fallback = () => {
   throw NATIVE_FALLBACK;
 };
@@ -59997,7 +60233,8 @@ var UNARY = {
   ceil: num1(ceil2),
   round: num1(round2),
   fix: num1(fix),
-  gamma: num1(gamma)
+  gamma: num1(gamma),
+  factorial: factorial2
 };
 var COMPLEX_DOMAIN = {
   sqrt: (x) => x < 0,
@@ -60043,7 +60280,7 @@ var COMPARE = {
 function nativeReal(node, blockScope, opts = {}) {
   try {
     const ids = subtreeIds(node);
-    const b = new Builder(blockScope, opts.functions ?? {}, ids, repeatedSubtrees(node, ids));
+    const b = new Builder(blockScope, opts.functions ?? {}, ids, repeatedSubtrees(node, ids), freeSymbols(node));
     const fn = b.build(node, opts.sensitive === true);
     if (b.isBool(fn)) return null;
     if (!b.usesCache) return fn;
@@ -60115,16 +60352,49 @@ function children(n) {
       return [];
   }
 }
+function isSeries(n) {
+  if (n.type !== "FunctionNode") return false;
+  const name324 = n.fn?.name;
+  return (name324 === "__sum" || name324 === "__prod") && n.args?.length === 4 && n.args[1].type === "SymbolNode";
+}
+function freeSymbols(root) {
+  const out = /* @__PURE__ */ new Map();
+  const visit = (n) => {
+    const t = n;
+    let names;
+    if (t.type === "SymbolNode") names = /* @__PURE__ */ new Set([t.name]);
+    else if (isSeries(t)) {
+      const [term, index2, lo, hi] = t.args;
+      names = /* @__PURE__ */ new Set([...visit(lo), ...visit(hi)]);
+      const own = index2.name;
+      for (const name324 of visit(term)) if (name324 !== own) names.add(name324);
+    } else {
+      names = /* @__PURE__ */ new Set();
+      for (const child of children(t)) for (const name324 of visit(child)) names.add(name324);
+    }
+    out.set(n, names);
+    return names;
+  };
+  visit(root);
+  return out;
+}
+var COMPOUND = /* @__PURE__ */ new Set(["OperatorNode", "FunctionNode", "ConditionalNode", "RelationalNode"]);
 var Unsupported = class extends Error {
 };
 var has = (table, key) => Object.getOwnPropertyDescriptor(table, key) !== void 0;
 var Builder = class {
-  constructor(block, functions, ids, repeated) {
+  constructor(block, functions, ids, repeated, free2) {
     /** Closures whose value is true/false (as 1/0), like mathjs comparisons. */
     this.bools = /* @__PURE__ */ new WeakSet();
     /** Closures that return a fixed number (folded constants like `2(2) + 1`). */
     this.consts = /* @__PURE__ */ new Map();
     this.cached = /* @__PURE__ */ new Map();
+    /** Indices of the sums and products around the node being built, innermost last. */
+    this.binders = [];
+    this.lastUid = 0;
+    this.lastVersion = 0;
+    /** Building inside a subtree cached as a whole: its parts need no cache of their own. */
+    this.inCached = false;
     this.usesCache = false;
     /** The evaluation running now; cached values from other generations are stale. */
     this.generation = 0;
@@ -60133,6 +60403,21 @@ var Builder = class {
     this.functions = functions;
     this.ids = ids;
     this.repeated = repeated;
+    this.free = free2;
+  }
+  /** The indices `node` reads, innermost first (an inner index hides an outer one of the same name). */
+  boundRefs(node) {
+    const free2 = this.free.get(node);
+    if (!free2 || free2.size === 0 || this.binders.length === 0) return [];
+    const out = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (let i2 = this.binders.length - 1; i2 >= 0; i2--) {
+      const b = this.binders[i2];
+      if (seen.has(b.name)) continue;
+      seen.add(b.name);
+      if (free2.has(b.name)) out.push(b);
+    }
+    return out;
   }
   isBool(fn) {
     return this.bools.has(fn);
@@ -60155,31 +60440,125 @@ var Builder = class {
     this.bools.add(fn);
     return fn;
   }
-  /** `sensitive`: a complex intermediate value could become real again above this node. */
+  /**
+   * `sensitive`: a complex intermediate value could become real again above this node.
+   *
+   * Two kinds of subexpressions are computed once and then read from a cache: repeated ones
+   * (the same formula several times, as after `let`), and, in the term of a sum or product,
+   * those that don't use its index (hoisted out of the loop). A cached value holds for the
+   * current evaluation and, if it uses indices of sums around it, until the innermost of
+   * them changes.
+   */
   build(node, sensitive) {
-    if (this.repeated.size > 0 && node.type !== "ParenthesisNode") {
-      const id = this.ids.get(node);
-      if (id !== void 0 && this.repeated.has(id)) {
-        const slot = `${sensitive ? "s" : "n"}${id}`;
-        const done = this.cached.get(slot);
-        if (done) return done;
-        const inner = this.buildNode(node, sensitive);
-        if (this.consts.has(inner)) return inner;
-        let gen = -1;
-        let value = 0;
-        const fn = (s) => {
-          if (gen === this.generation) return value;
-          value = inner(s);
-          gen = this.generation;
-          return value;
-        };
-        if (this.isBool(inner)) this.bools.add(fn);
-        this.cached.set(slot, fn);
-        this.usesCache = true;
-        return fn;
+    if (node.type === "ParenthesisNode") return this.buildNode(node, sensitive);
+    const id = this.ids.get(node);
+    const repeated = id !== void 0 && this.repeated.has(id);
+    const top = this.binders[this.binders.length - 1];
+    if (!repeated && (top === void 0 || this.inCached || !COMPOUND.has(node.type))) {
+      return this.buildNode(node, sensitive);
+    }
+    const refs = this.boundRefs(node);
+    const loopInvariant = top !== void 0 && !refs.includes(top);
+    if (!repeated && !loopInvariant) return this.buildNode(node, sensitive);
+    const slot = `${sensitive ? "s" : "n"}${id}${refs.length ? "@" + refs.map((r) => r.uid).join(".") : ""}`;
+    if (repeated) {
+      const done = this.cached.get(slot);
+      if (done) return done;
+    }
+    const wasCached = this.inCached;
+    if (loopInvariant) this.inCached = true;
+    let inner;
+    try {
+      inner = this.buildNode(node, sensitive);
+    } finally {
+      this.inCached = wasCached;
+    }
+    if (this.consts.has(inner)) return inner;
+    const dep = refs[0];
+    let gen = -1;
+    let ver = -1;
+    let value = 0;
+    const fn = dep ? (s) => {
+      if (gen === this.generation && ver === dep.version) return value;
+      value = inner(s);
+      gen = this.generation;
+      ver = dep.version;
+      return value;
+    } : (s) => {
+      if (gen === this.generation) return value;
+      value = inner(s);
+      gen = this.generation;
+      return value;
+    };
+    if (this.isBool(inner)) this.bools.add(fn);
+    if (repeated) this.cached.set(slot, fn);
+    this.usesCache = true;
+    return fn;
+  }
+  /**
+   * __sum(term, k, a, b) and __prod(...): a loop over k = a, a + 1, … ≤ b. The index is a
+   * cell; parts of the term without k are cached once per evaluation (see build).
+   */
+  series(product3, nodes, sensitive) {
+    const index2 = nodes[1].name;
+    const lo = this.build(nodes[2], true);
+    const hi = this.build(nodes[3], true);
+    const binder = { name: index2, v: 0, version: 0, uid: ++this.lastUid };
+    const wasCached = this.inCached;
+    this.binders.push(binder);
+    this.inCached = false;
+    let term;
+    try {
+      term = this.build(nodes[0], sensitive);
+    } finally {
+      this.binders.pop();
+      this.inCached = wasCached;
+    }
+    const next = () => ++this.lastVersion;
+    const loop = product3 ? (s) => {
+      const a = lo(s);
+      const count2 = seriesCount2(a, hi(s));
+      if (count2 < 0) return NaN;
+      const saved = binder.v;
+      let acc = 1;
+      try {
+        for (let i2 = 0; i2 < count2; i2++) {
+          binder.v = a + i2;
+          binder.version = next();
+          acc *= term(s);
+        }
+      } finally {
+        binder.v = saved;
+        binder.version = next();
+      }
+      return acc;
+    } : (s) => {
+      const a = lo(s);
+      const count2 = seriesCount2(a, hi(s));
+      if (count2 < 0) return NaN;
+      const saved = binder.v;
+      let acc = 0;
+      try {
+        for (let i2 = 0; i2 < count2; i2++) {
+          binder.v = a + i2;
+          binder.version = next();
+          acc += term(s);
+        }
+      } finally {
+        binder.v = saved;
+        binder.version = next();
+      }
+      return acc;
+    };
+    const termNames = this.free.get(nodes[0]) ?? /* @__PURE__ */ new Set();
+    if (this.consts.has(lo) && this.consts.has(hi) && [...termNames].every((name324) => name324 === index2)) {
+      try {
+        return this.constant(loop({}));
+      } catch {
+        return loop;
       }
     }
-    return this.buildNode(node, sensitive);
+    return loop;
   }
   buildNode(node, sensitive) {
     const n = node;
@@ -60196,6 +60575,10 @@ var Builder = class {
       }
       case "SymbolNode": {
         const name324 = n.name;
+        for (let i2 = this.binders.length - 1; i2 >= 0; i2--) {
+          const binder = this.binders[i2];
+          if (binder.name === name324) return () => binder.v;
+        }
         const constant2 = has(CONSTANTS, name324) ? CONSTANTS[name324] : void 0;
         return (s) => {
           const v = s[name324];
@@ -60262,6 +60645,7 @@ var Builder = class {
       const [a] = args;
       if (op === "unaryMinus") return this.fold(args, (s) => -a(s));
       if (op === "unaryPlus") return a;
+      if (op === "factorial") return this.fold(args, (s) => factorial2(a(s)));
       throw new Unsupported();
     }
     if (args.length === 2) {
@@ -60305,6 +60689,7 @@ var Builder = class {
     const name324 = fnNode.name;
     const nodes = n.args ?? [];
     const block = this.block;
+    if (isSeries(n) && block[name324] === void 0) return this.series(name324 === "__prod", nodes, sensitive);
     if (block[name324] !== void 0 || !has(this.functions, name324) && !isBuiltin(name324, nodes.length)) {
       const args2 = nodes.map((x) => this.build(x, true));
       return (s) => {
@@ -60457,6 +60842,12 @@ var CONSTANTS2 = {
   Infinity: Infinity,
   NaN: NaN
 };
+var FACTORIALS2 = [];
+function factorial3(x) {
+  if (typeof x !== "number") throw COMPLEX_POINT_FALLBACK;
+  if (Number.isInteger(x) && x >= 0 && x <= 170) return FACTORIALS2[x] ?? (FACTORIALS2[x] = factorial(x));
+  return factorial(x);
+}
 var UNARY2 = {
   sqrt: (x) => typeof x === "number" ? x >= 0 || Number.isNaN(x) ? Math.sqrt(x) : new ComplexClass(x, 0).sqrt() : x.sqrt(),
   exp: (x) => typeof x === "number" ? Math.exp(x) : x.exp(),
@@ -60472,7 +60863,8 @@ var UNARY2 = {
   re: (x) => typeof x === "number" ? x : x.re,
   im: (x) => typeof x === "number" ? 0 : x.im,
   conj: (x) => typeof x === "number" ? x : x.conjugate(),
-  square: (x) => typeof x === "number" ? x * x : x.mul(x)
+  square: (x) => typeof x === "number" ? x * x : x.mul(x),
+  factorial: factorial3
 };
 function add3(a, b) {
   return typeof a === "number" && typeof b === "number" ? a + b : toC(a).add(toC(b));
@@ -60498,10 +60890,26 @@ function pow3(a, b) {
   return toC(a).pow(toC(b));
 }
 var BINARY2 = { add: add3, subtract: sub2, multiply: mul2, divide: div2, pow: pow3 };
+var MAX_SERIES_TERMS3 = 1e5;
+function seriesCount3(a, b) {
+  if (Number.isNaN(a) || Number.isNaN(b)) return -1;
+  if (!Number.isFinite(a) || !Number.isFinite(b)) throw new Error("sum and prod need finite bounds");
+  const span = b - a + 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+  if (span < 0) return 0;
+  const count2 = Math.floor(span) + 1;
+  if (count2 > MAX_SERIES_TERMS3) throw new Error(`sum and prod take at most ${MAX_SERIES_TERMS3} terms`);
+  return count2;
+}
+function realBound(v) {
+  if (typeof v === "number") return v;
+  if (v.im === 0) return v.re;
+  throw COMPLEX_POINT_FALLBACK;
+}
 var Unsupported2 = class extends Error {
 };
 var has2 = (table, key) => Object.getOwnPropertyDescriptor(table, key) !== void 0;
 function nativeComplex(node, block, functions = {}) {
+  const binders = [];
   const build = (node2) => {
     const n = node2;
     switch (n.type) {
@@ -60514,6 +60922,10 @@ function nativeComplex(node, block, functions = {}) {
         return build(n.content);
       case "SymbolNode": {
         const name324 = n.name;
+        for (let i2 = binders.length - 1; i2 >= 0; i2--) {
+          const binder = binders[i2];
+          if (binder.name === name324) return () => binder.v;
+        }
         const constant2 = has2(CONSTANTS2, name324) ? CONSTANTS2[name324] : void 0;
         return (s) => {
           let v = s[name324];
@@ -60534,6 +60946,10 @@ function nativeComplex(node, block, functions = {}) {
           };
         }
         if (args.length === 1 && op === "unaryPlus") return args[0];
+        if (args.length === 1 && op === "factorial") {
+          const [a] = args;
+          return (s) => factorial3(a(s));
+        }
         if (args.length === 2 && has2(BINARY2, op)) {
           const f = BINARY2[op];
           const [a, b] = args;
@@ -60545,7 +60961,37 @@ function nativeComplex(node, block, functions = {}) {
         const fnNode = n.fn;
         if (fnNode.type !== "SymbolNode") throw new Unsupported2();
         const name324 = fnNode.name;
-        const args = (n.args ?? []).map(build);
+        const nodes = n.args ?? [];
+        if ((name324 === "__sum" || name324 === "__prod") && nodes.length === 4 && nodes[1].type === "SymbolNode" && block[name324] === void 0) {
+          const product3 = name324 === "__prod";
+          const lo = build(nodes[2]);
+          const hi = build(nodes[3]);
+          const binder = { name: nodes[1].name, v: 0 };
+          binders.push(binder);
+          let term;
+          try {
+            term = build(nodes[0]);
+          } finally {
+            binders.pop();
+          }
+          return (s) => {
+            const a = realBound(lo(s));
+            const count2 = seriesCount3(a, realBound(hi(s)));
+            if (count2 < 0) return NaN;
+            const saved = binder.v;
+            let acc = product3 ? 1 : 0;
+            try {
+              for (let i2 = 0; i2 < count2; i2++) {
+                binder.v = a + i2;
+                acc = product3 ? mul2(acc, term(s)) : add3(acc, term(s));
+              }
+            } finally {
+              binder.v = saved;
+            }
+            return acc;
+          };
+        }
+        const args = nodes.map(build);
         const userOrPlugin = block[name324] !== void 0 || has2(functions, name324);
         if (!userOrPlugin && args.length === 1 && has2(UNARY2, name324)) {
           const f = UNARY2[name324];
@@ -60708,6 +61154,31 @@ var CONSTANTS3 = {
   E: Math.E,
   tau: 2 * Math.PI,
   phi: (1 + Math.sqrt(5)) / 2
+};
+var MAX_SERIES_TERMS4 = 1e5;
+function seriesCount4(a, b) {
+  if (Number.isNaN(a) || Number.isNaN(b)) return -1;
+  if (!Number.isFinite(a) || !Number.isFinite(b)) throw new Error("sum and prod need finite bounds");
+  const span = b - a + 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+  if (span < 0) return 0;
+  const count2 = Math.floor(span) + 1;
+  if (count2 > MAX_SERIES_TERMS4) throw new Error(`sum and prod take at most ${MAX_SERIES_TERMS4} terms`);
+  return count2;
+}
+function factorialOf(v) {
+  if (!Number.isInteger(v) || v < 0 || v > 170) throw new UnsupportedError(`factorial of ${v}`);
+  let f = 1;
+  for (let i2 = 2; i2 <= v; i2++) f *= i2;
+  return f;
+}
+var OF_CONSTANTS = {
+  factorial: factorialOf,
+  floor: Math.floor,
+  ceil: Math.ceil,
+  round: Math.round,
+  fix: Math.trunc,
+  sign: Math.sign,
+  mod: (a, b) => b === 0 ? a : a - b * Math.floor(a / b)
 };
 function constant(c, n) {
   const s = new Float64Array(n + 1);
@@ -60904,6 +61375,10 @@ function evalSeries(node, env, ctx, n, depth = 0) {
           return scale(args[0], -1);
         case "unaryPlus":
           return args[0];
+        case "factorial":
+        case "mod":
+          if (args.every(isConstant)) return constant(OF_CONSTANTS[nodeName(node)](...args.map((a) => a[0])), n);
+          throw new UnsupportedError(`operator ${node.op ?? nodeName(node)}`);
         case "pow": {
           const [base, ex] = args;
           if (isConstant(ex)) return powConst(base, ex[0]);
@@ -60916,6 +61391,22 @@ function evalSeries(node, env, ctx, n, depth = 0) {
     case "FunctionNode": {
       const name324 = nodeName(node);
       const rawArgs = node.args ?? [];
+      if ((name324 === "__sum" || name324 === "__prod") && rawArgs.length === 4 && rawArgs[1].type === "SymbolNode") {
+        const lo = evalSeries(rawArgs[2], env, ctx, n, depth);
+        const hi = evalSeries(rawArgs[3], env, ctx, n, depth);
+        if (!isConstant(lo) || !isConstant(hi)) throw new UnsupportedError("bounds of a sum that change with x");
+        const count2 = seriesCount4(lo[0], hi[0]);
+        const product3 = name324 === "__prod";
+        if (count2 < 0) return constant(NaN, n);
+        const inner = new Map(env);
+        let acc = constant(product3 ? 1 : 0, n);
+        for (let i2 = 0; i2 < count2; i2++) {
+          inner.set(rawArgs[1].name ?? "", constant(lo[0] + i2, n));
+          const term = evalSeries(rawArgs[0], inner, ctx, n, depth);
+          acc = product3 ? mul3(acc, term) : add4(acc, term);
+        }
+        return acc;
+      }
       const def = ctx.defs.get(name324);
       if (def) {
         if (rawArgs.length !== 1) throw new UnsupportedError(`${name324} takes one argument`);
@@ -60934,6 +61425,9 @@ function evalSeries(node, env, ctx, n, depth = 0) {
       }
       const f = UNARY3[name324];
       if (f && args.length === 1) return f(args[0]);
+      if (Object.prototype.hasOwnProperty.call(OF_CONSTANTS, name324) && args.length >= 1 && args.every(isConstant)) {
+        return constant(OF_CONSTANTS[name324](...args.map((a) => a[0])), n);
+      }
       throw new UnsupportedError(`function ${name324}`);
     }
     default:
@@ -62039,7 +62533,7 @@ function parseParameterLine(line) {
   return { name: name324, expr, options };
 }
 function parseSliderSpec(options, value, evalNumber) {
-  const tokens = splitTopLevel2(options).map((t) => t.trim()).filter(Boolean);
+  const tokens = splitTopLevel3(options).map((t) => t.trim()).filter(Boolean);
   let wanted = false;
   let min3 = Math.min(0, value - 5);
   let max3 = Math.max(1, value + 5);
@@ -62121,7 +62615,7 @@ function sweepValues(spec, fps) {
   }
   return out;
 }
-function splitTopLevel2(text) {
+function splitTopLevel3(text) {
   const out = [];
   let depth = 0;
   let start = 0;
@@ -62150,7 +62644,7 @@ function isOdeLine(body) {
   const s = body.trim();
   return FIRST_HEAD.test(s) || SECOND_HEAD.test(s);
 }
-function splitTopLevel3(str) {
+function splitTopLevel4(str) {
   const out = [];
   let depth = 0;
   let cur = "";
@@ -62188,7 +62682,7 @@ function parseOdeSpec(body) {
   } else {
     return null;
   }
-  const parts = splitTopLevel3(rest);
+  const parts = splitTopLevel4(rest);
   if (parts.length === 0 || !parts[0]) throw new Error("missing right-hand side after '='");
   const [rhsRaw, ...condParts] = parts;
   const conditions = condParts.map((part) => {
@@ -62967,9 +63461,10 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
           return;
         }
         try {
-          const item = this.parseLine(line, idx, isDark, ctx, rawLines[idx]);
-          item.ctxKey = ctx.key;
-          items.push(item);
+          for (const item of this.parseLineOrSeq(line, idx, isDark, ctx, rawLines[idx], { left: MAX_SEQ_OBJECTS })) {
+            item.ctxKey = ctx.key;
+            items.push(item);
+          }
         } catch (err) {
           errors.push(`Line ${idx + 1} ("${rawLines[idx]}"): ${err.message}`);
         }
@@ -63128,7 +63623,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
           }
         });
       }
-      const legendItems = drawnItems.filter((it) => it.kind !== "text");
+      const legendItems = drawnItems.filter((it) => it.kind !== "text" && (!it.inSeq || it.seqLegend !== void 0));
       if (this.settings.showLegend && legendItems.length > 0) {
         const legend = wrapper.createDiv({ cls: "qp-legend" });
         for (const item of legendItems) {
@@ -63138,7 +63633,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
           swatch.setCssProps({
             "--qp-swatch-color": item.color
           });
-          this.fillMathText(entry.createSpan(), item.label || item.writtenLabel || item.rawLabel);
+          this.fillMathText(entry.createSpan(), item.seqLegend ?? (item.label || item.writtenLabel || item.rawLabel));
         }
       }
       if (errors.length > 0) {
@@ -63154,6 +63649,73 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       errBox.setText(`Plot MD render error: ${fatal.message}`);
       console.error("[Plot MD]", fatal);
     }
+  }
+  /**
+   * A line, or for `seq(object, n: a..b) [modifiers]` the object once for each n: n is put
+   * into the object's formulas as a number, and is a parameter while its modifiers and
+   * labels are read (\val{n}). Objects for which the line fails (1/n at n = 0) are left
+   * out; the line fails only if all of them do. `budget` caps the objects of nested seqs.
+   */
+  parseLineOrSeq(line, index2, isDark, ctx, written, budget) {
+    const split = (l) => {
+      const m = l.match(/^(.*?)(\s*\[[^\]]*\])?\s*$/);
+      return { body: (m?.[1] ?? l).trim(), tail: m?.[2] ?? "" };
+    };
+    const { body, tail } = split(line);
+    const seq = parseSeqCall(body);
+    if (!seq) return [this.parseLine(line, index2, isDark, ctx, written)];
+    const name324 = seq.index;
+    if (typeof ctx.scope[name324] === "function" || ctx.defs.has(name324)) {
+      throw new Error(`${name324} is a function of this block; use another name for the index of seq`);
+    }
+    const from = this.num(seq.from, ctx, "start of the sequence");
+    const to2 = this.num(seq.to, ctx, "end of the sequence");
+    const count2 = seriesCount(from, to2);
+    if (count2 < 0) throw new Error("the bounds of seq must be numbers");
+    if (count2 > budget.left) throw new Error(`seq draws at most ${MAX_SEQ_OBJECTS} objects`);
+    budget.left -= count2;
+    let writtenSeq = null;
+    try {
+      writtenSeq = parseSeqCall(split(written).body);
+    } catch {
+    }
+    const isFunction2 = (n) => typeof builtin(n) === "function" || typeof ctx.scope[n] === "function";
+    const put = (text, v) => substitute(text, /* @__PURE__ */ new Map([[name324, { name: name324, params: null, body: String(v), line: -1 }]]), isFunction2);
+    const labelTemplate = tail.match(/(['"])(.*?)\1/)?.[2];
+    const legend = labelTemplate && !labelTemplate.includes("\\val") ? labelTemplate : split(written).body;
+    const had = Object.prototype.hasOwnProperty.call(ctx.scope, name324);
+    const previous = ctx.scope[name324];
+    const out = [];
+    let firstError = null;
+    try {
+      for (let i2 = 0; i2 < count2; i2++) {
+        const v = from + i2;
+        ctx.scope[name324] = v;
+        try {
+          const object = put(seq.args[0], v);
+          const objectWritten = (writtenSeq ? put(writtenSeq.args[0], v) : object).replace(
+            /(^|[^A-Za-z0-9_.)])\((\d+(?:\.\d+)?)\)(?![\d.(A-Za-z_])/g,
+            "$1$2"
+          );
+          const items = this.parseLineOrSeq(object + tail, index2, isDark, ctx, objectWritten + tail, budget);
+          out.push(...items);
+        } catch (err) {
+          firstError ?? (firstError = err);
+        }
+      }
+    } finally {
+      if (had) ctx.scope[name324] = previous;
+      else delete ctx.scope[name324];
+    }
+    if (out.length === 0 && firstError) {
+      throw new Error(`${name324} = ${this.formatValue(from)}: ${firstError.message}`);
+    }
+    for (const item of out) {
+      item.inSeq = true;
+      item.seqLegend = void 0;
+    }
+    if (out[0]) out[0].seqLegend = legend;
+    return out;
   }
   parseLine(line, index2, isDark, ctx, written = line) {
     const match = line.match(/^(.*?)(?:\s*\[([^\]]+)\])?\s*$/);
@@ -63796,7 +64358,9 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       visit(parse3(expr), 0);
     } catch {
     }
-    const fns = denominators.slice(0, 12).flatMap((d) => {
+    const indices = seriesIndexNames(expr);
+    const usesIndex = (d) => [...indices].some((k) => new RegExp(`(^|[^A-Za-z0-9_])${k}([^A-Za-z0-9_]|$)`).test(d));
+    const fns = denominators.filter((d) => !usesIndex(d)).slice(0, 12).flatMap((d) => {
       try {
         const fn = this.compileFast(d, ctx);
         return [(x) => this.safeEval(fn, { x }) ?? NaN];
@@ -63815,7 +64379,8 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
   // ---------------------------------------------------------------------------------------
   /** Applies the block's prime notation (f'(x) → f__d(x)) and the usual shorthand rewriting. */
   prepare(expr, ctx) {
-    return this.explicitProducts(this.normalizeExpression(this.rewritePrimes(expr, ctx)), ctx);
+    const series = rewriteSeries(expr);
+    return this.explicitProducts(this.normalizeExpression(this.rewritePrimes(series, ctx)), ctx);
   }
   /**
    * mathjs reads `name (...)` as a call even when `name` is a number, so `pi (x - 1)`,
@@ -63824,11 +64389,13 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
    */
   explicitProducts(expr, ctx) {
     if (!expr.includes("(")) return expr;
+    const indices = expr.includes("__") ? seriesIndexNames(expr) : null;
     return expr.replace(/[A-Za-z_][A-Za-z0-9_]*(?=\s*\()/g, (name324, offset) => {
       if (offset > 0 && /[A-Za-z0-9_.]/.test(expr[offset - 1])) return name324;
-      const bound = ctx.scope[name324];
-      if (typeof bound === "function" || ctx.defs.has(name324)) return name324;
-      const value = typeof bound === "number" || PLOT_VALUE_NAMES.has(name324);
+      if (indices?.has(name324)) return `${name324} *`;
+      const bound2 = ctx.scope[name324];
+      if (typeof bound2 === "function" || ctx.defs.has(name324)) return name324;
+      const value = typeof bound2 === "number" || PLOT_VALUE_NAMES.has(name324);
       return value ? `${name324} *` : name324;
     });
   }
@@ -63842,7 +64409,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
    */
   compileFast(prepared, ctx, sensitive = false) {
     const node = parse3(prepared);
-    const fn = this.bindScope(node.compile(), ctx);
+    const fn = this.bindScope(compileWithSeries(node), ctx);
     const real2 = nativeReal(node, ctx.scope, { functions: SCOPE_OVERRIDES, sensitive });
     if (real2) fn.real = real2;
     fn.makeComplex = () => nativeComplex(node, ctx.scope, SCOPE_OVERRIDES);
@@ -63851,7 +64418,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
   /** The compiled formula evaluated in the block scope: call scope, then parameters and functions, then overrides. */
   bindScope(fn, ctx) {
     return {
-      evaluate: (s) => fn.evaluate(new LayeredScope([s ?? {}, ctx.scope, SCOPE_OVERRIDES]))
+      evaluate: (s) => fn.evaluate(new LayeredScope([s ?? {}, ctx.scope, SCOPE_OVERRIDES, SERIES_SCOPE]))
     };
   }
   /**
@@ -63929,7 +64496,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
   registerFunction(name324, param, body, ctx) {
     const prepared = this.prepare(body, ctx);
     const node = parse3(prepared);
-    const compiled = node.compile();
+    const compiled = compileWithSeries(node);
     ctx.defs.set(name324, { param, body: node });
     let native = nativeReal(node, ctx.scope, { functions: SCOPE_OVERRIDES, sensitive: true });
     const local = {};
@@ -63946,7 +64513,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
           local[param] = prev;
         }
       }
-      return compiled.evaluate(new LayeredScope([{ [param]: arg2 }, ctx.scope, SCOPE_OVERRIDES]));
+      return compiled.evaluate(new LayeredScope([{ [param]: arg2 }, ctx.scope, SCOPE_OVERRIDES, SERIES_SCOPE]));
     };
   }
   /** Rewrites f'(…) and f''(…) for user functions f into calls of derivative functions. */

@@ -9,7 +9,7 @@
 // COMPLEX_POINT_FALLBACK for a single evaluation.
 // (Self-contained, like the other leaf modules, so the tests can load it directly.)
 
-import { complex, type MathNode } from "mathjs";
+import { complex, factorial as mFactorial, type MathNode } from "mathjs";
 
 /** The complex.js methods used here (mathjs' Complex type does not list them). */
 interface C {
@@ -65,6 +65,14 @@ const CONSTANTS: Record<string, Value> = {
 	NaN: NaN,
 };
 
+const FACTORIALS: number[] = [];
+/** n! for a real n as mathjs gives it; mathjs has no factorial of complex numbers. */
+function factorial(x: Value): Value {
+	if (typeof x !== "number") throw COMPLEX_POINT_FALLBACK;
+	if (Number.isInteger(x) && x >= 0 && x <= 170) return (FACTORIALS[x] ??= mFactorial<number>(x));
+	return mFactorial<number>(x);
+}
+
 /** Functions as mathjs defines them for numbers and for complex numbers. */
 const UNARY: Record<string, (x: Value) => Value> = {
 	sqrt: (x) => (typeof x === "number" ? (x >= 0 || Number.isNaN(x) ? Math.sqrt(x) : new ComplexClass(x, 0).sqrt()) : x.sqrt()),
@@ -82,6 +90,7 @@ const UNARY: Record<string, (x: Value) => Value> = {
 	im: (x) => (typeof x === "number" ? 0 : x.im),
 	conj: (x) => (typeof x === "number" ? x : x.conjugate()),
 	square: (x) => (typeof x === "number" ? x * x : x.mul(x)),
+	factorial,
 };
 
 function add(a: Value, b: Value): Value {
@@ -111,6 +120,30 @@ function pow(a: Value, b: Value): Value {
 
 const BINARY: Record<string, (a: Value, b: Value) => Value> = { add, subtract: sub, multiply: mul, divide: div, pow };
 
+/** A sum or product with more terms than this is refused (as in series.ts). */
+const MAX_SERIES_TERMS = 100000;
+
+/**
+ * Number of index values a, a + 1, … up to b (b included up to rounding); 0 if b < a,
+ * -1 if a bound is NaN. The same function as in series.ts, fastfn.ts and calculus.ts.
+ */
+export function seriesCount(a: number, b: number): number {
+	if (Number.isNaN(a) || Number.isNaN(b)) return -1;
+	if (!Number.isFinite(a) || !Number.isFinite(b)) throw new Error("sum and prod need finite bounds");
+	const span = b - a + 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+	if (span < 0) return 0;
+	const count = Math.floor(span) + 1;
+	if (count > MAX_SERIES_TERMS) throw new Error(`sum and prod take at most ${MAX_SERIES_TERMS} terms`);
+	return count;
+}
+
+/** A bound of a sum: a real number (a complex one with no imaginary part counts). */
+function realBound(v: Value): number {
+	if (typeof v === "number") return v;
+	if (v.im === 0) return v.re;
+	throw COMPLEX_POINT_FALLBACK;
+}
+
 type Node = MathNode & {
 	value?: unknown;
 	name?: string;
@@ -134,6 +167,8 @@ export function nativeComplex(
 	block: Record<string, unknown>,
 	functions: Record<string, (...args: never[]) => unknown> = {}
 ): NativeComplexFn | null {
+	// Indices of the sums and products around the node being built, innermost last.
+	const binders: Array<{ name: string; v: number }> = [];
 	const build = (node: MathNode): NativeComplexFn => {
 		const n = node as Node;
 		switch (n.type) {
@@ -146,6 +181,10 @@ export function nativeComplex(
 				return build(n.content as MathNode);
 			case "SymbolNode": {
 				const name = n.name as string;
+				for (let i = binders.length - 1; i >= 0; i--) {
+					const binder = binders[i];
+					if (binder.name === name) return () => binder.v;
+				}
 				const constant = has(CONSTANTS, name) ? CONSTANTS[name] : undefined;
 				return (s) => {
 					let v = s[name];
@@ -166,6 +205,10 @@ export function nativeComplex(
 					};
 				}
 				if (args.length === 1 && op === "unaryPlus") return args[0];
+				if (args.length === 1 && op === "factorial") {
+					const [a] = args;
+					return (s) => factorial(a(s));
+				}
 				if (args.length === 2 && has(BINARY, op)) {
 					const f = BINARY[op];
 					const [a, b] = args;
@@ -177,7 +220,38 @@ export function nativeComplex(
 				const fnNode = n.fn as MathNode & { name?: string };
 				if (fnNode.type !== "SymbolNode") throw new Unsupported();
 				const name = fnNode.name as string;
-				const args = (n.args ?? []).map(build);
+				const nodes = n.args ?? [];
+				if ((name === "__sum" || name === "__prod") && nodes.length === 4 && nodes[1].type === "SymbolNode" && block[name] === undefined) {
+					// __sum(term, k, a, b): a loop over k = a, a + 1, … ≤ b (see series.ts).
+					const product = name === "__prod";
+					const lo = build(nodes[2]);
+					const hi = build(nodes[3]);
+					const binder = { name: (nodes[1] as Node).name as string, v: 0 };
+					binders.push(binder);
+					let term: NativeComplexFn;
+					try {
+						term = build(nodes[0]);
+					} finally {
+						binders.pop();
+					}
+					return (s) => {
+						const a = realBound(lo(s));
+						const count = seriesCount(a, realBound(hi(s)));
+						if (count < 0) return NaN;
+						const saved = binder.v;
+						let acc: Value = product ? 1 : 0;
+						try {
+							for (let i = 0; i < count; i++) {
+								binder.v = a + i;
+								acc = product ? mul(acc, term(s)) : add(acc, term(s));
+							}
+						} finally {
+							binder.v = saved;
+						}
+						return acc;
+					};
+				}
+				const args = nodes.map(build);
 				const userOrPlugin = block[name] !== undefined || has(functions, name);
 				if (!userOrPlugin && args.length === 1 && has(UNARY, name)) {
 					const f = UNARY[name];

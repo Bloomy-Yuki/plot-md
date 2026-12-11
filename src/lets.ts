@@ -48,8 +48,10 @@ export interface LetOptions {
 const LET_LINE = /^let\s+([A-Za-z][A-Za-z0-9_]*)\s*(?:\(([^)]*)\))?\s*=\s*(.+?)\s*$/;
 /** Plot variables and words the plot syntax gives a meaning. */
 const RESERVED = new Set([
-	"x", "y", "z", "t", "r", "w", "e", "i", "pi", "theta", "phi", "tau", "range", "height", "let", "text",
+	"x", "y", "z", "t", "r", "w", "e", "i", "pi", "theta", "phi", "tau", "range", "height", "let", "text", "seq",
 ]);
+/** Calls that bind an index in their first argument: sum(term, k: a..b), prod(…), seq(…). */
+const BINDERS = new Set(["sum", "prod", "seq"]);
 /** Option lines (`title: ...`, `xlabel: ...`, `range: [...]`): free text, never expanded. */
 const OPTION_LINE = /^[A-Za-z]+\s*:/;
 
@@ -154,6 +156,22 @@ export function substitute(
 			let j = i + 1;
 			while (j < n && /[A-Za-z0-9_]/.test(text[j])) j++;
 			const name = text.slice(i, j);
+			// sum(term, k: a..b): the index hides a let of the same name in the term (not in the bounds).
+			if (BINDERS.has(name) && !defs.has(name)) {
+				let k = j;
+				while (k < n && text[k] === " ") k++;
+				const close = text[k] === "(" ? matchingParen(text, k) : -1;
+				const args = close > 0 ? splitArgs(text.slice(k + 1, close)) : [];
+				const binding = args.length === 2 ? args[1].match(/^([A-Za-z_][A-Za-z0-9_]*)\s*:\s*([\s\S]*)$/) : null;
+				if (binding) {
+					const inner = new Map(defs);
+					inner.delete(binding[1]);
+					out += `${name}(${substitute(args[0], inner, isFunction)}, ${binding[1]}: ${substitute(binding[2], defs, isFunction)})`;
+					prevIdent = null;
+					i = close + 1;
+					continue;
+				}
+			}
 			const def = defs.get(name);
 			if (def?.params) {
 				let k = j;

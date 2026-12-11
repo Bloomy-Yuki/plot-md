@@ -80,7 +80,7 @@ test("integer points and exact ties match mathjs (rounding rules)", () => {
 });
 
 test("unsupported formulas are left to mathjs", () => {
-	for (const expr of ["x > 0", "x == y", "f(x)", "x!", "[x, y]", "2 i x", "5 cm", "true + x", "re(x)"]) {
+	for (const expr of ["x > 0", "x == y", "f(x)", "[x, y]", "2 i x", "5 cm", "true + x", "re(x)"]) {
 		const node = parse(expr);
 		const fn = nativeReal(node, { f: (t: number) => t }, { functions: { erf: (t: number) => t } });
 		if (!fn) continue;
@@ -251,4 +251,15 @@ test("heatRange: fixed ends, data ends, and mixtures", () => {
 	// Nothing finite: no image, unless both ends are fixed.
 	assert.equal(heatRange([NaN], {}), null);
 	assert.deepEqual(heatRange([NaN], { lo: 0, hi: 1 }), [0, 1]);
+});
+
+test("factorial: native values are mathjs' values", () => {
+	const native = nativeReal(parse("x! + factorial(x + 1)"), {})!;
+	const compiled = parse("x! + factorial(x + 1)").compile();
+	for (const x of [0, 1, 2, 5, 20, 25, 169, 170, 171, 0.5, 3.25]) {
+		assert.equal(native({ x }), compiled.evaluate({ x }), `x = ${x}`);
+	}
+	// Negative values: the same error as in mathjs.
+	assert.throws(() => native({ x: -1 }), /non-negative/);
+	assert.throws(() => compiled.evaluate({ x: -1 }), /non-negative/);
 });

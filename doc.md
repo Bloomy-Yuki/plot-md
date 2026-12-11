@@ -73,9 +73,28 @@ All mathjs functions work. The most useful ones:
 | Special functions | `gamma(x)`, `lgamma(x)`, `factorial(n)`, `zeta(s)` (fast, real and complex), `erf(x)` (real and complex), `beta(a, b)` (real and complex) |
 | Orthogonal polynomials | `laguerre(k, x)`, `laguerre(k, α, x)` (generalized Laguerre $L_k^{(\alpha)}$), `legendre(l, x)`, `legendre(l, m, x)` (associated Legendre $P_l^m$ with the Condon–Shortley phase; $0$ for $\lvert m\rvert > l$, undefined outside $[-1, 1]$), `hermite(n, x)` (physicists' $H_n$). Degrees must be whole numbers $\ge 0$. |
 | Complex numbers | `re(z)`, `im(z)`, `arg(z)`, `abs(z)`, `conj(z)` |
+| Sums and products | `sum(term, k: a..b)`, `prod(term, k: a..b)` (see [below](#sums-and-products)) |
 | Logic (for conditions) | `<`, `<=`, `>`, `>=`, `==`, `!=`, `and`, `or`, `not`, `cond ? a : b`; chains like `0 <= x < 1`. A line with `? :` is a formula, not a region: `x > 0 ? x : -x`, `f(x) = x < 1 ? 0 : x f(x - 1)` |
 
 Points where a function is undefined (`sqrt(-1)` for real plots, `1/0`) are left out of the curve.
+
+### Sums and products
+
+`sum(term, k: a..b)` adds the term for $k = a, a + 1, \dots, b$, and `prod(term, k: a..b)` multiplies them. They work in every formula: curves, heatmaps, regions, complex functions, `let`, parameters and `\val{...}`.
+
+```plot
+n = 10 [slider: 1..50, step: 1, play]
+sum(sin((2k - 1) x)/(2k - 1), k: 1..n)   // Fourier series of a square wave
+sum(x^k/k!, k: 0..n) [dashed]            // partial sums of e^x
+```
+
+- The index can have any name except `x`, `y`, `z` and `t`. Inside the term it hides a parameter or `let` of the same name.
+- The bounds may use parameters, sliders and `x`: `sum(1, k: 1..floor(x))` is a staircase. The index goes up in steps of 1 from `a`, and `b` counts when it is reached (a slider at 4.9999 still includes 5). If `b < a`, the sum is 0 and the product 1.
+- Sums nest: `sum(sum(j k, j: 1..k), k: 1..n)`.
+- At most 100,000 terms, and the bounds must be finite.
+- Derivatives, tangents and Taylor polynomials of a sum are exact when its bounds don't depend on `x`.
+- mathjs' own `sum(1:5)` and `sum([1, 2, 3])` still work.
+- Sums are evaluated natively. Parts of the term that don't use the index, like `exp(-x^2)` in `sum(exp(-x^2) cos(k x), k: 1..50)`, are computed once per point instead of once per term.
 
 ---
 
@@ -101,7 +120,7 @@ A defined function can be called anywhere later: `f(x - 1)`, `f(x)^2`, `tangent(
 - A let is put in as text before the line is read, so a line keeps its meaning: `y = rho` is still a curve, `heatmap(rho)` still a heatmap, and plain formulas keep the fast evaluation.
 - `a rho` and `2rho` are products, `sin rho` is `sin(rho)`.
 - Names can't be plot variables or keywords (`x`, `y`, `z`, `t`, `r`, `w`, `e`, `i`, `pi`, `theta`, `phi`, `tau`, `range`, `height`, `let`), built-in functions or constants (`sin`, `gamma`, …), parameters of the block, other lets, or `f(x) = ...` names. A let function's parameters hide lets of the same name inside its formula.
-- Lets are not put into labels, `[...]` modifiers (slider bounds, `range:`) or option lines (`title:`, `xlabel:`, …). Labels and legends show the line as written. Formulas in [`\val{...}`](#values-in-labels) may use lets.
+- Lets are not put into labels, `[...]` modifiers (slider bounds, `range:`) or option lines (`title:`, `xlabel:`, …). Labels and legends show the line as written. Formulas in [`\val{...}`](#values-in-labels) may use lets. A let is not put in for the index of `sum`, `prod` or `seq`.
 - Unlike `f(x) = ...`, a let function has no derivatives `f'`; define it with `f(x) = ...` for that.
 
 ### Derivatives
@@ -184,6 +203,7 @@ Only points inside the window are shown. Coordinates are shown with 4 significan
 | `lhs = rhs` | any equation in `x` and `y` that is not `y = f(x)` or `x = a` | implicit curve, e.g. `x^2 + y^2 = 4`, `x = y^2` |
 | `lhs < rhs` | also `<=`, `>`, `>=`, `≤`, `≥` | shaded region where it holds; edge dashed for `<`, `>`, solid for `<=`, `>=`; only one relation per line |
 | `text(x, y, "text")` | a position and a quoted text | the text centered at $(x, y)$, no dot (see below) |
+| `seq(object, n: a..b)` | any line, and a range for `n` | the object for each $n = a, a + 1, \dots, b$ (see [below](#sequences-of-objects)) |
 
 ### Text on the plot
 
@@ -220,6 +240,23 @@ text(0, 4, "at $x = 1$: $y = \val{a, 1}$") [above]
 - Inside `$...$` the value is typeset as math (`1.5 \times 10^{21}` for large numbers); outside it is plain text.
 - Values that are not real numbers show as `undefined`, and $\pm\infty$ as `∞`.
 - The formula can't use `x` or `y`: a label has one value, not one per point. Formulas that can't be evaluated give a red error line.
+
+### Sequences of objects
+
+`seq(object, n: a..b)` draws an object once for each $n = a, a + 1, \dots, b$. The object can be anything a line can draw: a point, a curve, a text, a tangent, or another `seq`.
+
+```plot
+range: [0, 13, 0, 4]
+seq((n, sum(1/k, k: 1..n)), n: 1..12) [red]                       // the harmonic numbers
+ln(x) + 0.5772 [dashed, "$\ln x + \gamma$"]
+seq(text(n, sum(1/k, k: 1..n), "$H_{\val{n}}$"), n: 1..4) [above, left]
+```
+
+- Modifiers in `[...]` at the end of the line apply to every object. `\val{n}` in a label shows each object's own `n`: `seq((n, n^2), n: 1..5) ["$P_{\val{n}}$"]`.
+- The bounds may use parameters and sliders, so the number of objects can follow a slider.
+- All objects share one color and one legend entry.
+- Objects that can't be drawn (`1/n` at `n = 0`) are left out. A red error line appears only if none of them can be drawn.
+- At most 1000 objects per line, nested `seq`s included.
 
 ---
 

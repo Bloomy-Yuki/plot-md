@@ -41,6 +41,15 @@ import {
 import { encodeGif, encodeVideo, ExportCancelled, type FrameSource } from "./animexport";
 import { expandLets, substitute, type LetDef, type LetExpansion } from "./lets";
 import { addSide, fillValues, parseTextCall, SIDE_WORDS, type LabelSides } from "./annotate";
+import {
+	compileWithSeries,
+	MAX_SEQ_OBJECTS,
+	parseSeqCall,
+	rewriteSeries,
+	seriesCount,
+	seriesIndexNames,
+	SERIES_SCOPE,
+} from "./series";
 import { NATIVE_FALLBACK, nativeReal, POINT_FALLBACK, type NativeFn } from "./fastfn";
 import { LayeredScope } from "./scope";
 import { COMPLEX_FALLBACK, COMPLEX_POINT_FALLBACK, complexValue, nativeComplex, type NativeComplexFn } from "./fastcomplex";
@@ -402,6 +411,12 @@ interface ParsedItem {
 	labelAt?: { x: number; y: number };
 	/** Side of `labelAt` the label sits on (`above`, `left`, ...); centered if unset. */
 	labelSides?: LabelSides;
+	/**
+	 * Objects of a seq(...) line: the legend shows one entry, `seqLegend` on the first
+	 * object; the others have `seqLegend` undefined and `inSeq` set.
+	 */
+	inSeq?: boolean;
+	seqLegend?: string;
 	fn?: EvalFunction;
 	fn2?: EvalFunction;
 	areaRange?: [number, number];
@@ -996,9 +1011,10 @@ export default class QuickPlotPlugin extends Plugin {
 				}
 
 				try {
-					const item = this.parseLine(line, idx, isDark, ctx, rawLines[idx]);
-					item.ctxKey = ctx.key;
-					items.push(item);
+					for (const item of this.parseLineOrSeq(line, idx, isDark, ctx, rawLines[idx], { left: MAX_SEQ_OBJECTS })) {
+						item.ctxKey = ctx.key;
+						items.push(item);
+					}
 				} catch (err) {
 					errors.push(`Line ${idx + 1} ("${rawLines[idx]}"): ${(err as Error).message}`);
 				}
@@ -1194,7 +1210,7 @@ export default class QuickPlotPlugin extends Plugin {
 				});
 			}
 
-			const legendItems = drawnItems.filter((it) => it.kind !== "text");
+			const legendItems = drawnItems.filter((it) => it.kind !== "text" && (!it.inSeq || it.seqLegend !== undefined));
 			if (this.settings.showLegend && legendItems.length > 0) {
 				const legend = wrapper.createDiv({ cls: "qp-legend" });
 				for (const item of legendItems) {
@@ -1209,7 +1225,7 @@ export default class QuickPlotPlugin extends Plugin {
 					swatch.setCssProps({
 						"--qp-swatch-color": item.color,
 					});
-					this.fillMathText(entry.createSpan(), item.label || item.writtenLabel || item.rawLabel);
+					this.fillMathText(entry.createSpan(), item.seqLegend ?? (item.label || item.writtenLabel || item.rawLabel));
 				}
 			}
 
@@ -1226,6 +1242,86 @@ export default class QuickPlotPlugin extends Plugin {
 			errBox.setText(`Plot MD render error: ${(fatal as Error).message}`);
 			console.error("[Plot MD]", fatal);
 		}
+	}
+
+	/**
+	 * A line, or for `seq(object, n: a..b) [modifiers]` the object once for each n: n is put
+	 * into the object's formulas as a number, and is a parameter while its modifiers and
+	 * labels are read (\val{n}). Objects for which the line fails (1/n at n = 0) are left
+	 * out; the line fails only if all of them do. `budget` caps the objects of nested seqs.
+	 */
+	private parseLineOrSeq(
+		line: string,
+		index: number,
+		isDark: boolean,
+		ctx: BlockContext,
+		written: string,
+		budget: { left: number }
+	): ParsedItem[] {
+		const split = (l: string) => {
+			const m = l.match(/^(.*?)(\s*\[[^\]]*\])?\s*$/);
+			return { body: (m?.[1] ?? l).trim(), tail: m?.[2] ?? "" };
+		};
+		const { body, tail } = split(line);
+		const seq = parseSeqCall(body);
+		if (!seq) return [this.parseLine(line, index, isDark, ctx, written)];
+		const name = seq.index;
+		if (typeof ctx.scope[name] === "function" || ctx.defs.has(name)) {
+			throw new Error(`${name} is a function of this block; use another name for the index of seq`);
+		}
+		const from = this.num(seq.from, ctx, "start of the sequence");
+		const to = this.num(seq.to, ctx, "end of the sequence");
+		const count = seriesCount(from, to);
+		if (count < 0) throw new Error("the bounds of seq must be numbers");
+		if (count > budget.left) throw new Error(`seq draws at most ${MAX_SEQ_OBJECTS} objects`);
+		budget.left -= count;
+		let writtenSeq: ReturnType<typeof parseSeqCall> = null;
+		try {
+			writtenSeq = parseSeqCall(split(written).body);
+		} catch {
+			// the expanded line's object is shown instead
+		}
+		const isFunction = (n: string) => typeof builtin(n) === "function" || typeof ctx.scope[n] === "function";
+		const put = (text: string, v: number) =>
+			substitute(text, new Map([[name, { name, params: null, body: String(v), line: -1 }]]), isFunction);
+		// The legend shows the line once: its label if that has no values that change, else the line.
+		const labelTemplate = tail.match(/(['"])(.*?)\1/)?.[2];
+		const legend = labelTemplate && !labelTemplate.includes("\\val") ? labelTemplate : split(written).body;
+
+		const had = Object.prototype.hasOwnProperty.call(ctx.scope, name);
+		const previous = ctx.scope[name];
+		const out: ParsedItem[] = [];
+		let firstError: unknown = null;
+		try {
+			for (let i = 0; i < count; i++) {
+				const v = from + i;
+				ctx.scope[name] = v;
+				try {
+					const object = put(seq.args[0], v);
+					// Shown in labels: sin(2 x) and x^3 rather than sin((2) x) and x^(3).
+					const objectWritten = (writtenSeq ? put(writtenSeq.args[0], v) : object).replace(
+						/(^|[^A-Za-z0-9_.)])\((\d+(?:\.\d+)?)\)(?![\d.(A-Za-z_])/g,
+						"$1$2"
+					);
+					const items = this.parseLineOrSeq(object + tail, index, isDark, ctx, objectWritten + tail, budget);
+					out.push(...items);
+				} catch (err) {
+					firstError ??= err;
+				}
+			}
+		} finally {
+			if (had) ctx.scope[name] = previous;
+			else delete ctx.scope[name];
+		}
+		if (out.length === 0 && firstError) {
+			throw new Error(`${name} = ${this.formatValue(from)}: ${(firstError as Error).message}`);
+		}
+		for (const item of out) {
+			item.inSeq = true;
+			item.seqLegend = undefined;
+		}
+		if (out[0]) out[0].seqLegend = legend;
+		return out;
 	}
 
 	private parseLine(line: string, index: number, isDark: boolean, ctx: BlockContext, written = line): ParsedItem {
@@ -1970,7 +2066,10 @@ export default class QuickPlotPlugin extends Plugin {
 		} catch {
 			// no hints
 		}
-		const fns = denominators.slice(0, 12).flatMap((d) => {
+		// Denominators with the index of a sum (1/(x - k)) have no value of their own.
+		const indices = seriesIndexNames(expr);
+		const usesIndex = (d: string) => [...indices].some((k) => new RegExp(`(^|[^A-Za-z0-9_])${k}([^A-Za-z0-9_]|$)`).test(d));
+		const fns = denominators.filter((d) => !usesIndex(d)).slice(0, 12).flatMap((d) => {
 			try {
 				const fn = this.compileFast(d, ctx);
 				return [(x: number) => this.safeEval(fn, { x }) ?? NaN];
@@ -1991,7 +2090,9 @@ export default class QuickPlotPlugin extends Plugin {
 
 	/** Applies the block's prime notation (f'(x) → f__d(x)) and the usual shorthand rewriting. */
 	private prepare(expr: string, ctx: BlockContext): string {
-		return this.explicitProducts(this.normalizeExpression(this.rewritePrimes(expr, ctx)), ctx);
+		// sum(term, k: a..b) → __sum(term, k, a, b) first, before its ".." and ":" meet the other rewrites.
+		const series = rewriteSeries(expr);
+		return this.explicitProducts(this.normalizeExpression(this.rewritePrimes(series, ctx)), ctx);
 	}
 
 	/**
@@ -2001,9 +2102,12 @@ export default class QuickPlotPlugin extends Plugin {
 	 */
 	private explicitProducts(expr: string, ctx: BlockContext): string {
 		if (!expr.includes("(")) return expr;
+		// Indices of sums are numbers inside them: k (x + 1) is a product.
+		const indices = expr.includes("__") ? seriesIndexNames(expr) : null;
 		return expr.replace(/[A-Za-z_][A-Za-z0-9_]*(?=\s*\()/g, (name: string, offset: number) => {
 			// Part of a number or a longer token (1e5, a.b): not a name of its own.
 			if (offset > 0 && /[A-Za-z0-9_.]/.test(expr[offset - 1])) return name;
+			if (indices?.has(name)) return `${name} *`;
 			const bound = ctx.scope[name];
 			if (typeof bound === "function" || ctx.defs.has(name)) return name;
 			const value = typeof bound === "number" || PLOT_VALUE_NAMES.has(name);
@@ -2022,7 +2126,7 @@ export default class QuickPlotPlugin extends Plugin {
 	 */
 	private compileFast(prepared: string, ctx: BlockContext, sensitive = false): EvalFunction {
 		const node = parse(prepared);
-		const fn: FastEvalFunction = this.bindScope(node.compile(), ctx);
+		const fn: FastEvalFunction = this.bindScope(compileWithSeries(node), ctx);
 		const real = nativeReal(node, ctx.scope, { functions: SCOPE_OVERRIDES, sensitive });
 		if (real) fn.real = real;
 		fn.makeComplex = () => nativeComplex(node, ctx.scope, SCOPE_OVERRIDES);
@@ -2033,7 +2137,7 @@ export default class QuickPlotPlugin extends Plugin {
 	private bindScope(fn: EvalFunction, ctx: BlockContext): EvalFunction {
 		return {
 			evaluate: (s?: Record<string, unknown>): unknown =>
-				fn.evaluate(new LayeredScope([s ?? {}, ctx.scope, SCOPE_OVERRIDES])) as unknown,
+				fn.evaluate(new LayeredScope([s ?? {}, ctx.scope, SCOPE_OVERRIDES, SERIES_SCOPE])) as unknown,
 		};
 	}
 
@@ -2120,7 +2224,7 @@ export default class QuickPlotPlugin extends Plugin {
 	private registerFunction(name: string, param: string, body: string, ctx: BlockContext) {
 		const prepared = this.prepare(body, ctx);
 		const node = parse(prepared);
-		const compiled = node.compile();
+		const compiled = compileWithSeries(node);
 		ctx.defs.set(name, { param, body: node });
 		// Real arguments: a native body when the formula allows (sensitive, because the caller
 		// may turn a complex value back into a real one, as in abs(f(x))).
@@ -2139,7 +2243,7 @@ export default class QuickPlotPlugin extends Plugin {
 					local[param] = prev;
 				}
 			}
-			return compiled.evaluate(new LayeredScope([{ [param]: arg }, ctx.scope, SCOPE_OVERRIDES])) as unknown;
+			return compiled.evaluate(new LayeredScope([{ [param]: arg }, ctx.scope, SCOPE_OVERRIDES, SERIES_SCOPE])) as unknown;
 		};
 	}
 

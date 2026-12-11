@@ -8,13 +8,26 @@
 // and the block's own functions into a tree of JS closures. Anything else (matrices,
 // units, strings, complex constants…) is not translated, and the caller keeps using mathjs.
 //
+// Sums and products (`__sum(term, k, a, b)`, see series.ts) run as loops: the index is a
+// variable cell, and the parts of the term that don't use it are computed once per
+// evaluation instead of once per term.
+//
 // Two ways back to mathjs keep results and errors identical to it:
 // - NATIVE_FALLBACK: a variable is not a plain number (a complex z, a function, missing),
 //   so the formula as a whole is better evaluated by mathjs from now on.
 // - POINT_FALLBACK: only this evaluation needs mathjs, e.g. sqrt(x) at x < 0 under abs(),
 //   where mathjs would go through a complex number and come back real.
 
-import { ceil as mCeil, fix as mFix, floor as mFloor, gamma as mGamma, mod as mMod, round as mRound, type MathNode } from "mathjs";
+import {
+	ceil as mCeil,
+	factorial as mFactorial,
+	fix as mFix,
+	floor as mFloor,
+	gamma as mGamma,
+	mod as mMod,
+	round as mRound,
+	type MathNode,
+} from "mathjs";
 
 /** Thrown when a native function cannot answer exactly like mathjs would. */
 class NativeFallback extends Error {
@@ -56,6 +69,30 @@ const CONSTANTS: Record<string, number> = {
 	NaN: NaN,
 };
 
+/** A sum or product with more terms than this is refused (as in series.ts). */
+const MAX_SERIES_TERMS = 100000;
+
+/**
+ * Number of index values a, a + 1, … up to b (b included up to rounding); 0 if b < a,
+ * -1 if a bound is NaN. The same function as in series.ts, fastcomplex.ts and calculus.ts.
+ */
+export function seriesCount(a: number, b: number): number {
+	if (Number.isNaN(a) || Number.isNaN(b)) return -1;
+	if (!Number.isFinite(a) || !Number.isFinite(b)) throw new Error("sum and prod need finite bounds");
+	const span = b - a + 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+	if (span < 0) return 0;
+	const count = Math.floor(span) + 1;
+	if (count > MAX_SERIES_TERMS) throw new Error(`sum and prod take at most ${MAX_SERIES_TERMS} terms`);
+	return count;
+}
+
+const FACTORIALS: number[] = [];
+/** n! as mathjs gives it (gamma(n + 1)); whole numbers from a table, as in sum(x^k/k!, ...). */
+export function factorial(n: number): number {
+	if (Number.isInteger(n) && n >= 0 && n <= 170) return (FACTORIALS[n] ??= mFactorial<number>(n));
+	return mFactorial<number>(n);
+}
+
 const fallback = (): never => {
 	throw NATIVE_FALLBACK;
 };
@@ -96,6 +133,7 @@ const UNARY: Record<string, (x: number) => number> = {
 	round: num1(mRound),
 	fix: num1(mFix),
 	gamma: num1(mGamma),
+	factorial,
 };
 
 /** Where mathjs' number version of a function returns a complex number instead. */
@@ -157,7 +195,7 @@ const COMPARE: Record<string, (a: number, b: number) => boolean> = {
 export function nativeReal(node: MathNode, blockScope: Record<string, unknown>, opts: NativeOptions = {}): NativeFn | null {
 	try {
 		const ids = subtreeIds(node);
-		const b = new Builder(blockScope, opts.functions ?? {}, ids, repeatedSubtrees(node, ids));
+		const b = new Builder(blockScope, opts.functions ?? {}, ids, repeatedSubtrees(node, ids), freeSymbols(node));
 		const fn = b.build(node, opts.sensitive === true);
 		// A comparison as the whole formula: mathjs answers true/false, which is not a value to plot.
 		if (b.isBool(fn)) return null;
@@ -261,6 +299,48 @@ function children(n: Node): MathNode[] {
 	}
 }
 
+/** A sum or product call __sum(term, k, a, b) / __prod(...) with a plain index. */
+function isSeries(n: Node): boolean {
+	if (n.type !== "FunctionNode") return false;
+	const name = (n.fn as Node | undefined)?.name;
+	return (name === "__sum" || name === "__prod") && n.args?.length === 4 && n.args[1].type === "SymbolNode";
+}
+
+/** Names of the variables each subtree reads (a sum's index counts only outside the sum). */
+function freeSymbols(root: MathNode): Map<MathNode, ReadonlySet<string>> {
+	const out = new Map<MathNode, ReadonlySet<string>>();
+	const visit = (n: MathNode): ReadonlySet<string> => {
+		const t = n as Node;
+		let names: Set<string>;
+		if (t.type === "SymbolNode") names = new Set([t.name as string]);
+		else if (isSeries(t)) {
+			const [term, index, lo, hi] = t.args as MathNode[];
+			names = new Set([...visit(lo), ...visit(hi)]);
+			const own = (index as Node).name;
+			for (const name of visit(term)) if (name !== own) names.add(name);
+		} else {
+			names = new Set();
+			for (const child of children(t)) for (const name of visit(child)) names.add(name);
+		}
+		out.set(n, names);
+		return names;
+	};
+	visit(root);
+	return out;
+}
+
+/** Node kinds worth caching: they compute something. */
+const COMPOUND = new Set(["OperatorNode", "FunctionNode", "ConditionalNode", "RelationalNode"]);
+
+/** The index of a sum or product while its term runs: a cell the loop writes. */
+interface Binder {
+	name: string;
+	v: number;
+	/** Changes whenever v does (and when the loop ends), so cached values that used v expire. */
+	version: number;
+	uid: number;
+}
+
 class Unsupported extends Error {}
 
 const has = (table: object, key: string): boolean => Object.getOwnPropertyDescriptor(table, key) !== undefined;
@@ -289,6 +369,13 @@ class Builder {
 	private ids: Map<MathNode, number>;
 	private repeated: Set<number>;
 	private cached = new Map<string, NativeFn>();
+	private free: Map<MathNode, ReadonlySet<string>>;
+	/** Indices of the sums and products around the node being built, innermost last. */
+	private binders: Binder[] = [];
+	private lastUid = 0;
+	private lastVersion = 0;
+	/** Building inside a subtree cached as a whole: its parts need no cache of their own. */
+	private inCached = false;
 	usesCache = false;
 	/** The evaluation running now; cached values from other generations are stale. */
 	generation = 0;
@@ -298,12 +385,29 @@ class Builder {
 		block: Record<string, unknown>,
 		functions: Record<string, (...args: never[]) => unknown>,
 		ids: Map<MathNode, number>,
-		repeated: Set<number>
+		repeated: Set<number>,
+		free: Map<MathNode, ReadonlySet<string>>
 	) {
 		this.block = block;
 		this.functions = functions;
 		this.ids = ids;
 		this.repeated = repeated;
+		this.free = free;
+	}
+
+	/** The indices `node` reads, innermost first (an inner index hides an outer one of the same name). */
+	private boundRefs(node: MathNode): Binder[] {
+		const free = this.free.get(node);
+		if (!free || free.size === 0 || this.binders.length === 0) return [];
+		const out: Binder[] = [];
+		const seen = new Set<string>();
+		for (let i = this.binders.length - 1; i >= 0; i--) {
+			const b = this.binders[i];
+			if (seen.has(b.name)) continue;
+			seen.add(b.name);
+			if (free.has(b.name)) out.push(b);
+		}
+		return out;
 	}
 
 	isBool(fn: NativeFn): boolean {
@@ -332,31 +436,138 @@ class Builder {
 		return fn;
 	}
 
-	/** `sensitive`: a complex intermediate value could become real again above this node. */
+	/**
+	 * `sensitive`: a complex intermediate value could become real again above this node.
+	 *
+	 * Two kinds of subexpressions are computed once and then read from a cache: repeated ones
+	 * (the same formula several times, as after `let`), and, in the term of a sum or product,
+	 * those that don't use its index (hoisted out of the loop). A cached value holds for the
+	 * current evaluation and, if it uses indices of sums around it, until the innermost of
+	 * them changes.
+	 */
 	build(node: MathNode, sensitive: boolean): NativeFn {
-		if (this.repeated.size > 0 && node.type !== "ParenthesisNode") {
-			const id = this.ids.get(node);
-			if (id !== undefined && this.repeated.has(id)) {
-				const slot = `${sensitive ? "s" : "n"}${id}`;
-				const done = this.cached.get(slot);
-				if (done) return done;
-				const inner = this.buildNode(node, sensitive);
-				if (this.consts.has(inner)) return inner;
-				let gen = -1;
-				let value = 0;
-				const fn: NativeFn = (s) => {
+		if (node.type === "ParenthesisNode") return this.buildNode(node, sensitive);
+		const id = this.ids.get(node);
+		const repeated = id !== undefined && this.repeated.has(id);
+		const top = this.binders[this.binders.length - 1];
+		if (!repeated && (top === undefined || this.inCached || !COMPOUND.has(node.type))) {
+			return this.buildNode(node, sensitive);
+		}
+		const refs = this.boundRefs(node);
+		const loopInvariant = top !== undefined && !refs.includes(top);
+		if (!repeated && !loopInvariant) return this.buildNode(node, sensitive);
+
+		// Equal subtrees share a slot only if their indices are the same variables.
+		const slot = `${sensitive ? "s" : "n"}${id}${refs.length ? "@" + refs.map((r) => r.uid).join(".") : ""}`;
+		if (repeated) {
+			const done = this.cached.get(slot);
+			if (done) return done;
+		}
+		const wasCached = this.inCached;
+		// The parts of a cached subtree are computed only when it is; they don't need caches
+		// of their own, unless they are hoisted from a loop inside it (see series).
+		if (loopInvariant) this.inCached = true;
+		let inner: NativeFn;
+		try {
+			inner = this.buildNode(node, sensitive);
+		} finally {
+			this.inCached = wasCached;
+		}
+		if (this.consts.has(inner)) return inner;
+		const dep = refs[0];
+		let gen = -1;
+		let ver = -1;
+		let value = 0;
+		const fn: NativeFn = dep
+			? (s) => {
+					if (gen === this.generation && ver === dep.version) return value;
+					value = inner(s);
+					gen = this.generation;
+					ver = dep.version;
+					return value;
+				}
+			: (s) => {
 					if (gen === this.generation) return value;
 					value = inner(s);
 					gen = this.generation;
 					return value;
 				};
-				if (this.isBool(inner)) this.bools.add(fn);
-				this.cached.set(slot, fn);
-				this.usesCache = true;
-				return fn;
+		if (this.isBool(inner)) this.bools.add(fn);
+		if (repeated) this.cached.set(slot, fn);
+		this.usesCache = true;
+		return fn;
+	}
+
+	/**
+	 * __sum(term, k, a, b) and __prod(...): a loop over k = a, a + 1, … ≤ b. The index is a
+	 * cell; parts of the term without k are cached once per evaluation (see build).
+	 */
+	private series(product: boolean, nodes: MathNode[], sensitive: boolean): NativeFn {
+		const index = (nodes[1] as Node).name as string;
+		const lo = this.build(nodes[2], true);
+		const hi = this.build(nodes[3], true);
+		const binder: Binder = { name: index, v: 0, version: 0, uid: ++this.lastUid };
+		const wasCached = this.inCached;
+		this.binders.push(binder);
+		// A loop inside a cached subtree: its own invariant parts are worth hoisting again.
+		this.inCached = false;
+		let term: NativeFn;
+		try {
+			term = this.build(nodes[0], sensitive);
+		} finally {
+			this.binders.pop();
+			this.inCached = wasCached;
+		}
+		const next = () => ++this.lastVersion;
+		const loop: NativeFn = product
+			? (s) => {
+					const a = lo(s);
+					const count = seriesCount(a, hi(s));
+					if (count < 0) return NaN;
+					// A recursive user function may run this loop again inside a term: put the
+					// outer index back afterwards.
+					const saved = binder.v;
+					let acc = 1;
+					try {
+						for (let i = 0; i < count; i++) {
+							binder.v = a + i;
+							binder.version = next();
+							acc *= term(s);
+						}
+					} finally {
+						binder.v = saved;
+						binder.version = next();
+					}
+					return acc;
+				}
+			: (s) => {
+					const a = lo(s);
+					const count = seriesCount(a, hi(s));
+					if (count < 0) return NaN;
+					const saved = binder.v;
+					let acc = 0;
+					try {
+						for (let i = 0; i < count; i++) {
+							binder.v = a + i;
+							binder.version = next();
+							acc += term(s);
+						}
+					} finally {
+						binder.v = saved;
+						binder.version = next();
+					}
+					return acc;
+				};
+		// Fixed bounds and a term of the index alone (sum(1/k^2, k: 1..50)): computed once, here.
+		const termNames = this.free.get(nodes[0]) ?? new Set<string>();
+		if (this.consts.has(lo) && this.consts.has(hi) && [...termNames].every((name) => name === index)) {
+			try {
+				return this.constant(loop({}));
+			} catch {
+				return loop;
 			}
 		}
-		return this.buildNode(node, sensitive);
+		return loop;
 	}
 
 	private buildNode(node: MathNode, sensitive: boolean): NativeFn {
@@ -374,6 +585,10 @@ class Builder {
 			}
 			case "SymbolNode": {
 				const name = n.name as string;
+				for (let i = this.binders.length - 1; i >= 0; i--) {
+					const binder = this.binders[i];
+					if (binder.name === name) return () => binder.v;
+				}
 				const constant = has(CONSTANTS, name) ? CONSTANTS[name] : undefined;
 				return (s) => {
 					const v = s[name];
@@ -442,6 +657,7 @@ class Builder {
 			const [a] = args;
 			if (op === "unaryMinus") return this.fold(args, (s) => -a(s));
 			if (op === "unaryPlus") return a;
+			if (op === "factorial") return this.fold(args, (s) => factorial(a(s)));
 			throw new Unsupported();
 		}
 		if (args.length === 2) {
@@ -487,6 +703,7 @@ class Builder {
 		const name = fnNode.name as string;
 		const nodes = n.args ?? [];
 		const block = this.block;
+		if (isSeries(n) && block[name] === undefined) return this.series(name === "__prod", nodes, sensitive);
 
 		// The block's own functions (f(x) = ..., piecewise helpers, f'), and names not known
 		// here that may be defined further down the block: looked up when called.

@@ -152,6 +152,21 @@ text(0, 4, "at $x = 1$: $y = \val{a, 1}$") [above]
 - **Labels anywhere:** `at: (x, y)` puts the label of any line at a point, with the same sides. Here `at: (1, a)` keeps the label on the curve as $a$ changes.
 - **Decimals:** `\val{a, 2}` shows 2 decimals, so the text keeps its width while it changes.
 
+### Sums, products and sequences
+
+`sum(term, k: a..b)` and `prod(term, k: a..b)` work in every formula, and `seq(object, n: a..b)` draws an object for each `n`:
+
+```plot
+n = 8 [slider: 1..40, step: 1, play]
+range: [-1, 10, -1.2, 1.2]
+sum(sin((2k - 1) x)/(2k - 1), k: 1..n)   // Fourier series of a square wave
+seq((k, 1/(2k - 1)), k: 1..n) [red]      // its coefficients, one point each
+```
+
+- **Fast:** sums run natively, about as fast as writing the terms out.
+- **Calculus:** derivatives, tangents and Taylor polynomials of sums are exact.
+- **Objects:** `seq` repeats any line (points, curves, text, tangents) with one color and one legend entry; `\val{n}` in its label shows each object's `n`.
+
 ## Calculus and analysis
 
 Name a function with `f(x) = ...` and use it in later lines. Derivatives are computed exactly (power-series arithmetic), not by finite differences.

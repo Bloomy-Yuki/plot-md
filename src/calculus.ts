@@ -48,6 +48,42 @@ const CONSTANTS: Record<string, number> = {
 	phi: (1 + Math.sqrt(5)) / 2,
 };
 
+/** A sum or product with more terms than this is refused (as in series.ts). */
+const MAX_SERIES_TERMS = 100000;
+
+/**
+ * Number of index values a, a + 1, … up to b (b included up to rounding); 0 if b < a,
+ * -1 if a bound is NaN. The same function as in series.ts, fastfn.ts and fastcomplex.ts.
+ */
+export function seriesCount(a: number, b: number): number {
+	if (Number.isNaN(a) || Number.isNaN(b)) return -1;
+	if (!Number.isFinite(a) || !Number.isFinite(b)) throw new Error("sum and prod need finite bounds");
+	const span = b - a + 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+	if (span < 0) return 0;
+	const count = Math.floor(span) + 1;
+	if (count > MAX_SERIES_TERMS) throw new Error(`sum and prod take at most ${MAX_SERIES_TERMS} terms`);
+	return count;
+}
+
+/** n! for whole n from 0 to 170 (mathjs' value); other arguments have no rule here. */
+function factorialOf(v: number): number {
+	if (!Number.isInteger(v) || v < 0 || v > 170) throw new UnsupportedError(`factorial of ${v}`);
+	let f = 1;
+	for (let i = 2; i <= v; i++) f *= i;
+	return f;
+}
+
+/** Functions of constants only (an index k, a parameter): their value, no series rule needed. */
+const OF_CONSTANTS: Record<string, (...v: number[]) => number> = {
+	factorial: factorialOf,
+	floor: Math.floor,
+	ceil: Math.ceil,
+	round: Math.round,
+	fix: Math.trunc,
+	sign: Math.sign,
+	mod: (a, b) => (b === 0 ? a : a - b * Math.floor(a / b)),
+};
+
 function constant(c: number, n: number): Series {
 	const s = new Float64Array(n + 1);
 	s[0] = c;
@@ -276,6 +312,11 @@ function evalSeries(
 					return scale(args[0], -1);
 				case "unaryPlus":
 					return args[0];
+				case "factorial":
+				case "mod":
+					// k! and k % 2 inside a sum: constants as far as x is concerned.
+					if (args.every(isConstant)) return constant(OF_CONSTANTS[nodeName(node)](...args.map((a) => a[0])), n);
+					throw new UnsupportedError(`operator ${node.op ?? nodeName(node)}`);
 				case "pow": {
 					const [base, ex] = args;
 					if (isConstant(ex)) return powConst(base, ex[0]);
@@ -288,6 +329,23 @@ function evalSeries(
 		case "FunctionNode": {
 			const name = nodeName(node);
 			const rawArgs = node.args ?? [];
+			if ((name === "__sum" || name === "__prod") && rawArgs.length === 4 && rawArgs[1].type === "SymbolNode") {
+				// sum(term, k: a..b): the series of the terms, with k a constant in each.
+				const lo = evalSeries(rawArgs[2], env, ctx, n, depth);
+				const hi = evalSeries(rawArgs[3], env, ctx, n, depth);
+				if (!isConstant(lo) || !isConstant(hi)) throw new UnsupportedError("bounds of a sum that change with x");
+				const count = seriesCount(lo[0], hi[0]);
+				const product = name === "__prod";
+				if (count < 0) return constant(NaN, n);
+				const inner = new Map(env);
+				let acc = constant(product ? 1 : 0, n);
+				for (let i = 0; i < count; i++) {
+					inner.set(rawArgs[1].name ?? "", constant(lo[0] + i, n));
+					const term = evalSeries(rawArgs[0], inner, ctx, n, depth);
+					acc = product ? mul(acc, term) : add(acc, term);
+				}
+				return acc;
+			}
 			const def = ctx.defs.get(name);
 			if (def) {
 				if (rawArgs.length !== 1) throw new UnsupportedError(`${name} takes one argument`);
@@ -306,6 +364,9 @@ function evalSeries(
 			}
 			const f = UNARY[name];
 			if (f && args.length === 1) return f(args[0]);
+			if (Object.prototype.hasOwnProperty.call(OF_CONSTANTS, name) && args.length >= 1 && args.every(isConstant)) {
+				return constant(OF_CONSTANTS[name](...args.map((a) => a[0])), n);
+			}
 			throw new UnsupportedError(`function ${name}`);
 		}
 		default:

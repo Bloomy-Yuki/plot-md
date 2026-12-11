@@ -504,3 +504,29 @@ sin(x) ["\val{x}"]
 text(1, 2, nope)
 text(0, 0, "$2\pi \approx \val{2 pi, 3}$")
 ```
+
+**45. Sums, products and sequences.** First: with $n = 10$ a blue square-wave approximation with small overshoots at the jumps, and a dashed curve that follows $e^x$ on the left and leaves the window on the right; drag $n$ or press ▶ and the wave gets squarer. The title shows $\sum_{k=1}^{10} k^2 = 385$ and $10! = 3628800$. Second: six red points on the y-axis at $0, 1, 3, 6, 10, 15$ (the triangular numbers), five orange points $(n, 1/n)$ labelled $a_1 \dots a_5$ (the point $n = 0$ is left out, with no error), three sine curves with their own labels $\sin(1 x)$, $\sin(2 x)$, $\sin(3 x)$ and a 3×2 grid of gray points, with one legend entry per line. Third: red error lines for a missing upper bound, $x$ as an index, too many terms, an unknown name in a seq, and too many objects.
+
+```plot
+n = 10 [slider: 1..50, step: 1, play]
+title: $\sum_{k=1}^{10} k^2 = \val{sum(k^2, k: 1..10)}$, $10! = \val{prod(k, k: 1..10)}$
+range: [-6, 6, -2, 4]
+sum(sin((2k - 1) x)/(2k - 1), k: 1..n)
+sum(x^k/k!, k: 0..n) [dashed]
+```
+
+```plot
+range: [-1, 7, -2, 16]
+seq((0,sum(k,k:0..n)),n:0..5) [red]
+seq((n, 1/n), n: 0..5) [orange, "$a_{\val{n}}$"]
+seq(sin(n x), n: 1..3) [label]
+seq(seq((4 + m/2, 10 + n), m: 1..3), n: 1..2) [gray]
+```
+
+```plot
+sum(k, k: 1..)
+sum(x, x: 1..3)
+sum(k, k: 1..1e7)
+seq((n, q), n: 1..3)
+seq((n, n), n: 1..5000)
+```
