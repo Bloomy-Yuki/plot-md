@@ -1989,15 +1989,29 @@ export default class QuickPlotPlugin extends Plugin {
 			if (!pieces) continue;
 			const source = piecewiseToConditional(pieces);
 			// Sensitive: the helper's value may be used inside abs(…) and the like (see fastfn.ts).
-			const compiled = this.compileFast(this.prepare(source, ctx), ctx, true);
+			const prepared = this.prepare(source, ctx);
+			const compiled = this.compileFast(prepared, ctx, true);
 			// Pass on only the variables the pieces use (x, y, t), so a y-free piece works in
 			// a function of x, a t-only piece in a parametric curve, and both in heatmaps.
 			const used = new Set(
-				(parse(this.prepare(source, ctx)) as unknown as { filter(cb: (n: { type: string; name?: string }) => boolean): { name?: string }[] })
+				(parse(prepared) as unknown as { filter(cb: (n: { type: string; name?: string }) => boolean): { name?: string }[] })
 					.filter((n) => n.type === "SymbolNode")
-					.map((n) => n.name)
+					.map((n) => n.name as string)
 			);
-			const vars = ["x", "y", "t"].filter((v) => used.has(v));
+			// Names the block doesn't know are values of the surrounding formula: the index of a
+			// sum around the braces (sum({x < 0: k, 1}, k: 1..n)). They are passed on too, so the
+			// helper sees the index at each step. Indices of sums inside the braces stay local.
+			const inner = seriesIndexNames(prepared);
+			const outer = [...used].filter(
+				(n) =>
+					!["x", "y", "t"].includes(n) &&
+					!inner.has(n) &&
+					!(n in ctx.scope) &&
+					builtin(n) === undefined &&
+					!(n in SCOPE_OVERRIDES) &&
+					!["__sum", "__prod", "__series"].includes(n)
+			);
+			const vars = ["x", "y", "t"].filter((v) => used.has(v)).concat(outer);
 			const name = `__pw${(ctx.pieces = (ctx.pieces ?? 0) + 1)}`;
 			// One scope object per helper, refilled on each call (arguments are evaluated before).
 			const local: Record<string, unknown> = {};
@@ -2170,12 +2184,28 @@ export default class QuickPlotPlugin extends Plugin {
 	 */
 	private evalAt(fn: EvalFunction, scope: Record<string, unknown>): unknown {
 		const fast = fn as FastEvalFunction;
+		let pointFallback = false;
 		if (fast.real) {
 			try {
 				return fast.real(scope);
 			} catch (err) {
 				if (err === NATIVE_FALLBACK) fast.real = undefined;
-				else if (err !== POINT_FALLBACK) throw err;
+				else if (err === POINT_FALLBACK) pointFallback = true;
+				else throw err;
+			}
+		}
+		// Complex steps or a complex value (a piecewise part like {x < 0: exp(i k x), 0} inside a
+		// sum): the native complex evaluator, which gives mathjs' values and its Complex class.
+		// It is built only once real evaluation has failed, so plain real formulas never pay for it.
+		if (!fast.real || pointFallback) {
+			if (fast.complex === undefined) fast.complex = fast.makeComplex?.() ?? null;
+			if (fast.complex) {
+				try {
+					return fast.complex(scope);
+				} catch (err) {
+					if (err === COMPLEX_FALLBACK) fast.complex = null;
+					else if (err !== COMPLEX_POINT_FALLBACK) throw err;
+				}
 			}
 		}
 		return fn.evaluate(scope);
@@ -2372,7 +2402,8 @@ export default class QuickPlotPlugin extends Plugin {
 		const node = parse(this.prepare(body, ctx, new Set(params)));
 		// Names the formula can't know: a typo, or x and y, which have no value here.
 		const known = (n: string) =>
-			params.includes(n) || n in ctx.scope || builtin(n) !== undefined || n === "__series";
+			// __sum and __prod: sum(…) and prod(…) after rewriteSeries (see series.ts).
+			params.includes(n) || n in ctx.scope || builtin(n) !== undefined || n === "__series" || n === "__sum" || n === "__prod";
 		const indices = seriesIndexNames(node.toString());
 		const unknown = (node as unknown as { filter(cb: (n: { type: string; name?: string }) => boolean): Array<{ name?: string }> })
 			.filter((n) => n.type === "SymbolNode")
@@ -2911,21 +2942,24 @@ export default class QuickPlotPlugin extends Plugin {
 
 	private safeEval(fn: EvalFunction, scope: Record<string, number>): number | null {
 		const fast = fn as FastEvalFunction;
+		let pointFallback = false;
 		if (fast.real) {
 			try {
 				const v = fast.real(scope);
 				return Number.isFinite(v) ? v : null;
 			} catch (err) {
 				// A variable is not a plain number here (complex, function, undefined):
-				// mathjs from now on, so the result and any error match it. At a point where
-				// mathjs would pass through a complex number: mathjs for this point only.
+				// the complex evaluator or mathjs from now on, so the result and any error match
+				// mathjs. At a point where mathjs would pass through a complex number (sqrt(x) at
+				// x < 0 under abs, a sequence with complex values): the same for this point only.
 				if (err === NATIVE_FALLBACK) fast.real = undefined;
-				else if (err !== POINT_FALLBACK) return null;
+				else if (err === POINT_FALLBACK) pointFallback = true;
+				else return null;
 			}
 		}
 		// Real points of a formula with complex steps (abs(zeta(x + y i))): the native complex
 		// evaluator, which gives mathjs' values. Only a plain number counts, as with mathjs.
-		if (!fast.real) {
+		if (!fast.real || pointFallback) {
 			if (fast.complex === undefined) fast.complex = fast.makeComplex?.() ?? null;
 			if (fast.complex) {
 				try {

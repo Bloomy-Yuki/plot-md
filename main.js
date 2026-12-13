@@ -64825,11 +64825,16 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       const pieces = parsePiecewise(body.slice(start, end));
       if (!pieces) continue;
       const source = piecewiseToConditional(pieces);
-      const compiled = this.compileFast(this.prepare(source, ctx), ctx, true);
+      const prepared = this.prepare(source, ctx);
+      const compiled = this.compileFast(prepared, ctx, true);
       const used = new Set(
-        parse3(this.prepare(source, ctx)).filter((n) => n.type === "SymbolNode").map((n) => n.name)
+        parse3(prepared).filter((n) => n.type === "SymbolNode").map((n) => n.name)
       );
-      const vars = ["x", "y", "t"].filter((v) => used.has(v));
+      const inner = seriesIndexNames(prepared);
+      const outer = [...used].filter(
+        (n) => !["x", "y", "t"].includes(n) && !inner.has(n) && !(n in ctx.scope) && builtin(n) === void 0 && !(n in SCOPE_OVERRIDES) && !["__sum", "__prod", "__series"].includes(n)
+      );
+      const vars = ["x", "y", "t"].filter((v) => used.has(v)).concat(outer);
       const name324 = `__pw${ctx.pieces = (ctx.pieces ?? 0) + 1}`;
       const local = {};
       ctx.scope[name324] = (...args) => {
@@ -64971,12 +64976,25 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
    */
   evalAt(fn, scope) {
     const fast = fn;
+    let pointFallback = false;
     if (fast.real) {
       try {
         return fast.real(scope);
       } catch (err) {
         if (err === NATIVE_FALLBACK) fast.real = void 0;
-        else if (err !== POINT_FALLBACK) throw err;
+        else if (err === POINT_FALLBACK) pointFallback = true;
+        else throw err;
+      }
+    }
+    if (!fast.real || pointFallback) {
+      if (fast.complex === void 0) fast.complex = fast.makeComplex?.() ?? null;
+      if (fast.complex) {
+        try {
+          return fast.complex(scope);
+        } catch (err) {
+          if (err === COMPLEX_FALLBACK) fast.complex = null;
+          else if (err !== COMPLEX_POINT_FALLBACK) throw err;
+        }
       }
     }
     return fn.evaluate(scope);
@@ -65141,7 +65159,10 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     );
     const body = shifted.size > 0 ? substitute(def.body, shifted, isFunction2) : def.body;
     const node = parse3(this.prepare(body, ctx, new Set(params)));
-    const known = (n) => params.includes(n) || n in ctx.scope || builtin(n) !== void 0 || n === "__series";
+    const known = (n) => (
+      // __sum and __prod: sum(…) and prod(…) after rewriteSeries (see series.ts).
+      params.includes(n) || n in ctx.scope || builtin(n) !== void 0 || n === "__series" || n === "__sum" || n === "__prod"
+    );
     const indices = seriesIndexNames(node.toString());
     const unknown = node.filter((n) => n.type === "SymbolNode").map((n) => n.name ?? "").find((n) => !known(n) && !indices.has(n) && !(n in SCOPE_OVERRIDES));
     if (unknown !== void 0) {
@@ -65601,16 +65622,18 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
   }
   safeEval(fn, scope) {
     const fast = fn;
+    let pointFallback = false;
     if (fast.real) {
       try {
         const v = fast.real(scope);
         return Number.isFinite(v) ? v : null;
       } catch (err) {
         if (err === NATIVE_FALLBACK) fast.real = void 0;
-        else if (err !== POINT_FALLBACK) return null;
+        else if (err === POINT_FALLBACK) pointFallback = true;
+        else return null;
       }
     }
-    if (!fast.real) {
+    if (!fast.real || pointFallback) {
       if (fast.complex === void 0) fast.complex = fast.makeComplex?.() ?? null;
       if (fast.complex) {
         try {
