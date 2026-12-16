@@ -333,8 +333,8 @@ function isImpureCall(n: Node): boolean {
 function impureSubtrees(root: MathNode): ReadonlySet<MathNode> {
 	const out = new Set<MathNode>();
 	const visit = (n: MathNode): boolean => {
-		let impure = isImpureCall(n as Node);
-		for (const child of children(n as Node)) if (visit(child)) impure = true;
+		let impure = isImpureCall(n);
+		for (const child of children(n)) if (visit(child)) impure = true;
 		if (impure) out.add(n);
 		return impure;
 	};
