@@ -44,6 +44,7 @@ Each line gets its own color, and the colors adapt to light and dark themes. Hov
 - [Functions of two variables](#functions-of-two-variables)
 - [Complex functions](#complex-functions)
 - [Sliders and animation](#sliders-and-animation)
+- [Random numbers](#random-numbers)
 - [Styling: the `[...]` modifiers](#styling-the--modifiers)
 - [Block options](#block-options)
 - [Settings](#settings)
@@ -343,6 +344,34 @@ grid: off
 heatmap(fade(min(abs(s), abs(s - 5))) psi2(2, 0) / 8.328 + fade(abs(s - 1)) psi2(3, 0) / 75.69 + fade(abs(s - 2)) psi2(2, 1) / 34.12 + fade(abs(s - 3)) psi2(3, 2) / 3110 + fade(abs(s - 4)) psi2(1, 0) / 0.9017) [range: 0..1]
 ```
 
+## Random numbers
+
+`random()`, `random(min, max)`, `randomInt(min, max)` and `randn(mean, sd)` give new numbers in every frame, so an animation gets fresh numbers at every tick. A cloud of 200 normally distributed points, redrawn as the slider plays:
+
+```plot
+range: [-4, 4, -3, 3]
+aspect: equal
+k = 0 [slider: 0..100, step: 1, play]
+seq((randn(), randn()), n: 1..200) [blue]
+```
+
+`noise(n)` and `gnoise(n)` are fixed numbers for each `n` (uniform and normal). With them, a random walk keeps its earlier steps while it grows, one dot per tick:
+
+```plot
+seed: 162
+range: [-12, 12, -8, 8]
+aspect: equal
+N = 0 [slider: 0..300, step: 1, play, duration: 15s]
+X(n) = X(n - 1) + cos(2pi noise(n)), X(0) = 0
+Y(n) = Y(n - 1) + sin(2pi noise(n)), Y(0) = 0
+seq((X(n), Y(n)), n: 0..N) [blue]
+(X(N), Y(N)) [red]
+```
+
+- **Repeatable:** the same slider position always shows the same frame, and a saved GIF or video shows the same numbers as the note.
+- **Seed:** `seed: 162` gives the same walk every time the note is opened. Without it, every opening gives a new one.
+- **Fast:** heatmaps of noise, `heatmap(noise(floor(x), floor(y)))`, are evaluated natively.
+
 ## Styling: the `[...]` modifiers
 
 Put modifiers in square brackets at the end of a line, in any order: `x^2 [cyan, dashed, "f"]`.
@@ -374,6 +403,7 @@ One per line, anywhere in the block.
 | `title:`, `xlabel:`, `ylabel:` | text, may contain `$...$` and `\val{...}` |
 | `axes: off` (`x`, `y`, `on`) | hides both axes or one of them |
 | `grid: off` | hides the grid lines |
+| `seed: 42` | the same [random numbers](#random-numbers) every time the note is opened |
 | `resolution: high` (`low`, `medium`, `max`, or 0.1–2) | sharper or faster heatmaps, regions, complex plots and implicit curves |
 
 | `ticks: pi` | `log: xy` | `aspect: equal` |

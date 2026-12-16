@@ -40687,19 +40687,19 @@ var createSimplifyCore = /* @__PURE__ */ factory(name287, dependencies288, (_ref
           }
         }
       }
-      var finish = true;
+      var finish2 = true;
       if (node.op === "-") {
         if (isOperatorNode(a0)) {
           if (a0.isBinary() && a0.fn === "subtract") {
             node = new OperatorNode2("-", "subtract", [a0.args[1], a0.args[0]]);
-            finish = false;
+            finish2 = false;
           }
           if (a0.isUnary() && a0.op === "-") {
             return a0.args[0];
           }
         }
       }
-      if (finish) return new OperatorNode2(node.op, node.fn, [a0]);
+      if (finish2) return new OperatorNode2(node.op, node.fn, [a0]);
     }
     if (isOperatorNode(node) && node.isBinary()) {
       var _a = _simplifyCore(node.args[0], options);
@@ -60420,6 +60420,7 @@ var NativeFallback = class extends Error {
 };
 var NATIVE_FALLBACK = new NativeFallback("evaluate with mathjs");
 var POINT_FALLBACK = new NativeFallback("evaluate this point with mathjs");
+var IMPURE_FUNCTIONS = /* @__PURE__ */ new Set(["random", "randomInt", "randn"]);
 var CONSTANTS = {
   pi: Math.PI,
   PI: Math.PI,
@@ -60528,7 +60529,7 @@ var COMPARE = {
 function nativeReal(node, blockScope, opts = {}) {
   try {
     const ids = subtreeIds(node);
-    const b = new Builder(blockScope, opts.functions ?? {}, ids, repeatedSubtrees(node, ids), freeSymbols(node), opts.tail, opts.cells);
+    const b = new Builder(blockScope, opts.functions ?? {}, ids, repeatedSubtrees(node, ids), freeSymbols(node), impureSubtrees(node), opts.tail, opts.cells);
     const fn = b.build(node, opts.sensitive === true);
     if (b.isBool(fn)) return null;
     if (!b.usesCache) return fn;
@@ -60556,7 +60557,7 @@ function subtreeIds(root) {
       return id2;
     }
     const kids = children(t).map(visit);
-    const head = t.type === "ConstantNode" ? `c${String(t.value)}` : t.type === "SymbolNode" ? `s${String(t.name)}` : t.type === "OperatorNode" ? `o${String(t.fn)}` : t.type === "FunctionNode" ? `f${String(t.fn?.name)}` : t.type === "RelationalNode" ? `r${(t.conditionals ?? []).join(",")}` : t.type === "ConditionalNode" ? "?" : `${t.type}#${table.size}`;
+    const head = isImpureCall(t) ? `!${table.size}` : t.type === "ConstantNode" ? `c${String(t.value)}` : t.type === "SymbolNode" ? `s${String(t.name)}` : t.type === "OperatorNode" ? `o${String(t.fn)}` : t.type === "FunctionNode" ? `f${String(t.fn?.name)}` : t.type === "RelationalNode" ? `r${(t.conditionals ?? []).join(",")}` : t.type === "ConditionalNode" ? "?" : `${t.type}#${table.size}`;
     const key = `${head}(${kids.join(",")})`;
     let id = table.get(key);
     if (id === void 0) {
@@ -60600,6 +60601,22 @@ function children(n) {
       return [];
   }
 }
+function isImpureCall(n) {
+  if (n.type !== "FunctionNode") return false;
+  const name324 = n.fn?.name;
+  return name324 !== void 0 && IMPURE_FUNCTIONS.has(name324);
+}
+function impureSubtrees(root) {
+  const out = /* @__PURE__ */ new Set();
+  const visit = (n) => {
+    let impure = isImpureCall(n);
+    for (const child of children(n)) if (visit(child)) impure = true;
+    if (impure) out.add(n);
+    return impure;
+  };
+  visit(root);
+  return out;
+}
 function isSeries(n) {
   if (n.type !== "FunctionNode") return false;
   const name324 = n.fn?.name;
@@ -60631,7 +60648,7 @@ var Unsupported = class extends Error {
 };
 var has = (table, key) => Object.getOwnPropertyDescriptor(table, key) !== void 0;
 var Builder = class {
-  constructor(block, functions, ids, repeated, free2, tail, cells) {
+  constructor(block, functions, ids, repeated, free2, impure, tail, cells) {
     /** Closures whose value is true/false (as 1/0), like mathjs comparisons. */
     this.bools = /* @__PURE__ */ new WeakSet();
     /** Closures that return a fixed number (folded constants like `2(2) + 1`). */
@@ -60658,6 +60675,7 @@ var Builder = class {
     this.ids = ids;
     this.repeated = repeated;
     this.free = free2;
+    this.impure = impure;
   }
   /** The indices `node` reads, innermost first (an inner index hides an outer one of the same name). */
   boundRefs(node) {
@@ -60719,7 +60737,7 @@ var Builder = class {
       return this.buildNode(node, sensitive);
     }
     const refs = this.boundRefs(node);
-    const loopInvariant = top !== void 0 && !refs.includes(top);
+    const loopInvariant = top !== void 0 && !refs.includes(top) && !this.impure.has(node);
     if (!repeated && !loopInvariant) return this.buildNode(node, sensitive);
     const slot = `${sensitive ? "s" : "n"}${id}${refs.length ? "@" + refs.map((r) => r.uid).join(".") : ""}`;
     if (repeated) {
@@ -60763,7 +60781,7 @@ var Builder = class {
    * definition, and for cheap ones, where checking would cost as much as computing.
    */
   frameNames(node) {
-    if (this.inFrame || !COMPOUND.has(node.type)) return null;
+    if (this.inFrame || !COMPOUND.has(node.type) || this.impure.has(node)) return null;
     const free2 = this.free.get(node);
     if (!free2 || free2.size === 0) return null;
     for (const name324 of free2) {
@@ -60871,7 +60889,7 @@ var Builder = class {
       return acc;
     };
     const termNames = this.free.get(nodes[0]) ?? /* @__PURE__ */ new Set();
-    if (this.consts.has(lo) && this.consts.has(hi) && [...termNames].every((name324) => name324 === index2)) {
+    if (this.consts.has(lo) && this.consts.has(hi) && !this.impure.has(nodes[0]) && [...termNames].every((name324) => name324 === index2)) {
       try {
         return this.constant(loop({}));
       } catch {
@@ -63389,6 +63407,130 @@ function hermite(n, x) {
   return cur;
 }
 
+// src/random.ts
+var CALLS_RANDOM = /(^|[^A-Za-z0-9_.])(random|randomInt|randn|noise|gnoise)\s*\(/;
+var CALLS_STREAM = /(^|[^A-Za-z0-9_.])(random|randomInt|randn)\s*\(/;
+function usesRandom(text) {
+  return CALLS_RANDOM.test(text);
+}
+function usesRandomStream(text) {
+  return CALLS_STREAM.test(text);
+}
+var f642 = new Float64Array(1);
+var u322 = new Uint32Array(f642.buffer);
+function mix(h, k) {
+  k = Math.imul(k, 3432918353);
+  k = k << 15 | k >>> 17;
+  k = Math.imul(k, 461845907);
+  h ^= k;
+  h = h << 13 | h >>> 19;
+  return Math.imul(h, 5) + 3864292196 | 0;
+}
+function finish(h, bytes2) {
+  h ^= bytes2;
+  h ^= h >>> 16;
+  h = Math.imul(h, 2246822507);
+  h ^= h >>> 13;
+  h = Math.imul(h, 3266489909);
+  h ^= h >>> 16;
+  return h >>> 0;
+}
+function hashNumbers(seed, values) {
+  let h = seed | 0;
+  for (const v of values) {
+    f642[0] = v === 0 ? 0 : v;
+    h = mix(h, u322[0]);
+    h = mix(h, u322[1]);
+  }
+  return finish(h, values.length * 8);
+}
+function hashText(text) {
+  let h = 2166136261;
+  for (let i2 = 0; i2 < text.length; i2++) h = mix(h, text.charCodeAt(i2));
+  return finish(h, text.length);
+}
+var TWO_32 = 4294967296;
+function blockSeed(seed) {
+  return hashNumbers(24301, [seed]);
+}
+function newSeed() {
+  return Math.floor(Math.random() * TWO_32);
+}
+function frameSeed(seed32, sliders) {
+  const words = [];
+  for (const name324 of Object.keys(sliders).sort()) words.push(hashText(name324), sliders[name324]);
+  return hashNumbers(seed32, words);
+}
+function parseSeedOption(line) {
+  const m = line.match(/^seed\s*:\s*(.*)$/i);
+  if (!m) return null;
+  const text = m[1].trim();
+  const v = Number(text);
+  if (text === "" || !Number.isFinite(v)) throw new Error("use seed: and a number, like seed: 42");
+  return v;
+}
+function real3(v, fn) {
+  if (typeof v === "number") return v;
+  if (typeof v === "boolean") return v ? 1 : 0;
+  if (v && typeof v === "object" && "re" in v && "im" in v && v.im === 0) {
+    return v.re;
+  }
+  throw new Error(`${fn} takes real numbers`);
+}
+function normal(u1, u2) {
+  return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+}
+function blockRandom(seed32, frame) {
+  let state = frame | 0;
+  const next = () => {
+    state = state + 2654435769 | 0;
+    let z = state;
+    z = Math.imul(z ^ z >>> 16, 569420461);
+    z = Math.imul(z ^ z >>> 15, 1935289751);
+    return ((z ^ z >>> 15) >>> 0) / TWO_32;
+  };
+  const keys = (args, fn) => {
+    if (args.length === 0) throw new Error(`${fn} needs at least one argument, like ${fn}(n)`);
+    return args.map((a) => real3(a, fn));
+  };
+  const salt1 = hashNumbers(seed32, [1]);
+  const salt2 = hashNumbers(seed32, [2]);
+  return {
+    random: (...args) => {
+      const u = next();
+      if (args.length === 0) return u;
+      if (args.length === 1) return real3(args[0], "random") * u;
+      if (args.length === 2) {
+        const lo = real3(args[0], "random");
+        return lo + (real3(args[1], "random") - lo) * u;
+      }
+      throw new Error("use random(), random(max) or random(min, max)");
+    },
+    randomInt: (...args) => {
+      if (args.length !== 1 && args.length !== 2) throw new Error("use randomInt(max) or randomInt(min, max)");
+      const lo = args.length === 2 ? real3(args[0], "randomInt") : 0;
+      const hi = real3(args[args.length - 1], "randomInt");
+      return Math.floor(lo + (hi - lo) * next());
+    },
+    randn: (...args) => {
+      if (args.length !== 0 && args.length !== 2) throw new Error("use randn() or randn(mean, sd)");
+      const z = normal(1 - next(), next());
+      if (args.length === 0) return z;
+      return real3(args[0], "randn") + real3(args[1], "randn") * z;
+    },
+    noise: (...args) => {
+      const k = keys(args, "noise");
+      if (k.some(Number.isNaN)) return NaN;
+      return hashNumbers(seed32, k) / TWO_32;
+    },
+    gnoise: (...args) => {
+      const k = keys(args, "gnoise");
+      if (k.some(Number.isNaN)) return NaN;
+      return normal(1 - hashNumbers(salt1, k) / TWO_32, hashNumbers(salt2, k) / TWO_32);
+    }
+  };
+}
+
 // src/main.ts
 function fastZeta(arg2) {
   const s = toComplexParts(arg2);
@@ -63416,7 +63558,15 @@ function betaAny(a, b) {
   return divide2(multiply(gamma(ca), gamma(cb)), gamma(add2(ca, cb)));
 }
 var BUILTIN_CACHE = /* @__PURE__ */ new Map();
-var SCOPE_OVERRIDES = { zeta: fastZeta, erf: erfAny, beta: betaAny, laguerre, legendre, hermite };
+var SCOPE_OVERRIDES = {
+  zeta: fastZeta,
+  erf: erfAny,
+  beta: betaAny,
+  laguerre,
+  legendre,
+  hermite,
+  ...blockRandom(blockSeed(0), 0)
+};
 function builtin(name324) {
   if (name324 in SCOPE_OVERRIDES) return SCOPE_OVERRIDES[name324];
   if (BUILTIN_CACHE.has(name324)) return BUILTIN_CACHE.get(name324);
@@ -63540,6 +63690,8 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     this.activeRenderers = /* @__PURE__ */ new Set();
     /** Slider values per code block element, kept across theme re-renders. */
     this.sliderValues = /* @__PURE__ */ new WeakMap();
+    /** Random seed per code block element (blocks without `seed:`): new when the note is opened. */
+    this.randomSeeds = /* @__PURE__ */ new WeakMap();
     // ---------------------------------------------------------------------------------------
     // Labels with inline math ($...$)
     // ---------------------------------------------------------------------------------------
@@ -63630,14 +63782,16 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     const lines = this.blockLines(source);
     const values = this.sliderValues.get(container) ?? {};
     this.sliderValues.set(container, values);
+    const seed = this.randomSeeds.get(container) ?? newSeed();
+    this.randomSeeds.set(container, seed);
     let sliders;
     try {
-      sliders = this.findSliders(lines);
+      sliders = this.findSliders(lines, seed);
     } catch {
       sliders = [];
     }
     if (sliders.length === 0) {
-      this.renderPlot(lines, container, values);
+      this.renderPlot(lines, container, values, 0, seed);
       return;
     }
     const panel = container.createDiv({ cls: "qp-sliders" });
@@ -63653,7 +63807,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     const fit = (scale2, rasterMs) => Math.min(0.5, Math.max(MIN_DRAFT_SCALE, scale2 * Math.sqrt(DRAFT_RASTER_MS / rasterMs)));
     const draw = (draft) => {
       const t0 = performance.now();
-      const rasterMs = this.renderPlot(lines, host, values, draft ? draftScale : 0);
+      const rasterMs = this.renderPlot(lines, host, values, draft ? draftScale : 0, seed);
       if (!draft) {
         slow = performance.now() - t0 > SLOW_FRAME_MS;
         if (rasterMs > 1) draftScale = fit(1, rasterMs);
@@ -63711,7 +63865,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
         readout.setText(formatSliderValue(snapped, s.step));
         redraw();
       });
-      if (s.play) this.addSaveButton(row2, s, lines, values, sourcePath);
+      if (s.play) this.addSaveButton(row2, s, lines, values, sourcePath, seed);
     }
     draw(false);
   }
@@ -63719,7 +63873,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
    * ⤓ button next to ▶: saves one loop of the animation (the same sweep as the play
    * button, other sliders at their current values) as a GIF or a video next to the note.
    */
-  addSaveButton(row2, s, lines, liveValues, sourcePath) {
+  addSaveButton(row2, s, lines, liveValues, sourcePath, seed) {
     const button = row2.createEl("button", { cls: "qp-play qp-save", text: "\u2913" });
     button.setAttribute("aria-label", `Save the animation of ${s.name} as GIF or video`);
     let busy = false;
@@ -63744,7 +63898,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
           fps
         );
         const frameValues = (i2) => ({ ...liveValues, [s.name]: sweep[i2] });
-        const first = this.renderFrameSvg(lines, frameValues(0));
+        const first = this.renderFrameSvg(lines, frameValues(0), seed);
         const scale2 = kind === "gif" ? 1 : 2;
         const even = (n) => 2 * Math.round(n / 2);
         const width = even(SVG_WIDTH * scale2);
@@ -63756,7 +63910,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
           count: sweep.length,
           fps,
           draw: async (i2, c) => {
-            const svg = i2 === 0 ? first : this.renderFrameSvg(lines, frameValues(i2));
+            const svg = i2 === 0 ? first : this.renderFrameSvg(lines, frameValues(i2), seed);
             const img = new Image();
             img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
               new XMLSerializer().serializeToString(this.exportableSvg(svg))
@@ -63812,9 +63966,9 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     });
   }
   /** The plot's SVG for these slider values, rendered off-screen. */
-  renderFrameSvg(lines, values) {
+  renderFrameSvg(lines, values, seed) {
     const host = createDiv();
-    this.renderPlot(lines, host, values);
+    this.renderPlot(lines, host, values, 0, seed);
     const svg = host.querySelector("svg.qp-svg");
     if (!svg?.instanceOf(SVGSVGElement)) {
       throw new Error(host.querySelector(".qp-error")?.textContent || "the plot could not be drawn");
@@ -63869,10 +64023,11 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     });
   }
   /** Slider definitions in a block, in order. Bounds may use earlier parameters. */
-  findSliders(lines) {
-    const ctx = this.newContext();
+  findSliders(lines, seed = 0) {
+    const expanded = this.expandBlockLets(lines).lines;
+    const ctx = this.newContext(this.blockRandomFor(expanded, seed, {}).random);
     const out = [];
-    for (const raw of this.expandBlockLets(lines).lines) {
+    for (const raw of expanded) {
       const p = parseParameterLine(raw);
       if (!p) continue;
       try {
@@ -63890,8 +64045,35 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     }
     return out;
   }
-  newContext() {
-    return { scope: {}, defs: /* @__PURE__ */ new Map(), key: "" };
+  /** A context whose scope holds the block's random functions (seed 0 if none are given). */
+  newContext(random3 = blockRandom(blockSeed(0), 0)) {
+    return { scope: { ...random3 }, defs: /* @__PURE__ */ new Map(), key: "" };
+  }
+  /**
+   * The random functions of a frame (see random.ts): seeded from the block's `seed:` line,
+   * else from `seed` (one per block element), and the slider values. Also returns the
+   * `seed:` lines (not drawn), errors in them, and a cache key part for blocks that use
+   * random numbers ("" for the others, so their images stay cached when a note is reopened).
+   */
+  blockRandomFor(lines, seed, sliderValues) {
+    let chosen = seed;
+    const seedLines = [];
+    const errors = [];
+    lines.forEach((line, idx) => {
+      try {
+        const v = parseSeedOption(line);
+        if (v === null) return;
+        seedLines.push(idx);
+        chosen = v;
+      } catch (err) {
+        seedLines.push(idx);
+        errors.push({ line: idx, message: err.message });
+      }
+    });
+    const seed32 = blockSeed(chosen);
+    const frame = frameSeed(seed32, sliderValues);
+    const key = lines.some(usesRandom) ? `${seed32}:${frame}` : "";
+    return { random: blockRandom(seed32, frame), key, seedLines, errors };
   }
   /**
    * Expands `let` definitions (see lets.ts). Names already meaning something (mathjs
@@ -63909,12 +64091,12 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
    * draft frame with images at that fraction of the full resolution (see draftRender).
    * Returns the milliseconds spent computing raster images.
    */
-  renderPlot(rawLines, host, sliderValues, draft = 0) {
+  renderPlot(rawLines, host, sliderValues, draft = 0, seed = 0) {
     this.draftRender = draft > 0;
     this.draftScale = draft > 0 ? draft : 1;
     this.rasterMs = 0;
     try {
-      this.renderPlotNow(rawLines, host, sliderValues);
+      this.renderPlotNow(rawLines, host, sliderValues, seed);
     } finally {
       this.draftRender = false;
       this.draftScale = 1;
@@ -63922,7 +64104,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     }
     return this.rasterMs;
   }
-  renderPlotNow(rawLines, host, sliderValues) {
+  renderPlotNow(rawLines, host, sliderValues, seed = 0) {
     const expansion = this.expandBlockLets(rawLines);
     const lines = expansion.lines;
     host.empty();
@@ -63939,10 +64121,11 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       const errors = [];
       let manualBounds = null;
       let manualHeight = null;
-      const ctx = this.newContext();
+      const random3 = this.blockRandomFor(lines, seed, sliderValues);
+      const ctx = this.newContext(random3.random);
       ctx.lets = expansion.defs;
-      const skip = new Set(expansion.letLines);
-      for (const e3 of expansion.errors) {
+      const skip = /* @__PURE__ */ new Set([...expansion.letLines, ...random3.seedLines]);
+      for (const e3 of [...expansion.errors, ...random3.errors]) {
         errors.push(`Line ${e3.line + 1} ("${rawLines[e3.line]}"): ${e3.message}`);
         skip.add(e3.line);
       }
@@ -63960,9 +64143,7 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
           errors.push(`Line ${idx + 1} ("${rawLines[idx]}"): ${err.message}`);
         }
       });
-      ctx.key = JSON.stringify(
-        Object.entries(ctx.scope).filter(([, v]) => typeof v === "number")
-      );
+      ctx.key = JSON.stringify(Object.entries(ctx.scope).filter(([, v]) => typeof v === "number")) + random3.key;
       for (const idx of this.registerDefinitions(lines, rawLines, ctx, errors, (i2) => skip.has(i2) || paramLines.has(i2))) {
         paramLines.add(idx);
       }
@@ -64664,7 +64845,8 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
       ...base,
       kind: "function",
       fn: compiled,
-      discontinuityHints: this.denominatorHints(normalized, ctx, piecewise.hints)
+      // Noise drawn at each point (y = random()) jumps everywhere: nothing to mark.
+      discontinuityHints: usesRandomStream(normalized) ? void 0 : this.denominatorHints(normalized, ctx, piecewise.hints)
     };
   }
   /**
@@ -64959,8 +65141,8 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
   compileFast(prepared, ctx, sensitive = false) {
     const node = parse3(prepared);
     const fn = this.bindScope(compileWithSeries(node), ctx);
-    const real3 = nativeReal(node, ctx.scope, { functions: SCOPE_OVERRIDES, sensitive });
-    if (real3) fn.real = real3;
+    const real4 = nativeReal(node, ctx.scope, { functions: SCOPE_OVERRIDES, sensitive });
+    if (real4) fn.real = real4;
     fn.makeComplex = () => nativeComplex(node, ctx.scope, SCOPE_OVERRIDES);
     return fn;
   }
@@ -65175,8 +65357,8 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
     const loop = tailNodes ? { nodes: tailNodes, state: tail } : void 0;
     const cells = params.map(() => ({ v: 0 }));
     const cellMap = new Map(params.map((p, i2) => [p, cells[i2]]));
-    let real3 = nativeReal(node, ctx.scope, { functions: SCOPE_OVERRIDES, sensitive: true, tail: loop, cells: cellMap });
-    tail.loop = loop !== void 0 && real3 !== null;
+    let real4 = nativeReal(node, ctx.scope, { functions: SCOPE_OVERRIDES, sensitive: true, tail: loop, cells: cellMap });
+    tail.loop = loop !== void 0 && real4 !== null;
     let complex2;
     const count2 = params.length;
     const none = {};
@@ -65194,14 +65376,14 @@ var QuickPlotPlugin = class extends import_obsidian.Plugin {
           if (!isComplexValue(a)) complexOrNumbers = false;
         }
       }
-      if (real3 && numbers) {
+      if (real4 && numbers) {
         const saved = activeReal > 0 ? cells.map((c) => c.v) : null;
         for (let i2 = 0; i2 < count2; i2++) cells[i2].v = args[i2];
         activeReal++;
         try {
-          return real3(none);
+          return real4(none);
         } catch (err) {
-          if (err === NATIVE_FALLBACK) real3 = null;
+          if (err === NATIVE_FALLBACK) real4 = null;
           else if (err !== POINT_FALLBACK) throw err;
         } finally {
           activeReal--;

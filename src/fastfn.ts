@@ -44,6 +44,12 @@ export const POINT_FALLBACK: Error = new NativeFallback("evaluate this point wit
 
 export type NativeFn = (scope: Record<string, unknown>) => number;
 
+/**
+ * Functions with a new value at every call (random numbers, see random.ts). A subtree that
+ * calls one is never shared with an equal one, hoisted out of a sum or kept for the frame.
+ */
+export const IMPURE_FUNCTIONS: ReadonlySet<string> = new Set(["random", "randomInt", "randn"]);
+
 export interface NativeOptions {
 	/**
 	 * Functions of the plugin that take and return plain numbers (laguerre, erf, …). They are
@@ -211,7 +217,7 @@ const COMPARE: Record<string, (a: number, b: number) => boolean> = {
 export function nativeReal(node: MathNode, blockScope: Record<string, unknown>, opts: NativeOptions = {}): NativeFn | null {
 	try {
 		const ids = subtreeIds(node);
-		const b = new Builder(blockScope, opts.functions ?? {}, ids, repeatedSubtrees(node, ids), freeSymbols(node), opts.tail, opts.cells);
+		const b = new Builder(blockScope, opts.functions ?? {}, ids, repeatedSubtrees(node, ids), freeSymbols(node), impureSubtrees(node), opts.tail, opts.cells);
 		const fn = b.build(node, opts.sensitive === true);
 		// A comparison as the whole formula: mathjs answers true/false, which is not a value to plot.
 		if (b.isBool(fn)) return null;
@@ -249,8 +255,9 @@ function subtreeIds(root: MathNode): Map<MathNode, number> {
 			return id;
 		}
 		const kids = children(t).map(visit);
-		const head =
-			t.type === "ConstantNode"
+		const head = isImpureCall(t)
+			? `!${table.size}` // random(): never equal to another call, so neither is its subtree
+			: t.type === "ConstantNode"
 				? `c${String(t.value)}`
 				: t.type === "SymbolNode"
 					? `s${String(t.name)}`
@@ -313,6 +320,26 @@ function children(n: Node): MathNode[] {
 		default:
 			return [];
 	}
+}
+
+/** A call of random(), randomInt() or randn(). */
+function isImpureCall(n: Node): boolean {
+	if (n.type !== "FunctionNode") return false;
+	const name = (n.fn as Node | undefined)?.name;
+	return name !== undefined && IMPURE_FUNCTIONS.has(name);
+}
+
+/** Subtrees that call random() or another impure function somewhere inside. */
+function impureSubtrees(root: MathNode): ReadonlySet<MathNode> {
+	const out = new Set<MathNode>();
+	const visit = (n: MathNode): boolean => {
+		let impure = isImpureCall(n as Node);
+		for (const child of children(n as Node)) if (visit(child)) impure = true;
+		if (impure) out.add(n);
+		return impure;
+	};
+	visit(root);
+	return out;
 }
 
 /** A sum or product call __sum(term, k, a, b) / __prod(...) with a plain index. */
@@ -390,6 +417,8 @@ class Builder {
 	private repeated: Set<number>;
 	private cached = new Map<string, NativeFn>();
 	private free: Map<MathNode, ReadonlySet<string>>;
+	/** Subtrees that call random() and the like: computed every time (see IMPURE_FUNCTIONS). */
+	private impure: ReadonlySet<MathNode>;
 	/** Indices of the sums and products around the node being built, innermost last. */
 	private binders: Binder[] = [];
 	private lastUid = 0;
@@ -409,6 +438,7 @@ class Builder {
 		ids: Map<MathNode, number>,
 		repeated: Set<number>,
 		free: Map<MathNode, ReadonlySet<string>>,
+		impure: ReadonlySet<MathNode>,
 		tail?: TailCalls,
 		cells?: ReadonlyMap<string, { v: number }>
 	) {
@@ -419,6 +449,7 @@ class Builder {
 		this.ids = ids;
 		this.repeated = repeated;
 		this.free = free;
+		this.impure = impure;
 	}
 
 	/** The indices `node` reads, innermost first (an inner index hides an outer one of the same name). */
@@ -489,7 +520,8 @@ class Builder {
 			return this.buildNode(node, sensitive);
 		}
 		const refs = this.boundRefs(node);
-		const loopInvariant = top !== undefined && !refs.includes(top);
+		// random() inside a sum is drawn for every term, even though it doesn't use the index.
+		const loopInvariant = top !== undefined && !refs.includes(top) && !this.impure.has(node);
 		if (!repeated && !loopInvariant) return this.buildNode(node, sensitive);
 
 		// Equal subtrees share a slot only if their indices are the same variables.
@@ -540,7 +572,7 @@ class Builder {
 	 * definition, and for cheap ones, where checking would cost as much as computing.
 	 */
 	private frameNames(node: MathNode): string[] | null {
-		if (this.inFrame || !COMPOUND.has(node.type)) return null;
+		if (this.inFrame || !COMPOUND.has(node.type) || this.impure.has(node)) return null;
 		const free = this.free.get(node);
 		if (!free || free.size === 0) return null;
 		for (const name of free) {
@@ -656,7 +688,12 @@ class Builder {
 				};
 		// Fixed bounds and a term of the index alone (sum(1/k^2, k: 1..50)): computed once, here.
 		const termNames = this.free.get(nodes[0]) ?? new Set<string>();
-		if (this.consts.has(lo) && this.consts.has(hi) && [...termNames].every((name) => name === index)) {
+		if (
+			this.consts.has(lo) &&
+			this.consts.has(hi) &&
+			!this.impure.has(nodes[0]) &&
+			[...termNames].every((name) => name === index)
+		) {
 			try {
 				return this.constant(loop({}));
 			} catch {

@@ -133,3 +133,81 @@ test("heatmap of sequences with complex values: right values, native complex eva
 	const fast = block.fn as { complex?: unknown };
 	assert.equal(typeof fast.complex, "function");
 });
+
+// ---------- random numbers ----------
+
+/** Parses a block like renderPlotNow with the random functions of one frame; returns the last line's objects. */
+function randomBlock(lines: string[], seed: number, sliders: Record<string, number> = {}) {
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	const p: any = new Plugin({}, {});
+	const expansion = p.expandBlockLets(lines);
+	const expanded: string[] = expansion.lines;
+	const random = p.blockRandomFor(expanded, seed, sliders);
+	const ctx = p.newContext(random.random);
+	ctx.lets = expansion.defs;
+	const errors: string[] = random.errors.map((e: { message: string }) => e.message);
+	const done = new Set<number>(random.seedLines);
+	expanded.forEach((line, idx) => {
+		if (done.has(idx)) return;
+		const param = parseParameterLine(line);
+		if (!param) return;
+		done.add(idx);
+		ctx.scope[param.name] = sliders[param.name] ?? Number(p.cx(param.expr, ctx).evaluate());
+	});
+	for (const idx of p.registerDefinitions(expanded, lines, ctx, errors, (i: number) => done.has(i))) done.add(idx);
+	const last = expanded.length - 1;
+	const items = p.parseLineOrSeq(expanded[last], last, false, ctx, lines[last], { left: 1000 });
+	return { scope: ctx.scope as Record<string, unknown>, items, errors, key: random.key as string };
+}
+
+test("random parameters: new values for each slider position, the same values for the same position", () => {
+	const a = (seed: number, n: number) =>
+		randomBlock(["n = 0 [slider: 0..10, step: 1, play]", "a = random(2, 5)", "y = a"], seed, { n }).scope.a as number;
+	assert.equal(a(1, 3), a(1, 3));
+	assert.notEqual(a(1, 3), a(1, 4));
+	assert.notEqual(a(1, 3), a(2, 3));
+	assert.ok(a(1, 3) >= 2 && a(1, 3) < 5);
+	// seed: fixes the numbers whatever the block's own seed is.
+	const fixed = (seed: number) => randomBlock(["seed: 42", "a = random()", "y = a"], seed).scope.a;
+	assert.equal(fixed(1), fixed(99));
+	assert.deepEqual(randomBlock(["seed: many", "y = x"], 1).errors, ["use seed: and a number, like seed: 42"]);
+});
+
+test("a random walk from noise grows with its slider and keeps its earlier steps", () => {
+	const walk = (N: number) =>
+		randomBlock(
+			[
+				"seed: 7",
+				"N = 0 [slider: 0..50, step: 1, play]",
+				"X(n) = X(n - 1) + cos(2pi noise(n)), X(0) = 0",
+				"Y(n) = Y(n - 1) + sin(2pi noise(n)), Y(0) = 0",
+				"seq((X(n), Y(n)), n: 0..N) [blue]",
+			],
+			0,
+			{ N }
+		);
+	const short = walk(5);
+	const long = walk(20);
+	assert.deepEqual(long.errors, []);
+	assert.equal(short.items.length, 6);
+	assert.equal(long.items.length, 21);
+	// The first six points are the same in both frames, and every step has length 1.
+	const pts = (items: Array<{ point: { x: number; y: number } }>) => items.map((i) => [i.point.x, i.point.y]);
+	assert.deepEqual(pts(long.items).slice(0, 6), pts(short.items));
+	for (let i = 1; i < long.items.length; i++) {
+		const [x0, y0] = pts(long.items)[i - 1];
+		const [x1, y1] = pts(long.items)[i];
+		assert.ok(close(Math.hypot(x1 - x0, y1 - y0), 1), `step ${i}`);
+	}
+	// Blocks with random numbers get their seed into image cache keys, others don't.
+	assert.notEqual(long.key, "");
+	assert.equal(randomBlock(["y = x^2"], 1).key, "");
+});
+
+test("random points in a seq: each object draws its own numbers", () => {
+	const cloud = randomBlock(["n = 0 [slider: 0..9, step: 1, play]", "seq((randn(), randn()), k: 1..50)"], 3, { n: 2 });
+	const xs = cloud.items.map((i: { point: { x: number } }) => i.point.x);
+	assert.equal(new Set(xs).size, 50);
+	// A curve of noise gets no discontinuity marks (it jumps everywhere).
+	assert.equal(randomBlock(["y = random()"], 1).items[0].discontinuityHints, undefined);
+});

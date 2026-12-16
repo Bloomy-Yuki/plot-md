@@ -38,6 +38,7 @@ One option per line, anywhere in the block. Options are not drawn.
 | `title: text` | any text, may contain `$...$` and `\val{...}` | Heading above the graph. |
 | `axes: off` | `off` (`none`), `x`, `y`, `on` (`axis:` is a synonym) | Hides both axes, or keeps only the x- or y-axis: line, arrow, ticks, numbers, and its `xlabel`/`ylabel`. Hover readout, color bars and point labels stay. |
 | `grid: off` | `off`, `on` | Hides the grid lines. Not to be confused with `grid(f)` for conformal maps. |
+| `seed: n` | any number | Fixes the [random numbers](#10-random-numbers) of the block, so it looks the same every time the note is opened. Without it, the block gets new random numbers each time its note is opened. |
 | `resolution: high` | `low` (0.25), `medium` (0.5), `high` (1), `max` (2), a number from 0.1 to 2, or `auto` (the setting) | Pixels per graph unit for heatmaps, regions and domain colorings (the plot area is 920 units wide, so `high` gives 920-pixel-wide images), and the detail of implicit curves and contours. Overrides the **Image resolution** setting for this block. Higher is sharper but slower: `max` computes 16 times as many pixels as `medium`. Use `high` or `max` for sharp **Copy PNG** images and saved animations. |
 
 Comments: a line starting with `//` or `#`, or a trailing `// ...` after an item. Blank lines are ignored.
@@ -74,6 +75,7 @@ All mathjs functions work. The most useful ones:
 | Orthogonal polynomials | `laguerre(k, x)`, `laguerre(k, α, x)` (generalized Laguerre $L_k^{(\alpha)}$), `legendre(l, x)`, `legendre(l, m, x)` (associated Legendre $P_l^m$ with the Condon–Shortley phase; $0$ for $\lvert m\rvert > l$, undefined outside $[-1, 1]$), `hermite(n, x)` (physicists' $H_n$). Degrees must be whole numbers $\ge 0$. |
 | Complex numbers | `re(z)`, `im(z)`, `arg(z)`, `abs(z)`, `conj(z)` |
 | Sums and products | `sum(term, k: a..b)`, `prod(term, k: a..b)` (see [below](#sums-and-products)) |
+| Random numbers | `random()`, `random(min, max)`, `randomInt(min, max)`, `randn()`, `noise(k)`, `gnoise(k)` (see [section 10](#10-random-numbers)) |
 | Logic (for conditions) | `<`, `<=`, `>`, `>=`, `==`, `!=`, `and`, `or`, `not`, `cond ? a : b`; chains like `0 <= x < 1`. A line with `? :` is a formula, not a region: `x > 0 ? x : -x`, `f(x) = x < 1 ? 0 : x f(x - 1)` |
 
 Points where a function is undefined (`sqrt(-1)` for real plots, `1/0`) are left out of the curve.
@@ -403,6 +405,50 @@ Saving an animation renders every frame off-screen at fixed slider values, with 
 Parameters work in every expression, curve range (`t: 0..a`), initial condition, `range:` value and argument (`taylor(f, 0, n)`, `riemann(f, 0, b, n)`, `grid(...)`). Whole-number arguments (Taylor degree, Riemann pieces, grid lines) need a slider with `step: 1`. `height:` takes a plain number.
 
 **Speed.** Formulas built from arithmetic, comparisons, `? :`, the elementary and special functions above, `let` definitions and your own `f(x)` are evaluated natively instead of by mathjs, and a subexpression that occurs several times (as after `let`) is computed once per point. Complex formulas f(z) are evaluated the same way for domain colorings and conformal grids, and so are real plots with complex steps, such as `heatmap(abs(zeta(x + y i)))`. When a plot takes longer than about 45 ms to draw, moving a slider or playing an animation draws heatmaps, regions and domain colorings at a lower resolution (between a quarter and a half, chosen from how long the images take, so large plots such as `aspect: equal` ones move as smoothly as small ones) and implicit curves a bit coarser; the full-quality plot follows a quarter of a second after the slider stops. **Lower resolution while moving** in the settings turns this off. Saved GIFs and videos always use full quality.
+
+---
+
+## 10. Random numbers
+
+| Function | Value |
+| :--- | :--- |
+| `random()` | uniform in $[0, 1)$ |
+| `random(max)`, `random(min, max)` | uniform in $[0, \text{max})$ or $[\text{min}, \text{max})$ |
+| `randomInt(max)`, `randomInt(min, max)` | a whole number from `min` (default 0) to `max - 1`: `randomInt(1, 7)` is a die |
+| `randn()`, `randn(mean, sd)` | normally distributed (standard normal without arguments) |
+| `noise(k)`, `noise(k1, k2, …)` | uniform in $[0, 1)$, the same number for the same arguments |
+| `gnoise(k)`, `gnoise(k1, k2, …)` | standard normal, the same number for the same arguments |
+
+**`random`, `randomInt` and `randn` give a new number at every call:** once per frame in a parameter (`a = random()`), at every point of a curve or heatmap (`y = sin(x) + 0.1 randn()` is a noisy sine), for each object of a `seq` and for each term of a `sum`. The numbers of a frame come from the block's seed and the slider values. So each slider position, and so each tick of an animation, has its own numbers, and going back to a position shows the same frame again. The sharp frame after a slider stops, a theme change, and saved GIFs and videos show the same numbers as the note.
+
+```plot
+range: [-4, 4, -3, 3]
+aspect: equal
+k = 0 [slider: 0..100, step: 1, play]
+seq((randn(), randn()), n: 1..200) [blue]   // a new cloud of 200 points every tick
+```
+
+**`noise(k)` and `gnoise(k)` depend only on their arguments and the seed**, not on the frame: `noise(17)` is the same number in every frame. Use them where something must stay put while a slider moves, like the steps of a random walk. Press ▶: one dot per tick, and the earlier dots stay where they are.
+
+```plot
+seed: 162
+range: [-12, 12, -8, 8]
+aspect: equal
+N = 0 [slider: 0..300, step: 1, play, duration: 15s]
+X(n) = X(n - 1) + cos(2pi noise(n)), X(0) = 0
+Y(n) = Y(n - 1) + sin(2pi noise(n)), Y(0) = 0
+seq((X(n), Y(n)), n: 0..N) [blue]
+(X(N), Y(N)) [red]
+```
+
+Each step has length 1 in the direction $2\pi \cdot \text{noise}(n)$. `X` and `Y` call the same `noise(n)`, so they share the angle; `noise(n, 1)` and `noise(n, 2)` are two independent numbers for step `n`. Coin flips: `S(n) = S(n - 1) + (noise(n) < 0.5 ? -1 : 1), S(0) = 0`. Gaussian steps: `B(n) = B(n - 1) + gnoise(n), B(0) = 0`.
+
+- **Seed.** `seed: 42` fixes all random numbers of a block. Without it, the block gets a new seed each time its note is opened or the block is edited.
+- A recursive definition computes each value once per frame. So `B(n) = B(n - 1) + randn(), B(0) = 0` is one consistent walk within a frame, but a different walk in each frame. Use `gnoise(n)` for a walk that stays.
+- A sweep that starts over shows the same numbers again, and `bounce` shows them backwards on the way back.
+- `let r = random()` puts `random()` in for each use of `r`, so `r - r` is not 0. Use a parameter `r = random()` for one number per frame.
+- Curves that use `random`, `randomInt` or `randn` get no discontinuity marks.
+- These are mathjs' names and arguments, but matrix forms like `random([2, 2])` give an error, and mathjs' `pickRandom` does not use the seed.
 
 ---
 

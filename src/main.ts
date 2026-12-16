@@ -135,6 +135,16 @@ import {
 	InitialState,
 } from "./ode";
 import { hermite, laguerre, legendre } from "./orthopoly";
+import {
+	blockRandom,
+	blockSeed,
+	frameSeed,
+	newSeed,
+	parseSeedOption,
+	usesRandom,
+	usesRandomStream,
+	type BlockRandom,
+} from "./random";
 
 /**
  * Replacement for mathjs' zeta, passed in through the evaluation scope.
@@ -176,8 +186,20 @@ function betaAny(a: unknown, b: unknown): unknown {
 /** What a name means to mathjs on its own (a function, a constant, or undefined); see expandBlockLets. */
 const BUILTIN_CACHE = new Map<string, unknown>();
 
-/** Functions that override or extend mathjs wherever plot expressions are evaluated. */
-const SCOPE_OVERRIDES = { zeta: fastZeta, erf: erfAny, beta: betaAny, laguerre, legendre, hermite };
+/**
+ * Functions that override or extend mathjs wherever plot expressions are evaluated. The
+ * random functions here (seed 0) are only a fallback: every block puts its own, seeded for
+ * the frame, into its scope (see blockRandomFor).
+ */
+const SCOPE_OVERRIDES = {
+	zeta: fastZeta,
+	erf: erfAny,
+	beta: betaAny,
+	laguerre,
+	legendre,
+	hermite,
+	...blockRandom(blockSeed(0), 0),
+};
 
 /** What a name means to mathjs or the plugin on its own: a function, a constant, or undefined. */
 function builtin(name: string): unknown {
@@ -577,6 +599,8 @@ export default class QuickPlotPlugin extends Plugin {
 
 	/** Slider values per code block element, kept across theme re-renders. */
 	private sliderValues: WeakMap<HTMLElement, Record<string, number>> = new WeakMap();
+	/** Random seed per code block element (blocks without `seed:`): new when the note is opened. */
+	private randomSeeds: WeakMap<HTMLElement, number> = new WeakMap();
 
 	/** Splits a block into lines, dropping blank lines and full-line or trailing comments. */
 	private blockLines(source: string): string[] {
@@ -597,15 +621,17 @@ export default class QuickPlotPlugin extends Plugin {
 		const lines = this.blockLines(source);
 		const values = this.sliderValues.get(container) ?? {};
 		this.sliderValues.set(container, values);
+		const seed = this.randomSeeds.get(container) ?? newSeed();
+		this.randomSeeds.set(container, seed);
 
 		let sliders: SliderDef[];
 		try {
-			sliders = this.findSliders(lines);
+			sliders = this.findSliders(lines, seed);
 		} catch {
 			sliders = [];
 		}
 		if (sliders.length === 0) {
-			this.renderPlot(lines, container, values);
+			this.renderPlot(lines, container, values, 0, seed);
 			return;
 		}
 
@@ -627,7 +653,7 @@ export default class QuickPlotPlugin extends Plugin {
 			Math.min(0.5, Math.max(MIN_DRAFT_SCALE, scale * Math.sqrt(DRAFT_RASTER_MS / rasterMs)));
 		const draw = (draft: boolean) => {
 			const t0 = performance.now();
-			const rasterMs = this.renderPlot(lines, host, values, draft ? draftScale : 0);
+			const rasterMs = this.renderPlot(lines, host, values, draft ? draftScale : 0, seed);
 			if (!draft) {
 				slow = performance.now() - t0 > SLOW_FRAME_MS;
 				// Pixels grow with the square of the scale.
@@ -689,7 +715,7 @@ export default class QuickPlotPlugin extends Plugin {
 				readout.setText(formatSliderValue(snapped, s.step));
 				redraw();
 			});
-			if (s.play) this.addSaveButton(row, s, lines, values, sourcePath);
+			if (s.play) this.addSaveButton(row, s, lines, values, sourcePath, seed);
 		}
 		draw(false);
 	}
@@ -703,7 +729,8 @@ export default class QuickPlotPlugin extends Plugin {
 		s: SliderDef,
 		lines: string[],
 		liveValues: Record<string, number>,
-		sourcePath: string
+		sourcePath: string,
+		seed: number
 	) {
 		const button = row.createEl("button", { cls: "qp-play qp-save", text: "⤓" });
 		button.setAttribute("aria-label", `Save the animation of ${s.name} as GIF or video`);
@@ -731,7 +758,7 @@ export default class QuickPlotPlugin extends Plugin {
 				);
 				const frameValues = (i: number) => ({ ...liveValues, [s.name]: sweep[i] });
 				// Frame size from the first frame: videos at 2× for sharp text, GIFs at 1× to stay small.
-				const first = this.renderFrameSvg(lines, frameValues(0));
+				const first = this.renderFrameSvg(lines, frameValues(0), seed);
 				const scale = kind === "gif" ? 1 : 2;
 				const even = (n: number) => 2 * Math.round(n / 2);
 				const width = even(SVG_WIDTH * scale);
@@ -745,7 +772,7 @@ export default class QuickPlotPlugin extends Plugin {
 					count: sweep.length,
 					fps,
 					draw: async (i, c) => {
-						const svg = i === 0 ? first : this.renderFrameSvg(lines, frameValues(i));
+						const svg = i === 0 ? first : this.renderFrameSvg(lines, frameValues(i), seed);
 						const img = new Image();
 						img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
 							new XMLSerializer().serializeToString(this.exportableSvg(svg))
@@ -808,9 +835,9 @@ export default class QuickPlotPlugin extends Plugin {
 	}
 
 	/** The plot's SVG for these slider values, rendered off-screen. */
-	private renderFrameSvg(lines: string[], values: Record<string, number>): SVGSVGElement {
+	private renderFrameSvg(lines: string[], values: Record<string, number>, seed: number): SVGSVGElement {
 		const host = createDiv();
-		this.renderPlot(lines, host, values);
+		this.renderPlot(lines, host, values, 0, seed);
 		const svg = host.querySelector("svg.qp-svg");
 		if (!svg?.instanceOf(SVGSVGElement)) {
 			throw new Error(host.querySelector(".qp-error")?.textContent || "the plot could not be drawn");
@@ -874,10 +901,11 @@ export default class QuickPlotPlugin extends Plugin {
 	}
 
 	/** Slider definitions in a block, in order. Bounds may use earlier parameters. */
-	private findSliders(lines: string[]): SliderDef[] {
-		const ctx = this.newContext();
+	private findSliders(lines: string[], seed = 0): SliderDef[] {
+		const expanded = this.expandBlockLets(lines).lines;
+		const ctx = this.newContext(this.blockRandomFor(expanded, seed, {}).random);
 		const out: SliderDef[] = [];
-		for (const raw of this.expandBlockLets(lines).lines) {
+		for (const raw of expanded) {
 			const p = parseParameterLine(raw);
 			if (!p) continue;
 			// A broken line is reported by renderPlot; the other sliders still appear.
@@ -897,8 +925,40 @@ export default class QuickPlotPlugin extends Plugin {
 		return out;
 	}
 
-	private newContext(): BlockContext {
-		return { scope: {}, defs: new Map(), key: "" };
+	/** A context whose scope holds the block's random functions (seed 0 if none are given). */
+	private newContext(random: BlockRandom = blockRandom(blockSeed(0), 0)): BlockContext {
+		return { scope: { ...random }, defs: new Map(), key: "" };
+	}
+
+	/**
+	 * The random functions of a frame (see random.ts): seeded from the block's `seed:` line,
+	 * else from `seed` (one per block element), and the slider values. Also returns the
+	 * `seed:` lines (not drawn), errors in them, and a cache key part for blocks that use
+	 * random numbers ("" for the others, so their images stay cached when a note is reopened).
+	 */
+	private blockRandomFor(
+		lines: string[],
+		seed: number,
+		sliderValues: Record<string, number>
+	): { random: BlockRandom; key: string; seedLines: number[]; errors: Array<{ line: number; message: string }> } {
+		let chosen = seed;
+		const seedLines: number[] = [];
+		const errors: Array<{ line: number; message: string }> = [];
+		lines.forEach((line, idx) => {
+			try {
+				const v = parseSeedOption(line);
+				if (v === null) return;
+				seedLines.push(idx);
+				chosen = v;
+			} catch (err) {
+				seedLines.push(idx);
+				errors.push({ line: idx, message: (err as Error).message });
+			}
+		});
+		const seed32 = blockSeed(chosen);
+		const frame = frameSeed(seed32, sliderValues);
+		const key = lines.some(usesRandom) ? `${seed32}:${frame}` : "";
+		return { random: blockRandom(seed32, frame), key, seedLines, errors };
 	}
 
 	/**
@@ -923,12 +983,18 @@ export default class QuickPlotPlugin extends Plugin {
 	 * draft frame with images at that fraction of the full resolution (see draftRender).
 	 * Returns the milliseconds spent computing raster images.
 	 */
-	private renderPlot(rawLines: string[], host: HTMLElement, sliderValues: Record<string, number>, draft = 0): number {
+	private renderPlot(
+		rawLines: string[],
+		host: HTMLElement,
+		sliderValues: Record<string, number>,
+		draft = 0,
+		seed = 0
+	): number {
 		this.draftRender = draft > 0;
 		this.draftScale = draft > 0 ? draft : 1;
 		this.rasterMs = 0;
 		try {
-			this.renderPlotNow(rawLines, host, sliderValues);
+			this.renderPlotNow(rawLines, host, sliderValues, seed);
 		} finally {
 			this.draftRender = false;
 			this.draftScale = 1;
@@ -937,7 +1003,7 @@ export default class QuickPlotPlugin extends Plugin {
 		return this.rasterMs;
 	}
 
-	private renderPlotNow(rawLines: string[], host: HTMLElement, sliderValues: Record<string, number>) {
+	private renderPlotNow(rawLines: string[], host: HTMLElement, sliderValues: Record<string, number>, seed = 0) {
 		const expansion = this.expandBlockLets(rawLines);
 		const lines = expansion.lines;
 		host.empty();
@@ -956,11 +1022,13 @@ export default class QuickPlotPlugin extends Plugin {
 			const errors: string[] = [];
 			let manualBounds: AxisBounds | null = null;
 			let manualHeight: number | null = null;
-			const ctx = this.newContext();
+			// Random numbers start afresh for each frame, from the seed and the slider values.
+			const random = this.blockRandomFor(lines, seed, sliderValues);
+			const ctx = this.newContext(random.random);
 			ctx.lets = expansion.defs;
 			// Lines whose lets could not be put in are reported once and not parsed further.
-			const skip = new Set(expansion.letLines);
-			for (const e of expansion.errors) {
+			const skip = new Set([...expansion.letLines, ...random.seedLines]);
+			for (const e of [...expansion.errors, ...random.errors]) {
 				errors.push(`Line ${e.line + 1} ("${rawLines[e.line]}"): ${e.message}`);
 				skip.add(e.line);
 			}
@@ -981,9 +1049,9 @@ export default class QuickPlotPlugin extends Plugin {
 					errors.push(`Line ${idx + 1} ("${rawLines[idx]}"): ${(err as Error).message}`);
 				}
 			});
-			ctx.key = JSON.stringify(
-				Object.entries(ctx.scope).filter(([, v]) => typeof v === "number")
-			);
+			ctx.key =
+				JSON.stringify(Object.entries(ctx.scope).filter(([, v]) => typeof v === "number")) +
+				random.key;
 
 			// Definitions like a(n) = a(n - 1) + a(n - 2) and their initial values a(0) = 0: all of
 			// them before the other lines, so lines anywhere in the block can use them.
@@ -1803,7 +1871,10 @@ export default class QuickPlotPlugin extends Plugin {
 			...base,
 			kind: "function",
 			fn: compiled,
-			discontinuityHints: this.denominatorHints(normalized, ctx, piecewise.hints),
+			// Noise drawn at each point (y = random()) jumps everywhere: nothing to mark.
+			discontinuityHints: usesRandomStream(normalized)
+				? undefined
+				: this.denominatorHints(normalized, ctx, piecewise.hints),
 		};
 	}
 

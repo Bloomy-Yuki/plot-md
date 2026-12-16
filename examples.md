@@ -607,3 +607,49 @@ heatmap(1000 - esc(1000, x, y, 0, 0)) [turbo]
 f(n, k) = f(n + 1, k)
 text(0, 0, "\val{f(1, 0)}")
 ```
+
+**48. Random numbers.** First: a random walk of unit steps. At $N = 0$ only a red dot at the origin; press ▶ and a blue dot appears per tick, each one unit from the previous, while the earlier dots stay where they are. At $N = 100$ the red dot is near $(-4.2, 5.2)$, at $N = 300$ near $(-0.1, -3.9)$; the walk stays inside the window. Closing and reopening the note gives the same walk (`seed: 162`). Second: two walks over 100 steps: blue ±1 coin flips between $-5$ and $10$, ending at $0$; orange Gaussian steps between about $-7.1$ and $6.3$, ending near $-5.3$. Third: a cloud of 200 blue points around the origin; press ▶ and it is redrawn every tick; pause, drag back to $k = 0$, and the first cloud comes back. Fourth: a grid of gray squares that stays put, and a noisy orange sine that changes at every tick; the title shows $a$ between 1 and 3, which changes at every tick too, and the dashed curve $a \sin x$ follows it. Reopening the note gives other squares and other numbers (no `seed:`). Fifth: red error lines for `seed: abc`, `noise()`, `randomInt()` and `random(1, 2, 3)`.
+
+```plot
+seed: 162
+range: [-12, 12, -8, 8]
+aspect: equal
+N = 0 [slider: 0..300, step: 1, play, duration: 15s]
+X(n) = X(n - 1) + cos(2pi noise(n)), X(0) = 0
+Y(n) = Y(n - 1) + sin(2pi noise(n)), Y(0) = 0
+seq((X(n), Y(n)), n: 0..N) [blue]
+(X(N), Y(N)) [red]
+```
+
+```plot
+seed: 4
+range: [0, 100, -12, 12]
+S(n) = S(n - 1) + (noise(n) < 0.5 ? -1 : 1), S(0) = 0
+B(n) = B(n - 1) + gnoise(n), B(0) = 0
+seq((n, S(n)), n: 0..100) [blue]
+seq((n, B(n)), n: 0..100) [orange]
+```
+
+```plot
+range: [-4, 4, -3, 3]
+aspect: equal
+k = 0 [slider: 0..100, step: 1, play]
+seq((randn(), randn()), n: 1..200) [blue]
+```
+
+```plot
+range: [-6, 6, -4, 4]
+k = 0 [slider: 0..100, step: 1, play]
+a = random(1, 3)
+title: $a = \val{a, 3}$
+heatmap(noise(floor(x), floor(y))) [grayscale, range: 0..1]
+sin(x) + 0.15 randn() [orange]
+a sin(x) [dashed]
+```
+
+```plot
+seed: abc
+a = noise()
+randomInt() + x
+random(1, 2, 3)
+```
