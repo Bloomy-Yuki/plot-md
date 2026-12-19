@@ -21,15 +21,14 @@ heatmap((2n sqrt(x^2 + y^2))^(2l) exp(-2n sqrt(x^2 + y^2)) laguerre(n - l - 1, 2
 1. Install Plot MD from **Settings → Community plugins → Browse** ([installation](#installation)).
 2. In any note, write a `plot` code block with one expression per line:
 
-````markdown
+
 ```plot
-x^2 - 4
-sin^2(x) + 1
+exp(x)
+x^(-x)
 1/(x - 3)
 ```
-````
 
-<img src="imgs/basic_functions.png" width="80%"/>
+![](imgs/functions.png)
 
 Each line gets its own color, and the colors adapt to light and dark themes. Hover over a graph to read off coordinates.
 
@@ -87,36 +86,45 @@ Without `range:`, every graph starts at $[-15, 15] \times [-5, 5]$, so plots acr
 
 Hovering over a graph also shows two buttons, **Copy SVG** and **Copy PNG**, which copy the graph for slides or homework.
 
-| Functions | Points and lines | Areas | Parametric curves |
-| :---: | :---: | :---: | :---: |
-| <img src="imgs/basic_functions.png"/> | <img src="imgs/basic_points.png"/> | <img src="imgs/basic_areas.png"/> | <img src="imgs/basic_parametric.png"/> |
+|               Functions               |          Points and lines          |     Areas     | Parametric curves |
+| :-----------------------------------: | :--------------------------------: | :-----------: | :---------------: |
+| <img src="imgs/basic_functions.png"/> | <img src="imgs/basic_points.png"/> | ![](imgs/Area.png) |  ![](imgs/polar.png)   |
 
 ## What you can plot
 
 ### Areas
-
+---
 ```plot
-area(sin(x), 0, pi) [cyan, "A"]      // between a curve and the x-axis
-area(x + 1, 0.5x^2 - 1, -1.24, 3.24) // between two curves
+sin(x)
+area(sin(x), pi, 2pi) [cyan, "A"]      // between a curve and the x-axis
+x
+0.5x^2 - 1
+area(x, 0.5x^2 - 1, -1.24, 3.24) [red, "B"] // between two curves
 ```
+
+![](imgs/Area.png)
 
 `area` only fills. List the curves on their own lines too if you want their outlines.
 
 ### Parametric and polar curves
-
+---
 ```plot
 (6cos(t), 4sin(t))                  // t runs over [0, 2π] by default
 (0.4t cos(t), 0.4t sin(t)) [t: 0..4pi]
 r = 1 + cos(θ)                      // polar; θ, theta or t
 ```
 
-<img src="imgs/ext_polar.png" width="60%"/>
+![](imgs/polar.png)
+
 
 ### Piecewise functions
+---
 
 ```plot
 {x < 0: -x, 0 <= x < 2: x^2, 1}
 ```
+
+![](imgs/piecewise.png)
 
 Conditions can be chained (`0 <= x < 2`) and combined with `and`, `or` and `==`. The last piece without a condition is the "otherwise" case.
 
@@ -127,18 +135,19 @@ Jumps, holes and vertical asymptotes are marked on every function: a filled and 
 | <img src="imgs/ext_piecewise.png"/> | <img src="imgs/ext_poles.png"/> | <img src="imgs/ext_floor.png"/> |
 
 ### Definitions with let
-
+---
 `let` names a formula or a helper function without drawing it. Later lines use the name as if you had written the formula there, so it may contain `x`, `y` (or `t`, `z`), parameters and sliders:
 
 ```plot
-k = 2 [slider: 1..5]
+k = 5 [slider: 1..5]
 let r2 = x^2 + y^2
-let bump(u, w) = exp(-u / w^2)
-heatmap(bump(r2, 1) cos(k sqrt(r2)))
+let bump(u, w) = exp(-0.1 u / w^2)
+heatmap(bump(r2, 1) cos(k sqrt(r2))) [range: 0..1]
 ```
 
+![](imgs/lets.png)
 ### Text and live values
-
+---
 `text(x, y, "...")` writes text at a point, and `\val{...}` shows the value of a formula. Both work in titles, axis names and labels, and update while a slider moves:
 
 ```plot
@@ -149,12 +158,14 @@ a x^2 ["$y = \val{a} x^2$", at: (1, a), right]
 text(0, 4, "at $x = 1$: $y = \val{a, 1}$") [above]
 ```
 
+![](imgs/textvaluedynamic.png)
+
 - **Sides:** the text is centered on its point; `above`, `below`, `left` and `right` move it to that side.
 - **Labels anywhere:** `at: (x, y)` puts the label of any line at a point, with the same sides. Here `at: (1, a)` keeps the label on the curve as $a$ changes.
 - **Decimals:** `\val{a, 2}` shows 2 decimals, so the text keeps its width while it changes.
 
 ### Sums, products and sequences
-
+---
 `sum(term, k: a..b)` and `prod(term, k: a..b)` work in every formula, and `seq(object, n: a..b)` draws an object for each `n`:
 
 ```plot
@@ -163,6 +174,8 @@ range: [-1, 10, -1.2, 1.2]
 sum(sin((2k - 1) x)/(2k - 1), k: 1..n)   // Fourier series of a square wave
 seq((k, 1/(2k - 1)), k: 1..n) [red]      // its coefficients, one point each
 ```
+
+![](imgs/sums.png)
 
 - **Fast:** sums run natively, about as fast as writing the terms out.
 - **Calculus:** derivatives, tangents and Taylor polynomials of sums are exact.
@@ -176,6 +189,8 @@ u(n + 1) = c u(n) (1 - u(n)), u(0) = 0.2   // the logistic map
 seq((n, u(n)), n: 0..60) [red]
 ```
 
+![](imgs/recursive.png)
+
 Press ▶: the points settle on one value, then jump between 2, 4, … values, and turn chaotic near $c = 3.57$. Fibonacci is `a(n) = a(n - 1) + a(n - 2), a(0) = 0, a(1) = 1`, and several parameters work too (`C(n, k) = …`).
 
 A definition that calls itself only as its last step runs as a fast loop, fast enough for the Mandelbrot set:
@@ -187,20 +202,22 @@ esc(n, a, b, u, v) = n == 0 or u^2 + v^2 > 4 ? n : esc(n - 1, a, b, u^2 - v^2 + 
 heatmap(100 - esc(100, x, y, 0, 0)) [magma]
 ```
 
-## Calculus and analysis
+![](imgs/mandelbrot.png)
 
+## Calculus and analysis
+---
 Name a function with `f(x) = ...` and use it in later lines. Derivatives are computed exactly (power-series arithmetic), not by finite differences.
 
-| You write | You get |
-| :--- | :--- |
-| `f'(x)`, `f''(x)`, `d/dx(x^2 sin(x))` | derivatives |
-| `tangent(f, 1)` | the tangent line at $x = 1$ |
-| `taylor(sin(x), 0, 7)` | the Taylor polynomial of degree 7 around 0 |
-| `riemann(x^2, 0, 2, 8) [left]` | a Riemann sum with its value (`left`, `right`, `mid`, `trapezoid`, `lower`, `upper`) |
-| `integral(cos(x), 0)` | the antiderivative $\int_0^x \cos t\,dt$ |
-| `integral(cos(x), 0, 1.5)` | the shaded area, labelled with its value |
-| `roots(f)`, `extrema(f)`, `inflections(f)` | marked points with coordinates |
-| `intersect(f, g)` | where two graphs meet |
+| You write                                  | You get                                                                              |
+| :----------------------------------------- | :----------------------------------------------------------------------------------- |
+| `f'(x)`, `f''(x)`, `d/dx(x^2 sin(x))`      | derivatives                                                                          |
+| `tangent(f, 1)`                            | the tangent line at $x = 1$                                                          |
+| `taylor(sin(x), 0, 7)`                     | the Taylor polynomial of degree 7 around 0                                           |
+| `riemann(x^2, 0, 2, 8) [left]`             | a Riemann sum with its value (`left`, `right`, `mid`, `trapezoid`, `lower`, `upper`) |
+| `integral(cos(x), 0)`                      | the antiderivative $\int_0^x \cos t\,dt$                                             |
+| `integral(cos(x), 0, 1.5)`                 | the shaded area, labelled with its value                                             |
+| `roots(f)`, `extrema(f)`, `inflections(f)` | marked points with coordinates                                                       |
+| `intersect(f, g)`                          | where two graphs meet                                                                |
 
 ```plot
 f(x) = x^3 - 3x
@@ -209,16 +226,18 @@ tangent(f, 1.5)
 extrema(f) [red]
 ```
 
-| Derivative and tangent | Taylor polynomials | Riemann sum |
-| :---: | :---: | :---: |
-| <img src="imgs/ext_deriv.png"/> | <img src="imgs/ext_taylor.png"/> | <img src="imgs/ext_riemann.png"/> |
-| **Roots, extrema, inflections** | **Intersections** | **Integrals** |
+![](imgs/derive.png)
+
+|     Derivative and tangent      |         Taylor polynomials          |            Riemann sum             |
+| :-----------------------------: | :---------------------------------: | :--------------------------------: |
+| <img src="imgs/ext_deriv.png"/> |  <img src="imgs/ext_taylor.png"/>   | <img src="imgs/ext_riemann.png"/>  |
+| **Roots, extrema, inflections** |          **Intersections**          |           **Integrals**            |
 | <img src="imgs/ext_marks.png"/> | <img src="imgs/ext_intersect.png"/> | <img src="imgs/ext_integral.png"/> |
 
 ## Equations
-
+---
 ### Implicit curves and regions
-
+---
 Any equation that isn't `y = f(x)` is drawn as a curve. Inequalities shade a region.
 
 ```plot
@@ -227,26 +246,33 @@ y^2 = x^3 - x
 y >= sin(x) [green]
 ```
 
+![](imgs/shadedinf.png)
+
+
 | Implicit curves | Regions |
 | :---: | :---: |
 | <img src="imgs/ext_implicit.png"/> | <img src="imgs/ext_inequality.png"/> |
 
 ### Differential equations
-
+---
 ```plot
 y' = x - y, y(0) = 1                      // one solution curve
 y' = y(1 - y), y(0) = 0.1, y(0) = 2 [field] // two solutions + slope field
 y'' = -y - 0.2y', y(0) = 1, y'(0) = 0      // second order
 ```
 
+![](imgs/diffeq.png)
+
 Without an initial condition, `y' = ...` draws only its slope field.
 
 ### Phase portraits and vector fields
-
+---
 ```plot
 x' = y, y' = -sin(x), (0.5, 0), (2, 0), (3.1, 0.05) [field]
 field(-y, x)
 ```
+
+![](imgs/phasefield.png)
 
 The points after the equations are starting points for orbits. An arrow shows the direction of time.
 
@@ -255,23 +281,27 @@ The points after the equations are starting points for orbits. An arrow shows th
 | <img src="imgs/ext_phase.png"/> | <img src="imgs/ext_field.png"/> |
 
 ## Functions of two variables
-
+---
 ```plot
 heatmap(sin(x) cos(y))           // colors by value, with a color bar
 contour(sin(x) cos(y), 0) [white] // level curves; omit the levels for about ten
 ```
+
+![](imgs/heatmap.png)
 
 | `contour(x^2 - y^2)` | `heatmap` with a contour |
 | :---: | :---: |
 | <img src="imgs/ext_contour.png"/> | <img src="imgs/ext_heatmap.png"/> |
 
 ## Complex functions
-
+---
 A line that uses `z` is drawn as a **domain coloring**. The hue shows the argument of $f(z)$, and the brightness its size.
 
 ```plot
 (z - 1)/(z^2 + z + 1) [plain]
 ```
+
+![](imgs/colorcomplex.png)
 
 | Style | Shows | Good for |
 | :--- | :--- | :--- |
@@ -301,7 +331,7 @@ A line that uses `z` is drawn as a **domain coloring**. The hue shows the argume
 ## Sliders and animation
 
 Any name you assign becomes a parameter. Add `[slider: min..max]` to get a slider above the plot.
-![sin(a x) with its Taylor polynomial](imgs/shot_slider_taylor.png)
+
 ```plot
 a = 1 [slider: 0..5, step: 0.1]
 n = 3 [slider: 0..15, step: 1]
@@ -309,13 +339,16 @@ sin(a x)
 taylor(sin(a x), 0, n) [dashed]
 ```
 
+![sin(a x) with its Taylor polynomial](imgs/shot_slider_taylor.png)
+
 Add `play` for a ▶ button that sweeps the slider. `duration: 10s` sets the speed, and `bounce` sweeps back and forth. The ⤓ button next to it saves the animation as a GIF or a video in your attachment folder. Heavy plots stay smooth while they move: heatmaps and domain colorings are drawn at a lower resolution during the motion, and at full quality once the slider stops.
-![sin(k x) with a bouncing slider](imgs/shot_slider_bounce.png)
 
 ```plot
 k = 1 [slider: 0.5..4, bounce, duration: 3s]
 sin(k x)
 ```
+
+![sin(k x) with a bouncing slider](imgs/shot_slider_bounce.png)
 
 Sliders also work in piecewise conditions, so one slider can switch between formulas: `{k == 1: ..., k == 2: ..., ...}`. For example, every hydrogen orbital $|\psi_{n\ell m}|^2$ in one heatmap, with sliders for $n$, $\ell$ and $m$:
 ![hydrogen orbital with sliders for n, l and m](imgs/shot_orbital_slider.png)

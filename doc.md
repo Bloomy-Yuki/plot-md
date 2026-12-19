@@ -49,17 +49,17 @@ Comments: a line starting with `//` or `#`, or a trailing `// ...` after an item
 
 Expressions use [mathjs](https://mathjs.org/docs/reference/functions.html) syntax, with these conveniences:
 
-| You write | Means |
-| :--- | :--- |
-| `2x`, `3(x+1)`, `(x+1)(x-1)` | implicit multiplication |
-| `pi (x - 1)`, `a (x + 1)`, `x (x - 1)` | also multiplication: after a variable, constant or parameter, `(` starts a factor, not a call (functions such as `sin (x)` and your own `f (x)` are still calls) |
-| `1e5`, `2.5e-3` | numbers in scientific notation (`1e-3x` is `0.001 x`) |
-| `sinx`, `cosx`, `sqrtx`, `expx`, `lnx`, … | `sin(x)`, … (also with `t` and `z`) |
-| `sin^2(x)` | `(sin(x))^2` (all trig, hyperbolic, `ln`, `log`) |
-| `|x - 1|` | `abs(x - 1)` |
-| `ln(x)` | natural log |
-| `log(x)` | natural log, or base 10 if **Interpret log(x) as base-10** is on in the settings |
-| `pi`, `e`, `i`, `tau`, `phi` | constants |
+| You write                                 | Means                                                                                                                                                            |
+| :---------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `2x`, `3(x+1)`, `(x+1)(x-1)`              | implicit multiplication                                                                                                                                          |
+| `pi (x - 1)`, `a (x + 1)`, `x (x - 1)`    | also multiplication: after a variable, constant or parameter, `(` starts a factor, not a call (functions such as `sin (x)` and your own `f (x)` are still calls) |
+| `1e5`, `2.5e-3`                           | numbers in scientific notation (`1e-3x` is `0.001 x`)                                                                                                            |
+| `sinx`, `cosx`, `sqrtx`, `expx`, `lnx`, … | `sin(x)`, … (also with `t` and `z`)                                                                                                                              |
+| `sin^2(x)`                                | `(sin(x))^2` (all trig, hyperbolic, `ln`, `log`)                                                                                                                 |
+| `abs(x - 1)`                              | \|x - 1\|                                                                                                                                                        |
+| `ln(x)`                                   | natural log                                                                                                                                                      |
+| `log(x)`                                  | natural log, or base 10 if **Interpret log(x) as base-10** is on in the settings                                                                                 |
+| `pi`, `e`, `i`, `tau`, `phi`              | constants                                                                                                                                                        |
 
 ### Functions available in expressions
 
